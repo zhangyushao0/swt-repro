@@ -54,8 +54,8 @@ Producing and checking predictions needs only Python 3:
 python harness/check_predictions.py results/predictions/B0_run1.jsonl --split m3
 ```
 
-Evaluation needs Linux or WSL2 with Docker (about 100 GB of disk); see section 8 of the
-guide for setup. With the harness installed:
+Evaluation needs Linux or WSL2 with Docker; setup is in section 2 of the guide.
+With the harness installed:
 
 ```bash
 PY=~/swt-bench/.venv/bin/python
