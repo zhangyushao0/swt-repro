@@ -92,8 +92,10 @@ def collect_rep(run_id, condition, instance, model_patch, rep_log_dir):
     # side. The same set is used for both sides; otherwise an edited existing test that
     # passes after the fix (like before the edit) would vanish from the fixed side.
     names = set()
+    base_missing = False
     for side in ["buggy", "fixed"]:
         base_text = read_text(paths["base_" + side])
+        base_missing = base_missing or base_text is None
         base_map = parse_status_map(test_section(base_text), repo) if base_text else None
         if texts[side] is not None:
             pred_map = parse_status_map(test_section(texts[side]), repo)
@@ -123,6 +125,9 @@ def collect_rep(run_id, condition, instance, model_patch, rep_log_dir):
             "report_found": True,
         }
     result["official"] = official
+    # Without the base run we cannot tell model tests from existing ones, and SWT-bench's
+    # own verdict is unreliable too (it compares against an empty base).
+    result["base_missing"] = base_missing
     return result
 
 
@@ -146,7 +151,11 @@ def summarize(instance_id, condition, run, model_patch, reps):
     fixed_status = [r["fixed"]["status"] for r in reps]
     resolved = [r["official"]["resolved"] for r in reps]
 
-    record["harness_error"] = any(s == "harness_error" for s in buggy_status + fixed_status)
+    # A missing SWT-bench report means the run did not finish (Docker down, crash, ...).
+    # Do not silently count it as "not reproduced".
+    record["harness_error"] = (any(s == "harness_error" for s in buggy_status + fixed_status)
+                               or not all(r["official"].get("report_found", False) for r in reps)
+                               or any(r.get("base_missing", False) for r in reps))
     record["patch_applied"] = all(s != "not_applied" for s in buggy_status)
     # Strict definitions: the outcome must hold in every rep.
     record["fails"] = all(s in FAIL_STATUSES for s in buggy_status)
@@ -162,8 +171,8 @@ def main():
     parser.add_argument("--condition", required=True, help="B0, A1, A2, A3, gold, ...")
     parser.add_argument("--run", type=int, default=1, help="generation run number")
     parser.add_argument("--reps", type=int, default=3, help="evaluation reruns for flakiness")
-    parser.add_argument("--split", choices=["dev", "test"], default=None,
-                        help="only evaluate instances in this split")
+    parser.add_argument("--split", default=None,
+                        help="only evaluate instances in data/splits/<split>.txt (m3, dev, test)")
     parser.add_argument("--instance_ids", nargs="*", default=None)
     parser.add_argument("--max_workers", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=900, help="seconds per test run")

@@ -84,8 +84,18 @@ def test_classify_patch_not_applied_and_missing_log():
     assert classify_run(None, "pytest-dev/pytest")["status"] == "harness_error"
 
 
-def _rep(buggy, fixed, resolved):
-    return {"buggy": {"status": buggy}, "fixed": {"status": fixed}, "official": {"resolved": resolved}}
+def _rep(buggy, fixed, resolved, report_found=True):
+    return {"buggy": {"status": buggy}, "fixed": {"status": fixed},
+            "official": {"resolved": resolved, "report_found": report_found}}
+
+
+def test_summarize_missing_report_is_harness_error():
+    rec = summarize("x", "B0", 1, "diff", [_rep("fail", "pass", False, report_found=False)])
+    assert rec["harness_error"]
+
+    rep = _rep("fail", "pass", True)
+    rep["base_missing"] = True
+    assert summarize("x", "B0", 1, "diff", [rep])["harness_error"]
 
 
 def test_summarize_requires_all_reps():
