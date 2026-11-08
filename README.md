@@ -20,16 +20,20 @@ scoring. Agents and checkers never see it.
 | A2 | + run the test and revise | fewer import/setup failures |
 | A3 | + fix-free checker as verifier | fewer false reproductions |
 
+**Start here: [docs/harness_guide.md](docs/harness_guide.md)** explains what to hand over to
+the evaluation harness (file format, where tests must go, self-check) and what comes back.
+
 ## Layout
 
 ```
-schemas/        interface formats between components (agree on these first)
-data/splits/    dev.txt, test.txt, excluded.csv
+schemas/        interface formats between components
+data/splits/    m3.txt (10, Milestone 3), dev.txt (30), test.txt (70)
+data/tasks/     task inputs agents may use (no answers), one file per split
 harness/        Docker evaluation + buggy-only execution tool      (Zunyu)
 scoring/        funnel metrics, reruns, bootstrap CI, McNemar      (Zunyu)
 agents/         B0, A1-A3                                          (Krinal)
 checker/        rule-based checker and LLM judge                   (Jayant)
-results/        summary tables (raw logs are git-ignored)
+results/        predictions, eval summaries, tables, checker data (raw logs are git-ignored)
 docs/           experiment log, notes for milestones and report
 ```
 
@@ -42,43 +46,25 @@ docs/           experiment log, notes for milestones and report
 - Put API keys in `.env` (copy `.env.example`). Never commit `.env`.
 - After every experiment, add an entry to `docs/experiment_log.md`.
 
-## Setup
+## Quick reference
 
-Requires Linux or WSL2 with Docker, about 120 GB free disk, 16 GB RAM.
-The first build of each repository's Docker image takes a while; later runs reuse it.
-
-```bash
-cp .env.example .env                 # then fill in the values
-bash harness/setup_swtbench.sh       # clones the pinned SWT-bench harness to ~/swt-bench
-PY=~/swt-bench/.venv/bin/python      # all our scripts run with this python, from the repo root
-```
-
-## Running
+Producing and checking predictions needs only Python 3:
 
 ```bash
-# 1. Evaluate predictions (3 reruns each). Writes results/eval/<condition>_run<run>/
-$PY -m harness.run_eval --predictions results/predictions/B0_run1.jsonl --condition B0 --run 1 --split dev
-
-# 2. Tables: funnel with 95% CIs, failure kinds, cost, paired McNemar tests
-$PY -m scoring.score B0_run1 A2_run1 --split dev
-
-# Run a test on the buggy code only (what A2/A3 agents use)
-$PY -m harness.exec_tool django__django-11099 my_test.diff
+python harness/check_predictions.py results/predictions/B0_run1.jsonl --split m3
 ```
 
-Sanity check of the harness (known answers: the developer test must reproduce, an
-always-failing test must not):
+Evaluation needs Linux or WSL2 with Docker (about 100 GB of disk); see section 8 of the
+guide for setup. With the harness installed:
 
 ```bash
-$PY -m harness.make_sanity_preds --split dev
-for k in gold always_fail always_pass empty; do
-  $PY -m harness.run_eval --predictions results/predictions/sanity_$k.jsonl --condition sanity_$k --split dev
-done
-$PY -m scoring.score sanity_gold_run1 sanity_always_fail_run1 sanity_always_pass_run1 sanity_empty_run1
+PY=~/swt-bench/.venv/bin/python
+$PY -m harness.run_eval --predictions results/predictions/B0_run1.jsonl --condition B0 --run 1 --split m3
+$PY -m scoring.score B0_run1 --split m3 --out results/tables/B0_run1_m3.md
+$PY -m harness.export_checker_data B0_run1
 ```
 
-The dev/test split is fixed in `data/splits/` (made by `harness/make_splits.py`, seed 42).
-Do not regenerate it.
+The splits in `data/splits/` are fixed (seed 42). Do not regenerate them.
 
 ## Deadlines
 

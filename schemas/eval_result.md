@@ -1,6 +1,6 @@
 # Evaluation result format (harness -> scoring, checker)
 
-DRAFT. Agree on this at the team meeting.
+Agreed at the team meeting on 2026-11-06. See also [docs/harness_guide.md](../docs/harness_guide.md).
 
 Written by `harness/run_eval.py`:
 
@@ -46,6 +46,9 @@ Written by `harness/run_eval.py`:
 | `no_tests` | the patch applied but none of its tests were run |
 | `not_applied` | the test patch did not apply to the repository |
 | `harness_error` | Docker or the harness failed; not the model's fault (reported and excluded) |
+
+The instance-level `harness_error` flag is also set when a SWT-bench report or the base run
+(same test files without the model patch) is missing, because the verdict is then unreliable.
 
 "Model tests" are tests that are new in the model's patch, or whose status differs from
 running the same test files without the patch. This ignores existing tests in a file the

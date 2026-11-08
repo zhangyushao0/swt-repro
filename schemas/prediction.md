@@ -1,6 +1,7 @@
 # Prediction format (agents -> harness)
 
-DRAFT. Agree on this at the team meeting before writing code against it.
+Agreed at the team meeting on 2026-11-06. Practical how-to (where tests must go, how to make
+the diff, self-check): [docs/harness_guide.md](../docs/harness_guide.md).
 
 One JSONL file per condition and run, for example `results/predictions/B0_run1.jsonl`.
 One line per issue:
