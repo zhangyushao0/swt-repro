@@ -8,11 +8,15 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 
-# large raw outputs (commit summary tables only)
-results/eval/
+# Large raw evaluation outputs stay local. Commit: predictions, trajectories,
+# results/eval/*/summary.jsonl and the tables in results/tables/.
+results/eval/*/*
+!results/eval/*/summary.jsonl
 results/logs/
-results/trajectories/
-results/predictions/
+results/predictions/sanity_*
+# Harness self-checks: generated locally, not experiment results.
+results/eval/sanity_*/
+results/checker_data/sanity_*
 *.log
 
 # editors / OS
