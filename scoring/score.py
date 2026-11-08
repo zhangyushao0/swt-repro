@@ -133,7 +133,7 @@ def ci(pair):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("names", nargs="+", help="evaluated runs, e.g. B0_run1 A2_run1")
-    parser.add_argument("--split", choices=["dev", "test"], default=None)
+    parser.add_argument("--split", default=None, help="m3, dev or test (data/splits/<split>.txt)")
     parser.add_argument("--predictions_dir", default=str(RESULTS_DIR / "predictions"))
     parser.add_argument("--out", default=None, help="also write the tables to this markdown file")
     parser.add_argument("--keep_excluded", action="store_true",

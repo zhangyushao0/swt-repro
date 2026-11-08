@@ -6,7 +6,7 @@
     empty        an empty patch                -> patch_empty, not reproduced
 
 Usage:
-    python -m harness.make_sanity_preds --split dev
+    python -m harness.make_sanity_preds
 Writes results/predictions/sanity_<kind>.jsonl
 """
 import argparse
@@ -56,11 +56,11 @@ def sanity_patch(instance, value):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "test"], default="dev")
-    args = parser.parse_args()
+    parser.parse_args()
 
+    # One file for all 100 instances; pick a subset at evaluation time with --split.
     instances = load_instances()
-    ids = read_split(args.split)
+    ids = sorted(set(read_split("dev")) | set(read_split("test")))
 
     kinds = {
         "gold": lambda inst: inst["golden_test_patch"],
