@@ -13,6 +13,29 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-08  Harness validation on the m3 subset  (Zunyu)
+- Question: does the harness grade known cases correctly on all 10 Milestone 3 instances
+  (6 repositories: astropy, django, seaborn, flask, requests, sympy)?
+- Data: `m3` (10 instances). Developer tests with 3 reps; always-failing test with 1 rep.
+- Result:
+
+  | Prediction | Fails | Reproduces | Flaky | Harness errors | Failure kind |
+  |---|---|---|---|---|---|
+  | gold (developer test) | 10/10 | 10/10 | 0 | 0 | - |
+  | always_fail | 10/10 | 0/10 | 0 | 0 | assertion 10/10 |
+
+  Every always-failing test is counted as a false reproduction, and every developer test
+  as a real one, consistently over 3 reps. Exact McNemar gold vs always_fail: p = 0.002.
+- Bugs found and fixed:
+  1. pytest with `--tb=no` truncates the summary line to `- Asser...`, so 2 assertion
+     failures (flask, requests) were labeled `exception`. Added a pattern for it.
+  2. Runs interrupted earlier (Docker stopped) left instances without a report or base run,
+     which were silently graded. They are now `harness_error`.
+- Also on the interrupted dev run: 3 django instances (15388, 15902, 17087) look fail-to-pass
+  in our parser but are not resolved by SWT-bench's official check, so they were not put in
+  `m3`. To investigate before the full dev/test runs.
+- Time: with images built, one rep over 10 instances took about 3-6 minutes with 3 workers.
+
 ## 2026-11-05  Harness validation on one instance  (Zunyu)
 - Question: does our wrapper around SWT-bench grade known cases correctly?
 - What changed: first version of `harness/run_eval.py`, `harness/parse_logs.py`, `scoring/score.py`.
