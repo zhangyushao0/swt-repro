@@ -34,6 +34,8 @@ def test_failure_kind_order():
     assert guess_failure_kind("ERROR collecting tests/test_x.py") == "collection"
     assert guess_failure_kind("E       assert 1 == 2\nAssertionError") == "assertion"
     assert guess_failure_kind("ValueError: bad") == "exception"
+    # real pytest --tb=no summary line, truncated by the terminal width
+    assert guess_failure_kind("FAILED tests/test_x.py::T::test_y - Asser...") == "assertion"
 
 
 def test_model_tests_ignores_unchanged_existing_tests():

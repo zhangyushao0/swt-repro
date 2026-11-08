@@ -32,7 +32,9 @@ FAILURE_KIND_PATTERNS = [
     ("setup", [r"ERROR at setup of", r"ERROR at teardown of", r"fixture '.*' not found",
                r"ImproperlyConfigured", r"OperationalError", r"settings are not configured",
                r"AppRegistryNotReady"]),
-    ("assertion", [r"\bAssertionError\b", r"^E\s+assert ", r"\bassert\w*\(.*\) failed", r"AssertionError"]),
+    # pytest with --tb=no truncates the summary line, e.g. "FAILED t.py::test_x - Asser..."
+    ("assertion", [r"\bAssertionError\b", r"^E\s+assert ", r"\bassert\w*\(.*\) failed",
+                   r"^FAILED \S+ - Asser"]),
 ]
 
 
