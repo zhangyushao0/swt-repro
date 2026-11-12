@@ -48,7 +48,8 @@ docs/           experiment log, notes for milestones and report
 
 ## Quick reference
 
-Producing and checking predictions needs only Python 3:
+See the [agent runner guide](agents/README.md) to generate Milestone 3 predictions.
+Checking predictions needs only Python 3:
 
 ```bash
 python harness/check_predictions.py results/predictions/B0_run1.jsonl --split m3

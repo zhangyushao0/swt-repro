@@ -1,0 +1,75 @@
+# Milestone 3 agent runner
+
+Run from the repository root with Python 3.9+ and Git. Configure `LLM_API_KEY`,
+`LLM_BASE_URL` (API root, typically ending in `/v1`), and `LLM_MODEL` in `.env`.
+Use a Chat Completions endpoint that accepts `max_tokens` and `temperature` and
+returns token usage. Use the same model, rates, and budget flags for all conditions.
+
+```bash
+python -m agents.run B0 --input-rate "$INPUT_RATE" --output-rate "$OUTPUT_RATE"
+python -m agents.run A1 --input-rate "$INPUT_RATE" --output-rate "$OUTPUT_RATE"
+python harness/check_predictions.py results/predictions/B0_run1.jsonl --split m3
+```
+
+Set `INPUT_RATE` and `OUTPUT_RATE` to the provider's USD per million tokens for
+the selected model. Defaults cap generation at 12 model calls and 6,000 total
+completion tokens per issue. B0 uses one call by design. Prompt tokens are
+measured and billed separately. Report actual tokens, estimated generation USD,
+wall time, and calls. Wall time includes tool use after fetching the snapshot.
+
+The runner uses the ten tracked Milestone 3 functional regression tasks. It
+fetches each pinned buggy commit into a local Git cache and reads that tree.
+B0 gets the issue and excerpts from tracked Python files explicitly named in it.
+A1 can search and read the tree. Candidates are new Python test files beside
+existing tests. Each run produces one prediction per issue and A1–A3 also save
+trajectories. Use `--run 2` for a fresh generation run.
+
+A2 and A3 need the Linux/WSL2 Docker harness and its Python environment. Follow
+the [harness setup guide](../docs/harness_guide.md#2-setup-once) before running:
+
+```bash
+PY=~/swt-bench/.venv/bin/python
+"$PY" -m agents.run A2 --input-rate "$INPUT_RATE" --output-rate "$OUTPUT_RATE"
+"$PY" -m agents.run A3 --input-rate "$INPUT_RATE" --output-rate "$OUTPUT_RATE" \
+  --checker checker.integration:review
+```
+
+The A3 command illustrates the module name for Jayant's integration. Point
+`--checker` at the actual callable when it lands. The callable receives
+`instance_id`, `condition`, `repo`, `problem_statement`, `model_patch`,
+`buggy_status`, `buggy_failure_kind`, and `buggy_log`. Return a dictionary
+with Boolean `accept` and string `reason`. A3 submits only a candidate that
+ran with a test-body failure and received approval on that run. If the
+checker uses a paid model, record its spend separately and include it in
+A3's total experimental cost.
+
+## Evaluation decisions from milestone feedback
+
+- Compare A2 and A3 against A1 on the same issues. Report percentage-point
+  changes in reproduction and false-reproduction rates, uncertainty, and cost.
+  The milestones hypothesize where improvements occur without prescribing a
+  minimum percentage increase.
+- Keep the raw fail-to-pass score. Review pre-fix import/setup errors and
+  possible off-target tests for the secondary strict on-target rate. A test
+  whose only pre-fix failure is importing an API introduced by the patch
+  provides no evidence of exercising the reported behavior.
+- Three evaluation reruns repeat the same generated patch on buggy and fixed
+  code. They test flakiness. A fresh generation run creates a new candidate
+  per case and measures variation in generation.
+- If one fix resolves two reports, assess each test against its own issue.
+  A test matching its assigned report counts for that report. A test for the
+  other report can qualify mechanically as fail-to-pass and is excluded from
+  the strict on-target rate.
+- The checker sees the issue, candidate, and buggy execution evidence.
+  Evaluate its false-reproduction predictions offline against the held-out
+  fixed-code labels with precision, recall, F1, and AUROC when scores exist.
+- Use the Milestone 2 two-stage funnel for primary reporting. Retain
+  execution status in the taxonomy to measure where B0, A1, A2, and A3 lose
+  tests. The experiment measures gains from search, execution feedback,
+  and verification with a fixed model and no training.
+
+Local agent contract tests:
+
+```bash
+python -m unittest discover -s tests -p test_agents.py
+```
