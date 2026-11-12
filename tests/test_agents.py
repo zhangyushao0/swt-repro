@@ -1,0 +1,114 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from agents.run import Snapshot, generate, git
+from harness.check_predictions import check
+
+
+class ScriptedChat:
+    model = "test-double"
+
+    def __init__(self, *actions):
+        self.actions = iter(actions)
+
+    def __call__(self, messages, max_tokens):
+        assert max_tokens >= 5
+        return json.dumps(next(self.actions)), 100, 5
+
+
+class AgentTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        repo = self.root / "example"
+        repo.mkdir()
+        git(repo, "init")
+        (repo / "tests").mkdir()
+        (repo / "tests/test_existing.py").write_text("def test_existing():\n    assert True\n")
+        git(repo, "add", ".")
+        git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "fixture")
+        self.task = {
+            "repo": "example/example", "repo_url": str(repo),
+            "base_commit": git(repo, "rev-parse", "HEAD").stdout.strip(),
+            "instance_id": "example__example-1", "problem_statement": "See tests/test_existing.py.",
+        }
+        self.repo = repo
+        self.snapshot = Snapshot(self.root / "cache", self.task)
+        self.write = {"action": "write_test", "path": "tests/test_new.py",
+                      "content": "def test_new():\n    assert 1 + 1 == 2\n"}
+
+    def run_agent(self, condition, *actions, **tools):
+        return generate(
+            self.task, self.snapshot, condition, ScriptedChat(*actions),
+            max_steps=len(actions), output_tokens=100, input_rate=2, output_rate=4, **tools,
+        )
+
+    def test_baseline_produces_applicable_diff_and_valid_split_rows(self):
+        row, _ = self.run_agent("B0", self.write)
+        self.assertAlmostEqual(row["meta"]["cost_usd"], 0.00022)
+        patch = self.root / "test.diff"
+        patch.write_text(row["model_patch"])
+        git(self.repo, "apply", "--check", str(patch))
+        out = self.root / "B0_run1.jsonl"
+        tasks = Path("data/tasks/m3.jsonl").read_text().splitlines()
+        out.write_text("".join(
+            json.dumps(dict(row, instance_id=json.loads(task)["instance_id"])) + "\n"
+            for task in tasks
+        ))
+        rows, errors, warnings = check(out, "m3")
+        self.assertEqual((len(rows), errors, warnings), (10, [], []))
+
+    def test_a1_searches_and_reads_only_tracked_files(self):
+        row, trace = self.run_agent(
+            "A1", {"action": "search", "query": "test_existing"},
+            {"action": "view_file", "path": "tests/test_existing.py"}, self.write,
+            {"action": "submit"},
+        )
+        self.assertIn("tests/test_existing.py:1:", trace[0]["output"])
+        self.assertIn("1: def test_existing", trace[1]["output"])
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(row["meta"]["steps"], 4)
+        self.assertNotIn("1: def test_existing", self.snapshot.view("../tests/test_existing.py"))
+
+    def test_a2_can_revise_after_import_error(self):
+        statuses = iter(("error", "fail"))
+
+        def run_test(instance_id, patch):
+            status = next(statuses)
+            return {"status": status, "failure_kind": "import" if status == "error" else "assertion",
+                    "log": "buggy test output"}
+
+        run = {"action": "run_test"}
+        revised = dict(self.write, content=self.write["content"].replace("1 + 1", "2"))
+        row, trace = self.run_agent(
+            "A2", self.write, run, revised, run, {"action": "submit"}, run_test=run_test,
+        )
+        self.assertEqual([step["status"] for step in trace if step["action"] == "run_test"], ["error", "fail"])
+        self.assertIn("assert 2 == 2", row["model_patch"])
+
+    def test_a3_requires_review_of_the_exact_candidate(self):
+        def run_test(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "buggy test output"}
+
+        def checker(data):
+            self.assertEqual(data["buggy_log"], "buggy test output")
+            self.assertFalse(any("fixed" in key or "label" in key for key in data))
+            return {"accept": True, "reason": "Issue and failure align."}
+
+        run = {"action": "run_test"}
+        review = {"action": "checker"}
+        submit = {"action": "submit"}
+        row, _ = self.run_agent("A3", self.write, run, review, submit, run_test=run_test, checker=checker)
+        self.assertTrue(row["model_patch"])
+        row, _ = self.run_agent(
+            "A3", self.write, run, review, self.write, run, submit, run_test=run_test, checker=checker,
+        )
+        self.assertEqual(row["model_patch"], "")
+
+    def test_patch_rejects_paths_outside_new_test_files(self):
+        for path in ("../tests/test_new.py", "tests/test_existing.py", "src/test_new.py", "tests/setup.py"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.snapshot.patch(path, self.write["content"])
