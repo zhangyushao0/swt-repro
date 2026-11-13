@@ -13,6 +13,31 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-12 B0 local model pilot (Krinal)
+
+- **Question.** Can a local one-shot model produce usable prediction files for the 10
+  Milestone 3 development cases?
+- **Setup.** Qwen 2.5 3B through Ollama, one model call per issue and a 6,000-token
+  completion cap. All three runs used the same 10 cases.
+
+| Run | Change | Nonempty patches | Empty predictions |
+|---|---|---:|---:|
+| [B0 run 1](../results/predictions/B0_run1.jsonl) | Initial one-shot prompt | 0 / 10 | 10 / 10 |
+| [B0 run 2](../results/predictions/B0_run2.jsonl) | Simplified action and suggested a tracked test directory | 0 / 10 | 10 / 10 |
+| [B0 run 3](../results/predictions/B0_run3.jsonl) | Added Ollama JSON response mode | 6 / 10 | 4 / 10 |
+
+- **Failure analysis.** Sampled responses copied a placeholder path, appended a second
+  action, or used Python triple-quoted strings in JSON. The revised prompt improved path
+  selection in sampled replies. Four empty predictions remain in run 3.
+- **Verification and cost.** Run 3 passed the prediction format check with four empty-patch
+  warnings. The six nonempty patches passed Git's patch check. The run used 8,151 prompt
+  tokens, 2,258 completion tokens, and 103 seconds of recorded generation time, with
+  no API charges.
+- **Next.** Score B0 in Docker, run A1 with the same model and budget, and compare the
+  outcomes and cost on the same cases. The pilot measures patch yield. Reproduction
+  rates and the 70-case held-out evaluation are pending. A2 requires the Docker harness.
+  A3 also requires the checker.
+
 ## 2026-11-08  Harness validation on the m3 subset  (Zunyu)
 - Question: does the harness grade known cases correctly on all 10 Milestone 3 instances
   (6 repositories: astropy, django, seaborn, flask, requests, sympy)?
