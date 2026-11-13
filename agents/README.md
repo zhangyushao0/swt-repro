@@ -43,6 +43,11 @@ ran with a test-body failure and received approval on that run. If the
 checker uses a paid model, record its spend separately and include it in
 A3's total experimental cost.
 
+For local Ollama with an installed model, use `LLM_BASE_URL=http://127.0.0.1:11434/v1`,
+`LLM_API_KEY=ollama` (a placeholder), and set `LLM_MODEL` to the installed model tag.
+For local inference, pass zero for both rates. The runner requests JSON mode on the
+default local Ollama endpoint. The pilot used `qwen2.5:3b`.
+
 ## Evaluation decisions from milestone feedback
 
 - Compare A2 and A3 against A1 on the same issues. Report percentage-point
