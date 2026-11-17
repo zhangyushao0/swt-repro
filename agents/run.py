@@ -118,11 +118,12 @@ class ChatUnavailable(Exception):
 
 
 class Chat:
-    def __init__(self, model, url, key):
+    def __init__(self, model, url, key, *, structured_actions=False):
         self.model = model
         self.url = url.rstrip("/") + "/chat/completions"
         self.key = key
         self.groq = urlsplit(self.url).netloc == "api.groq.com"
+        self.structured_actions = structured_actions
 
     def groq_request(self, payload):
         headers = f"Authorization: Bearer {self.key}\nContent-Type: application/json\n"
@@ -158,6 +159,34 @@ class Chat:
         if self.groq:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
             payload["response_format"] = {"type": "json_object"}
+        if self.groq and self.structured_actions:
+            payload.pop("response_format")
+            fields = {"action": "string", "query": "string", "path": "string",
+                      "start": "integer", "content": "string", "discard": "boolean"}
+            payload["tools"] = [{
+                "type": "function",
+                "function": {
+                    "name": "regression_action",
+                    "description": "Send one action to the local regression-test runner.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {key: {"type": kind} for key, kind in fields.items()},
+                        "required": ["action"], "additionalProperties": False,
+                    },
+                },
+            }]
+            payload["tool_choice"] = {"type": "function", "function": {"name": "regression_action"}}
+            payload["messages"] = [
+                {"role": "system", "content": (
+                    "Call only regression_action to request one action from the local runner. "
+                    "Never invoke other functions or execute code directly. "
+                    + messages[0]["content"].replace(
+                        "Return a JSON action in your final text response. Never make a native tool call.",
+                        "Pass the action fields as arguments to regression_action."
+                    )
+                )},
+                *messages[1:],
+            ]
         request = Request(self.url, data=json.dumps(payload).encode(), headers={
             "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
         })
@@ -177,8 +206,15 @@ class Chat:
                     raise ChatUnavailable("Model request failed after 3 attempts.") from None
                 time.sleep(30 * (attempt + 1) if isinstance(exc, HTTPError) and exc.code == 429 else 2 ** attempt)
         usage = result["usage"]
+        message = result["choices"][0]["message"]
+        content = message.get("content") or ""
+        calls = message.get("tool_calls", [])
+        if self.groq and self.structured_actions and len(calls) == 1:
+            function = calls[0]["function"]
+            if function["name"] == "regression_action":
+                content = function["arguments"]
         return (
-            result["choices"][0]["message"]["content"] or "",
+            content,
             usage["prompt_tokens"], usage["completion_tokens"],
         )
 
@@ -354,7 +390,8 @@ def main():
     missing = [key for key in required if not os.environ.get(key)]
     if missing:
         parser.error("set " + ", ".join(missing) + " in .env or the environment")
-    chat = Chat(*(os.environ[key] for key in required))
+    structured_actions = args.condition != "B0" and os.environ["LLM_MODEL"] == "openai/gpt-oss-120b"
+    chat = Chat(*(os.environ[key] for key in required), structured_actions=structured_actions)
     run_test = checker = None
     if args.condition in ("A2", "A3"):
         from harness.exec_tool import run_test
@@ -369,6 +406,7 @@ def main():
         "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
+        **({"structured_actions": True} if chat.groq and structured_actions else {}),
     }
     mode = "a+" if args.resume else "x+"
     try:

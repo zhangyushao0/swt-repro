@@ -66,7 +66,8 @@ A3's total experimental cost.
 For the hosted pilot, use a Groq key with
 `LLM_BASE_URL=https://api.groq.com/openai/v1` and
 `LLM_MODEL=openai/gpt-oss-120b`. The Groq connection requires curl and requests
-JSON mode. The pilot uses the provider's listed rates of `--input-rate 0.15`
+JSON mode for B0. GPT-OSS 120B agent runs use a registered Groq function to
+return the same local actions as structured arguments. The pilot uses the provider's listed rates of `--input-rate 0.15`
 and `--output-rate 0.60` per million tokens. Keep the key in `.env`.
 
 For local Ollama with an installed model, use `LLM_BASE_URL=http://127.0.0.1:11434/v1`,

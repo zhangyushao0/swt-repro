@@ -135,6 +135,23 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("example-key", " ".join(command))
         self.assertIn("example-key", curl.call_args.kwargs["input"])
 
+    def test_groq_agent_translates_the_registered_tool_arguments(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
+                    "example-key", structured_actions=True)
+        response = {
+            "choices": [{"message": {"tool_calls": [{
+                "function": {"name": "regression_action",
+                             "arguments": '{"action":"search","query":"test_existing"}'},
+            }]}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch.object(chat, "groq_request", return_value=response) as request:
+            content, _, _ = chat([{"role": "system", "content": "Choose an action."}], 100)
+        self.assertEqual(json.loads(content), {"action": "search", "query": "test_existing"})
+        payload = request.call_args.args[0]
+        self.assertEqual(payload["tool_choice"]["function"]["name"], "regression_action")
+        self.assertNotIn("response_format", payload)
+
     def test_exhausted_model_retries_record_empty_prediction(self):
         chat = Chat("local", "http://127.0.0.1:11434/v1", "ollama")
         with patch("agents.run.urlopen", side_effect=URLError("offline")) as request:
