@@ -161,6 +161,8 @@ class Chat:
             payload["response_format"] = {"type": "json_object"}
         if self.groq and self.structured_actions:
             payload.pop("response_format")
+            payload["max_completion_tokens"] = min(max_tokens, 1800)
+            payload["reasoning_effort"] = "low"
             fields = {"action": "string", "query": "string", "path": "string",
                       "start": "integer", "content": "string", "discard": "boolean"}
             payload["tools"] = [{
@@ -180,12 +182,17 @@ class Chat:
                 {"role": "system", "content": (
                     "Call only regression_action to request one action from the local runner. "
                     "Never invoke other functions or execute code directly. "
+                    "After one or two useful repository lookups, write a test and submit it. "
                     + messages[0]["content"].replace(
                         "Return a JSON action in your final text response. Never make a native tool call.",
                         "Pass the action fields as arguments to regression_action."
                     )
                 )},
-                *messages[1:],
+                *messages[1:2],
+                *[
+                    {"role": message["role"], "content": message["content"][:1800]}
+                    for message in messages[2:][-4:]
+                ],
             ]
         request = Request(self.url, data=json.dumps(payload).encode(), headers={
             "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
@@ -406,7 +413,8 @@ def main():
         "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
-        **({"structured_actions": True} if chat.groq and structured_actions else {}),
+        **({"structured_actions": True, "compact_action_context": True}
+           if chat.groq and structured_actions else {}),
     }
     mode = "a+" if args.resume else "x+"
     try:
