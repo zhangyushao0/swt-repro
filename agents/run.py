@@ -122,6 +122,29 @@ class Chat:
         self.model = model
         self.url = url.rstrip("/") + "/chat/completions"
         self.key = key
+        self.groq = urlsplit(self.url).netloc == "api.groq.com"
+
+    def groq_request(self, payload):
+        headers = f"Authorization: Bearer {self.key}\nContent-Type: application/json\n"
+        response = subprocess.run(
+            ["curl", "--silent", "--show-error", "--max-time", "120",
+             "--header", "@-", "--data-binary", json.dumps(payload),
+             "--write-out", "\n%{http_code}", self.url],
+            input=headers, capture_output=True, text=True, timeout=125,
+        )
+        if response.returncode:
+            raise URLError(f"curl exited with status {response.returncode}")
+        body, _, status = response.stdout.rpartition("\n")
+        if status != "200":
+            if status == "400":
+                try:
+                    code = json.loads(body).get("error", {}).get("code")
+                except (ValueError, AttributeError):
+                    code = None
+                if code in {"json_validate_failed", "json_generation_failed"}:
+                    raise URLError("Groq could not generate valid JSON.")
+            raise HTTPError(self.url, int(status), "Groq request failed", {}, None)
+        return json.loads(body)
 
     def __call__(self, messages, max_tokens):
         payload = {
@@ -130,20 +153,26 @@ class Chat:
         }
         if urlsplit(self.url).netloc in ("127.0.0.1:11434", "localhost:11434"):
             payload["response_format"] = {"type": "json_object"}
+        if self.groq:
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
+            payload["response_format"] = {"type": "json_object"}
         request = Request(self.url, data=json.dumps(payload).encode(), headers={
             "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
         })
         for attempt in range(3):
             try:
-                with urlopen(request, timeout=120) as response:
-                    result = json.load(response)
+                if self.groq:
+                    result = self.groq_request(payload)
+                else:
+                    with urlopen(request, timeout=120) as response:
+                        result = json.load(response)
                 break
-            except (URLError, TimeoutError, ConnectionError) as exc:
+            except (URLError, TimeoutError, ConnectionError, subprocess.TimeoutExpired) as exc:
                 if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
                     raise RuntimeError(f"Model endpoint returned HTTP {exc.code}.") from None
                 if attempt == 2:
                     raise ChatUnavailable("Model request failed after 3 attempts.") from None
-                time.sleep(2 ** attempt)
+                time.sleep(30 * (attempt + 1) if isinstance(exc, HTTPError) and exc.code == 429 else 2 ** attempt)
         usage = result["usage"]
         return (
             result["choices"][0]["message"]["content"] or "",

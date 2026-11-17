@@ -117,6 +117,24 @@ class AgentTests(unittest.TestCase):
         )
         self.assertEqual(row["model_patch"], "")
 
+    def test_groq_uses_json_mode_without_putting_the_key_in_arguments(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        reply = {
+            "choices": [{"message": {"content": '{"action":"submit"}'}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch("agents.run.subprocess.run") as curl:
+            curl.return_value.returncode = 0
+            curl.return_value.stdout = json.dumps(reply) + "\n200"
+            content, prompt, completion = chat([{"role": "user", "content": "test"}], 100)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
+        command = curl.call_args.args[0]
+        payload = json.loads(command[command.index("--data-binary") + 1])
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["max_completion_tokens"], 100)
+        self.assertNotIn("example-key", " ".join(command))
+        self.assertIn("example-key", curl.call_args.kwargs["input"])
+
     def test_exhausted_model_retries_record_empty_prediction(self):
         chat = Chat("local", "http://127.0.0.1:11434/v1", "ollama")
         with patch("agents.run.urlopen", side_effect=URLError("offline")) as request:

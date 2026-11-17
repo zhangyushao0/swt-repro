@@ -63,6 +63,12 @@ ran with a test-body failure and received approval on that run. If the
 checker uses a paid model, record its spend separately and include it in
 A3's total experimental cost.
 
+For the hosted pilot, use a Groq key with
+`LLM_BASE_URL=https://api.groq.com/openai/v1` and
+`LLM_MODEL=openai/gpt-oss-120b`. The Groq connection requires curl and requests
+JSON mode. The pilot uses the provider's listed rates of `--input-rate 0.15`
+and `--output-rate 0.60` per million tokens. Keep the key in `.env`.
+
 For local Ollama with an installed model, use `LLM_BASE_URL=http://127.0.0.1:11434/v1`,
 `LLM_API_KEY=ollama` (a placeholder), and set `LLM_MODEL` to the installed model tag.
 For local inference, pass zero for both rates. The runner requests JSON mode on the
