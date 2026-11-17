@@ -13,6 +13,20 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17 Hosted B0 pilot (Krinal)
+
+- **Setup.** GPT-OSS 120B on Groq, the same ten functional development cases,
+  one successful model response per issue, and the same 6,000-token cap.
+  Rates used for estimates were USD 0.15 input and USD 0.60 output per million tokens.
+- **Result.** [B0 run 5](../results/predictions/B0_run5.jsonl) produced 9/10
+  nonempty patches. All nine passed Git's patch check. The prediction format check
+  had zero errors and flagged the empty requests case. Recorded usage was 8,955
+  input tokens, 9,902 output tokens, and 89 seconds of generation wall time.
+  The estimated cost of the recorded usage was USD 0.00728.
+- **Change and effect.** Replaced local Qwen inference with Groq and requested JSON
+  responses. Patch yield rose from 6/10 to 9/10. The model and serving environment
+  both changed. Docker scoring is needed to measure reproduction.
+
 ## 2026-11-17 Milestone 3 paired generation pilot (Krinal)
 
 - **Setup.** Same ten cases for both conditions. Qwen 2.5 3B via local Ollama,
