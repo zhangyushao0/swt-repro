@@ -82,6 +82,14 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(trace[0]["status"], "invalid")
         self.assertTrue(row["model_patch"])
 
+    def test_bounded_a1_submits_first_valid_candidate_after_lookup(self):
+        search = {"action": "search", "query": "test_existing"}
+        row, trace = self.run_agent("A1", search, search, self.write, exploration_limit=1)
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[1]["status"], "invalid")
+        self.assertEqual(trace[-1]["action"], "submit")
+        self.assertEqual(trace[-1]["input"], row["model_patch"])
+
     def test_a2_can_revise_after_import_error(self):
         statuses = iter(("error", "fail"))
 

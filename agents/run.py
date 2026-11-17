@@ -227,7 +227,7 @@ class Chat:
 
 
 def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
-             input_rate, output_rate, run_test=None, checker=None):
+             input_rate, output_rate, run_test=None, checker=None, exploration_limit=None):
     start = time.monotonic()
     rank = CONDITIONS.index(condition)
     allowed = ["write_test"]
@@ -268,6 +268,7 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     accepted = False
     prompt_tokens = completion_tokens = steps = 0
     generation_error = None
+    lookups = 0
     for step in range(1, (max_steps if rank else 1) + 1):
         remaining = output_tokens - completion_tokens
         if remaining <= 0:
@@ -304,6 +305,11 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
                 patch = snapshot.patch(data.get("path"), data.get("content"))
                 latest_run, accepted = None, False
                 entry.update(input=patch, output="Candidate saved.")
+                if rank == 1 and exploration_limit is not None:
+                    trace.append(entry)
+                    trace.append({"step": step, "action": "submit", "input": patch,
+                                  "output": "First valid candidate submitted."})
+                    break
             elif action == "run_test":
                 if not patch:
                     raise ValueError("Write a test before running it.")
@@ -347,6 +353,14 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             entry = {"step": step, "action": action if action in allowed else "invalid",
                      "input": "", "output": str(exc), "status": "invalid"}
         trace.append(entry)
+        if rank == 1 and exploration_limit is not None and action in ("search", "view_file") and entry.get("status") != "invalid":
+            lookups += 1
+            if lookups == exploration_limit:
+                allowed = ["write_test"]
+                messages[0]["content"] += (
+                    "\nRepository lookup budget is now exhausted. Return write_test with the final "
+                    "candidate immediately. This is the only allowed action."
+                )
         messages.extend([
             {"role": "assistant", "content": raw},
             {"role": "user", "content": json.dumps(entry["output"])},
@@ -379,6 +393,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("condition", choices=CONDITIONS)
     parser.add_argument("--run", type=int, default=1)
+    parser.add_argument("--a1-lookups", type=int, help="A1: cap repository lookups and submit the first valid candidate")
     parser.add_argument("--resume", action="store_true", help="continue an incomplete run with the same settings")
     parser.add_argument("--max-steps", type=int, default=12)
     parser.add_argument("--completion-tokens", type=int, default=6000)
@@ -387,6 +402,8 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / ".venv" / "agent-repos")
     parser.add_argument("--checker", help="A3 checker callable, module:function")
     args = parser.parse_args()
+    if args.a1_lookups is not None and (args.condition != "A1" or args.a1_lookups < 1):
+        parser.error("--a1-lookups requires A1 and a positive lookup limit")
     if min(args.run, args.max_steps, args.completion_tokens) < 1:
         parser.error("run and budgets must be positive")
     if any(not math.isfinite(rate) or rate < 0 for rate in (args.input_rate, args.output_rate)):
@@ -413,6 +430,7 @@ def main():
         "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
+        **({"a1_lookups": args.a1_lookups} if args.a1_lookups is not None else {}),
         **({"structured_actions": True, "compact_action_context": True}
            if chat.groq and structured_actions else {}),
     }
@@ -445,6 +463,7 @@ def main():
                 task, Snapshot(args.cache, task), args.condition, chat, max_steps=args.max_steps,
                 output_tokens=args.completion_tokens, input_rate=args.input_rate,
                 output_rate=args.output_rate, run_test=run_test, checker=checker,
+                exploration_limit=args.a1_lookups,
             )
             row["meta"]["settings"] = settings
             if args.condition != "B0":

@@ -67,7 +67,10 @@ For the hosted pilot, use a Groq key with
 `LLM_BASE_URL=https://api.groq.com/openai/v1` and
 `LLM_MODEL=openai/gpt-oss-120b`. The Groq connection requires curl and requests
 JSON mode for B0. GPT-OSS 120B agent runs use a registered Groq function to
-return the same local actions as structured arguments. The pilot uses the provider's listed rates of `--input-rate 0.15`
+return the same local actions as structured arguments. Each request uses low
+reasoning, up to 1,800 completion tokens, and up to two recent action exchanges
+alongside the original issue. A1's `--a1-lookups 2` pilot caps exploratory
+lookups at two and submits the first valid candidate. The pilot uses the provider's listed rates of `--input-rate 0.15`
 and `--output-rate 0.60` per million tokens. Keep the key in `.env`.
 
 For local Ollama with an installed model, use `LLM_BASE_URL=http://127.0.0.1:11434/v1`,
