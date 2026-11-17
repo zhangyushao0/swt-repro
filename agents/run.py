@@ -1,6 +1,7 @@
 """Generate Milestone 3 predictions from the answer-free task file."""
 import argparse
 import importlib
+import fcntl
 import json
 import math
 import os
@@ -8,6 +9,7 @@ import re
 import subprocess
 import time
 from pathlib import Path, PurePosixPath
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -111,6 +113,10 @@ class Snapshot:
         )
 
 
+class ChatUnavailable(Exception):
+    """A transient model request failed after retries."""
+
+
 class Chat:
     def __init__(self, model, url, key):
         self.model = model
@@ -127,8 +133,17 @@ class Chat:
         request = Request(self.url, data=json.dumps(payload).encode(), headers={
             "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
         })
-        with urlopen(request, timeout=120) as response:
-            result = json.load(response)
+        for attempt in range(3):
+            try:
+                with urlopen(request, timeout=120) as response:
+                    result = json.load(response)
+                break
+            except (URLError, TimeoutError, ConnectionError) as exc:
+                if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
+                    raise RuntimeError(f"Model endpoint returned HTTP {exc.code}.") from None
+                if attempt == 2:
+                    raise ChatUnavailable("Model request failed after 3 attempts.") from None
+                time.sleep(2 ** attempt)
         usage = result["usage"]
         return (
             result["choices"][0]["message"]["content"] or "",
@@ -153,6 +168,8 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     prompt = PROMPT + "\n" + STYLES.get(task["repo"], "Use the existing pytest conventions.")
     if not rank:
         prompt += "\nReturn write_test with your final candidate in this one response."
+    else:
+        prompt += "\nSearch or read relevant code, then write a candidate before submitting."
     test_dir = TEST_DIR_HINTS.get(task["repo"], "tests")
     if test_dir in snapshot.test_dirs:
         prompt += f"\nYou may save the new test at {test_dir}/test_repro.py."
@@ -170,11 +187,19 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     latest_run = None
     accepted = False
     prompt_tokens = completion_tokens = steps = 0
+    generation_error = None
     for step in range(1, (max_steps if rank else 1) + 1):
         remaining = output_tokens - completion_tokens
         if remaining <= 0:
             break
-        raw, used_in, used_out = chat(messages, remaining)
+        try:
+            raw, used_in, used_out = chat(messages, remaining)
+        except ChatUnavailable as exc:
+            generation_error = str(exc)
+            trace.append({"step": step, "action": "model_error", "input": "",
+                          "output": generation_error})
+            patch = ""
+            break
         steps += 1
         prompt_tokens += used_in
         completion_tokens += used_out
@@ -204,7 +229,11 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
                     raise ValueError("Write a test before running it.")
                 latest_run = run_test(task["instance_id"], patch)
                 if latest_run["status"] == "harness_error":
-                    raise RuntimeError(f"Test harness failed for {task['instance_id']}. Check Docker and SWT-bench.")
+                    generation_error = "Buggy-only test harness failed."
+                    trace.append({"step": step, "action": "run_test", "input": patch,
+                                  "status": "harness_error", "output": latest_run.get("log", "")})
+                    patch = ""
+                    break
                 accepted = False
                 entry.update(input=patch, status=latest_run["status"], output={
                     key: latest_run[key] for key in ("status", "failure_kind", "log")
@@ -225,9 +254,11 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             elif action == "submit":
                 if data.get("discard") is True:
                     patch = ""
-                elif rank >= 2 and patch and latest_run is None:
+                elif not patch:
+                    raise ValueError("Write a candidate test before submitting, or explicitly discard.")
+                elif rank >= 2 and latest_run is None:
                     raise ValueError("Run the current candidate before submitting.")
-                elif rank == 3 and patch and not accepted:
+                elif rank == 3 and not accepted:
                     raise ValueError("The checker must accept the current candidate before submitting.")
                 entry["input"] = patch
                 trace.append(entry)
@@ -249,6 +280,7 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             "cost_usd": (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000,
             "wall_time_s": round(time.monotonic() - start, 3), "steps": steps,
             "max_steps": max_steps, "max_completion_tokens": output_tokens,
+            **({"generation_error": generation_error} if generation_error else {}),
         },
     }, trace
 
@@ -267,6 +299,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("condition", choices=CONDITIONS)
     parser.add_argument("--run", type=int, default=1)
+    parser.add_argument("--resume", action="store_true", help="continue an incomplete run with the same settings")
     parser.add_argument("--max-steps", type=int, default=12)
     parser.add_argument("--completion-tokens", type=int, default=6000)
     parser.add_argument("--input-rate", type=float, required=True, help="USD per million input tokens")
@@ -294,26 +327,52 @@ def main():
     tasks = [json.loads(line) for line in (ROOT / "data/tasks/m3.jsonl").read_text().splitlines()]
     run_name = f"{args.condition}_run{args.run}"
     out = ROOT / "results" / "predictions" / f"{run_name}.jsonl"
-    if out.exists():
-        parser.error(f"{out} already exists. Choose a new --run.")
-    rows = []
-    for task in tasks:
-        print(f"{run_name} {task['instance_id']}", flush=True)
-        row, trace = generate(
-            task, Snapshot(args.cache, task), args.condition, chat, max_steps=args.max_steps,
-            output_tokens=args.completion_tokens, input_rate=args.input_rate,
-            output_rate=args.output_rate, run_test=run_test, checker=checker,
-        )
-        if args.condition != "B0":
-            relative = Path("results/trajectories") / run_name / f"{task['instance_id']}.json"
-            destination = ROOT / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_text(json.dumps(trace, indent=2) + "\n")
-            row["meta"]["trajectory_path"] = relative.as_posix()
-        rows.append(row)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("x") as stream:
-        stream.writelines(json.dumps(row) + "\n" for row in rows)
+    settings = {
+        "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
+        "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
+        "output_rate": args.output_rate, "checker": args.checker,
+    }
+    mode = "a+" if args.resume else "x+"
+    try:
+        stream = out.open(mode)
+    except FileExistsError:
+        parser.error(f"{out} already exists. Use --resume or choose a new --run.")
+    with stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.error(f"{out} is already in use.")
+        stream.seek(0)
+        completed = set()
+        for line in stream:
+            if not line.endswith("\n"):
+                parser.error(f"{out} has an incomplete final record. Remove that line before resuming.")
+            row = json.loads(line)
+            if row["model_name_or_path"] != args.condition or row["meta"].get("settings") != settings:
+                parser.error("Resume requires the same model, endpoint, checker, rates, and budgets.")
+            if row["instance_id"] in completed:
+                parser.error(f"{out} has duplicate instance IDs.")
+            completed.add(row["instance_id"])
+        for task in tasks:
+            if task["instance_id"] in completed:
+                continue
+            print(f"{run_name} {task['instance_id']}", flush=True)
+            row, trace = generate(
+                task, Snapshot(args.cache, task), args.condition, chat, max_steps=args.max_steps,
+                output_tokens=args.completion_tokens, input_rate=args.input_rate,
+                output_rate=args.output_rate, run_test=run_test, checker=checker,
+            )
+            row["meta"]["settings"] = settings
+            if args.condition != "B0":
+                relative = Path("results/trajectories") / run_name / f"{task['instance_id']}.json"
+                destination = ROOT / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(json.dumps(trace, indent=2) + "\n")
+                row["meta"]["trajectory_path"] = relative.as_posix()
+            stream.write(json.dumps(row) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
     print(out)
 
 

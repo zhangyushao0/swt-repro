@@ -22,7 +22,26 @@ fetches each pinned buggy commit into a local Git cache and reads that tree.
 B0 gets the issue and excerpts from tracked Python files explicitly named in it.
 A1 can search and read the tree. Candidates are new Python test files beside
 existing tests. Each run produces one prediction per issue and A1–A3 also save
-trajectories. Use `--run 2` for a fresh generation run.
+trajectories. Use `--run 2` for a fresh generation run. Each prediction is saved as soon as
+the case finishes. To continue an interrupted run, repeat its command with
+`--resume` and the same settings. Transient model request errors are retried
+twice. Exhausted retries produce an empty patch with a generation error.
+API usage reflects responses received. A timeout can leave provider-side
+usage unknown.
+
+Summarize saved trajectories with:
+
+```bash
+python -m scoring.trajectories results/predictions/A1_run1.jsonl
+```
+
+A tested submission has a recorded execution of the exact submitted patch.
+A repair is a revised patch that reaches a test-body pass or fail after an
+earlier candidate hit an execution error, timeout, collection failure, or
+patch failure. Import/setup errors refer to the exact submitted patch's
+last execution. A loop counts an extra occurrence of the same successful
+tool action and input. A1 has no execution tool, so execution and repair
+metrics are inapplicable there.
 
 A2 and A3 need the Linux/WSL2 Docker harness and its Python environment. Follow
 the [harness setup guide](../docs/harness_guide.md#2-setup-once) before running:

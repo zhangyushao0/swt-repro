@@ -2,8 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 
-from agents.run import Snapshot, generate, git
+from agents.run import Chat, Snapshot, generate, git
+from scoring.trajectories import summarize
 from harness.check_predictions import check
 
 
@@ -73,6 +76,12 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(row["meta"]["steps"], 4)
         self.assertNotIn("1: def test_existing", self.snapshot.view("../tests/test_existing.py"))
 
+    def test_a1_can_recover_from_an_empty_submit(self):
+        submit = {"action": "submit"}
+        row, trace = self.run_agent("A1", submit, self.write, submit)
+        self.assertEqual(trace[0]["status"], "invalid")
+        self.assertTrue(row["model_patch"])
+
     def test_a2_can_revise_after_import_error(self):
         statuses = iter(("error", "fail"))
 
@@ -107,6 +116,35 @@ class AgentTests(unittest.TestCase):
             "A3", self.write, run, review, self.write, run, submit, run_test=run_test, checker=checker,
         )
         self.assertEqual(row["model_patch"], "")
+
+    def test_exhausted_model_retries_record_empty_prediction(self):
+        chat = Chat("local", "http://127.0.0.1:11434/v1", "ollama")
+        with patch("agents.run.urlopen", side_effect=URLError("offline")) as request:
+            with patch("agents.run.time.sleep"):
+                row, trace = generate(self.task, self.snapshot, "B0", chat, max_steps=1,
+                                      output_tokens=100, input_rate=0, output_rate=0)
+        self.assertEqual(request.call_count, 3)
+        self.assertEqual(row["model_patch"], "")
+        self.assertIn("generation_error", row["meta"])
+        self.assertEqual(trace[-1]["action"], "model_error")
+
+    def test_trajectory_summary_tracks_revisions_and_exact_submissions(self):
+        path = self.root / "trace.json"
+        path.write_text(json.dumps([
+            {"action": "run_test", "status": "error", "input": "old",
+             "output": {"failure_kind": "import"}},
+            {"action": "run_test", "status": "fail", "input": "new"},
+            {"action": "run_test", "status": "fail", "input": "new"},
+        ]))
+        row = {"model_patch": "new", "meta": {"trajectory_path": path.name}}
+        counts = summarize([row], self.root)
+        self.assertEqual(counts["repair_opportunities"], 1)
+        self.assertEqual(counts["repaired_issues"], 1)
+        self.assertEqual(counts["tested_submission"], 1)
+        self.assertEqual(counts["submitted_with_import_or_setup_error"], 0)
+        self.assertEqual(counts["loops"], 1)
+        row["model_patch"] = "old"
+        self.assertEqual(summarize([row], self.root)["submitted_with_import_or_setup_error"], 1)
 
     def test_patch_rejects_paths_outside_new_test_files(self):
         for path in ("../tests/test_new.py", "tests/test_existing.py", "src/test_new.py", "tests/setup.py"):
