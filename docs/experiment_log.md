@@ -13,6 +13,32 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17 Milestone 3 paired generation pilot (Krinal)
+
+- **Setup.** Same ten cases for both conditions. Qwen 2.5 3B via local Ollama,
+  up to 12 model steps and 6,000 completion tokens per case, with one call
+  for B0. Both token rates were USD 0 per million. This convenience subset
+  consists of development cases where the developer test reproduced.
+  Counts describe the pilot and do not estimate held-out performance.
+
+| Run | Patches | Empty | Model steps | Input tokens | Output tokens | Recorded seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| [B0 run 4](../results/predictions/B0_run4.jsonl) | 6 / 10 | 4 | 10 | 8,151 | 2,258 | 187 |
+| [A1 run 1](../results/predictions/A1_run1.jsonl) | 0 / 10 | 10 | 11 | 8,746 | 1,236 | 197 |
+
+- **Verification.** Both runs passed the prediction format check with their empty
+  patches reported as warnings. All six B0 patches passed Git's patch check.
+  Astropy and seaborn generated test functions under existing test directories.
+  Flask and requests produced empty patches. Their collection behavior remains
+  unmeasured until Docker scoring.
+- **A1 failure analysis.** All ten trajectories ended with a submit action before
+  any valid candidate was written. A1 run 1 had zero repeated successful tool
+  calls, including zero search or file-view calls. Execution and repair metrics
+  are inapplicable because A1 has no execution tool.
+- **Remaining evaluation.** Score the B0/A1 pilot in the Docker harness. A2 needs
+  a Linux/WSL2 host with the SWT-bench environment. A3 also needs Jayant's checker.
+  The 70-case held-out run remains a final evaluation task.
+
 ## 2026-11-12 B0 local model pilot (Krinal)
 
 - **Question.** Can a local one-shot model produce usable prediction files for the 10
