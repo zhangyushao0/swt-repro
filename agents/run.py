@@ -136,14 +136,16 @@ class Chat:
             raise URLError(f"curl exited with status {response.returncode}")
         body, _, status = response.stdout.rpartition("\n")
         if status != "200":
+            code = None
             if status == "400":
                 try:
                     code = json.loads(body).get("error", {}).get("code")
                 except (ValueError, AttributeError):
                     code = None
-                if code in {"json_validate_failed", "json_generation_failed"}:
-                    raise URLError("Groq could not generate valid JSON.")
-            raise HTTPError(self.url, int(status), "Groq request failed", {}, None)
+                if code in {"json_validate_failed", "json_generation_failed", "tool_use_failed"}:
+                    raise URLError("Groq could not generate the requested action JSON.")
+            error_code = code if isinstance(code, str) and re.fullmatch(r"[a-z_0-9]+", code) else "unknown"
+            raise HTTPError(self.url, int(status), error_code, {}, None)
         return json.loads(body)
 
     def __call__(self, messages, max_tokens):
@@ -169,7 +171,8 @@ class Chat:
                 break
             except (URLError, TimeoutError, ConnectionError, subprocess.TimeoutExpired) as exc:
                 if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
-                    raise RuntimeError(f"Model endpoint returned HTTP {exc.code}.") from None
+                    detail = f" ({exc.reason})" if self.groq else ""
+                    raise RuntimeError(f"Model endpoint returned HTTP {exc.code}{detail}.") from None
                 if attempt == 2:
                     raise ChatUnavailable("Model request failed after 3 attempts.") from None
                 time.sleep(30 * (attempt + 1) if isinstance(exc, HTTPError) and exc.code == 429 else 2 ** attempt)
@@ -198,7 +201,12 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     if not rank:
         prompt += "\nReturn write_test with your final candidate in this one response."
     else:
-        prompt += "\nSearch or read relevant code, then write a candidate before submitting."
+        prompt += (
+            "\nReturn a JSON action in your final text response. Never make a native "
+            "tool call. The runner interprets the JSON and returns any requested "
+            "repository context in the next message. Explore relevant code, then "
+            "write a candidate before submitting."
+        )
     test_dir = TEST_DIR_HINTS.get(task["repo"], "tests")
     if test_dir in snapshot.test_dirs:
         prompt += f"\nYou may save the new test at {test_dir}/test_repro.py."
