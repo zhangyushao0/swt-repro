@@ -27,6 +27,20 @@ Template:
   responses. Patch yield rose from 6/10 to 9/10. The model and serving environment
   both changed. Docker scoring is needed to measure reproduction.
 
+## 2026-11-17 Hosted A1 JSON pilot (Krinal)
+
+- [A1 run 3](../results/predictions/A1_run3.jsonl) used the same ten issues,
+  model, rates, and total completion cap as hosted B0, with a 12-step agent cap.
+  It produced one nonempty patch and nine empty rows after exhausted model retries.
+  All ten trajectories were saved. The prediction checker reported zero errors
+  and nine empty-patch warnings.
+- Groq returned `tool_use_failed` in the inspected case because the model
+  attempted to call an undeclared repository tool. Clarifying the text
+  instructions and testing strict JSON alone did not resolve that case.
+  Registering one local function restored a valid search in the smoke test.
+- Recorded usage was 4,117 input tokens, 810 output tokens, and 361 seconds,
+  with USD 0.00110 in estimated cost. Usage from rejected requests is unknown.
+
 ## 2026-11-17 Milestone 3 paired generation pilot (Krinal)
 
 - **Setup.** Same ten cases for both conditions. Qwen 2.5 3B via local Ollama,

@@ -1,0 +1,8 @@
+[
+  {
+    "step": 1,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts."
+  }
+]
