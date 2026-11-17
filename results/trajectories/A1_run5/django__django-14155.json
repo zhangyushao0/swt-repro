@@ -1,0 +1,34 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "ResolverMatch",
+    "output": "django/test/client.py:727:        # Attach the ResolverMatch instance to the response.\ndjango/test/client.py:919:        # Attach the ResolverMatch instance to the response.\ndjango/urls/__init__.py:10:    LocalePrefixPattern, ResolverMatch, URLPattern, URLResolver,\ndjango/urls/__init__.py:17:    'URLResolver', 'Resolver404', 'ResolverMatch', 'clear_script_prefix',\ndjango/urls/base.py:148:    Return the ResolverMatch if the given path resolves against the default URL\ndjango/urls/resolvers.py:5:a string) and returns a ResolverMatch object which provides access to all\ndjango/urls/resolvers.py:32:class ResolverMatch:\ndjango/urls/resolvers.py:62:        return \"ResolverMatch(func=%s, args=%s, kwargs=%s, url_name=%s, app_names=%s, namespaces=%s, route=%s)\" % (\ntests/test_client/tests.py:195:        The response contains a ResolverMatch instance.\ntests/test_client/tests.py:202:        The response ResolverMatch instance contains the correct\ntests/test_client/tests.py:210:        The response ResolverMatch instance contains the correct\ntests/urlpatterns_reverse/tests.py:21:    NoReverseMatch, Resolver404, ResolverMatch, URLPattern, URLResolver,\ntests/urlpatterns_reverse/tests.py:1106:class ResolverMatchTests(SimpleTestCase):\ntests/urlpatterns_reverse/tests.py:1116:                # ResolverMatch capabilities."
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/urls/resolvers.py",
+    "output": "1: \"\"\"\n2: This module converts requested URLs to callback view functions.\n3: \n4: URLResolver is the main class here. Its resolve() method takes a URL (as\n5: a string) and returns a ResolverMatch object which provides access to all\n6: attributes of the resolved URL match.\n7: \"\"\"\n8: import functools\n9: import inspect\n10: import re\n11: import string\n12: from importlib import import_module\n13: from urllib.parse import quote\n14: \n15: from asgiref.local import Local\n16: \n17: from django.conf import settings\n18: from django.core.checks import Error, Warning\n19: from django.core.checks.urls import check_resolver\n20: from django.core.exceptions import ImproperlyConfigured, ViewDoesNotExist\n21: from django.utils.datastructures import MultiValueDict\n22: from django.utils.functional import cached_property\n23: from django.utils.http import RFC3986_SUBDELIMS, escape_leading_slashes\n24: from django.utils.regex_helper import _lazy_re_compile, normalize\n25: from django.utils.translation import get_language\n26: \n27: from .converters import get_converter\n28: from .exceptions import NoReverseMatch, Resolver404\n29: from .utils import get_callable\n30: \n31: \n32: class ResolverMatch:\n33:     def __init__(self, func, args, kwargs, url_name=None, app_names=None, namespaces=None, route=None, tried=None):\n34:         self.func = func\n35:         self.args = args\n36:         self.kwargs = kwargs\n37:         self.url_name = url_name\n38:         self.route = route\n39:         self.tried = tried\n40: \n41:         # If a URLRegexResolver doesn't have a namespace or app_name, it passes\n42:         # in an empty value.\n43:         self.app_names = [x for x in app_names if x] if app_names else []\n44:         self.app_name = ':'.join(self.app_names)\n45:         self.namespaces = [x for x in namespaces if x] if namespaces else []\n46:         self.namespace = ':'.join(self.namespaces)\n47: \n48:         if not hasattr(func, '__name__'):\n49:             # A class-based view\n50:             self._func_path = func.__class__.__module__ + '.' + func.__class__.__name__\n51:         else:\n52:             # A function-based view\n53:             self._func_path = func.__module__ + '.' + func.__name__\n54: \n55:         view_path = url_name or self._func_path\n56:         self.view_name = ':'.join(self.namespaces + [view_path])\n57: \n58:     def __getitem__(self, index):\n59:         return (self.func, self.args, self.kwargs)[index]\n60: \n61:     def __repr__(self):\n62:         return \"ResolverMatch(func=%s, args=%s, kwargs=%s, url_name=%s, app_names=%s, namespaces=%s, route=%s)\" % (\n63:             self._func_path, self.args, self.kwargs, self.url_name,\n64:             self.app_names, self.namespaces, self.route,\n65:         )\n66: \n67: \n68: def get_resolver(urlconf=None):\n69:     if urlconf is None:\n70:         urlconf = settings.ROOT_URLCONF\n71:     return _get_cached_resolver(urlconf)\n72: \n73: \n74: @functools.lru_cache(maxsize=None)\n75: def _get_cached_resolver(urlconf=None):\n76:     return URLResolver(RegexPattern(r'^/'), urlconf)\n77: \n78: \n79: @functools.lru_cache(maxsize=None)\n80: def get_ns_resolver(ns_pattern, resolver, converters):\n81:     # Build a namespaced resolver for the given parent URLconf pattern.\n82:     # This makes it possible to have captured parameters in the parent\n83:     # URLconf pattern.\n84:     pattern = RegexPattern(ns_pattern)\n85:     pattern.converters = dict(converters)\n86:     ns_resolver = URLResolver(pattern, resolver.url_patterns)\n87:     return URLResolver(RegexPattern(r'^/'), [ns_resolver])\n88: \n89: \n90: class LocaleRegexDescriptor:\n91:     def __init__(self, attr):\n92:         self.attr = attr\n93: \n94:     def __get__(self, instance, cls=None):\n95:         \"\"\"\n96:         Return a compiled regular expression based on the active language.\n97:         \"\"\"\n98:         if instance is None:\n99:             return self\n100:         # As a performance optimization, if the given regex string is a regular\n101:         # string (not a lazily-translated string proxy), compile it once and"
+  },
+  {
+    "step": 3,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts."
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "class OneModel",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "orion/models.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 3,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts."
+  }
+]

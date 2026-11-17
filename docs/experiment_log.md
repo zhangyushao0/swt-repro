@@ -13,6 +13,36 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17 Hosted A1 with bounded exploration (Krinal)
+
+- **Setup.** [A1 run 5](../results/predictions/A1_run5.jsonl) used GPT-OSS 120B
+  on Groq on the same ten cases as B0 run 5. The A1 adapter registered a local
+  action and capped exploration at two lookups, submitting the first valid
+  candidate. To reduce rate-limit delays, requests used low reasoning,
+  up to 1,800 completion tokens, and the two most recent action exchanges
+  with the original issue. The total cap remained 6,000 completion tokens.
+- **Iteration.** A1 run 3 used text JSON and produced 1/10 patches. The
+  [interrupted A1 run 4](../results/diagnostics/A1_run4.partial.jsonl) explored
+  and drafted a valid patch on its first case, then exhausted model requests
+  before submission. A separate diagnostic confirmed HTTP 429 at the
+  account's 8,000-token-per-minute limit. Run 4 stopped before the second
+  case finished.
+- **Result.** A1 run 5 produced 2/10 nonempty patches and
+  passed the prediction format check. 8 cases exhausted model requests.
+  The runner recorded 23 model responses, 26,512
+  input tokens, 2,142 output tokens, and
+  450 seconds of generation wall time. Estimated recorded
+  usage cost USD 0.00526. Usage from rejected requests is unknown.
+- **Trajectory.** All ten traces were present. 10/10 cases used at least
+  one lookup, with 18 successful lookups, 0 repeated
+  successful actions, and 1 repeated invalid
+  actions. Execution, repair, and last-run import/setup metrics are
+  inapplicable to A1. See [A1 traces](../results/trajectories/A1_run5/).
+- **Interpretation.** Hosted B0 produced 9/10 applicable patches. The
+  comparison uses the same model and issues with different response formats
+  and reasoning settings. It measures pilot patch yield. Reproduction
+  rates, A2, and A3 still depend on Docker and checker availability.
+
 ## 2026-11-17 Hosted B0 pilot (Krinal)
 
 - **Setup.** GPT-OSS 120B on Groq, the same ten functional development cases,

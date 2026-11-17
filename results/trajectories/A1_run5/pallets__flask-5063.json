@@ -1,0 +1,20 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "flask routes",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "def routes",
+    "output": "src/flask/cli.py:1001:def routes_command(sort: str, all_methods: bool) -> None:"
+  },
+  {
+    "step": 3,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts."
+  }
+]
