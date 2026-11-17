@@ -12,7 +12,7 @@ REPAIRABLE = {"error", "timeout", "no_tests", "not_applied"}
 def summarize(rows, root=ROOT):
     counts = dict(issues=0, submissions=0, tested_submission=0, repair_opportunities=0,
                   repaired_issues=0, submitted_with_import_or_setup_error=0,
-                  loops=0, issues_with_loops=0, missing_trajectories=0)
+                  loops=0, issues_with_loops=0, repeated_invalid_actions=0, missing_trajectories=0)
     for row in rows:
         counts["issues"] += 1
         patch = row["model_patch"]
@@ -48,6 +48,9 @@ def summarize(rows, root=ROOT):
         loops = sum(n - 1 for n in actions.values())
         counts["loops"] += loops
         counts["issues_with_loops"] += bool(loops)
+        invalid = Counter((step["action"], step["output"])
+                          for step in trace if step.get("status") == "invalid")
+        counts["repeated_invalid_actions"] += sum(n - 1 for n in invalid.values())
     return counts
 
 

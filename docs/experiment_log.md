@@ -25,6 +25,7 @@ Template:
 |---|---:|---:|---:|---:|---:|---:|
 | [B0 run 4](../results/predictions/B0_run4.jsonl) | 6 / 10 | 4 | 10 | 8,151 | 2,258 | 187 |
 | [A1 run 1](../results/predictions/A1_run1.jsonl) | 0 / 10 | 10 | 11 | 8,746 | 1,236 | 197 |
+| [A1 run 2](../results/predictions/A1_run2.jsonl) | 0 / 10 | 10 | 34 | 33,171 | 3,394 | 1,112 |
 
 - **Verification.** Both runs passed the prediction format check with their empty
   patches reported as warnings. All six B0 patches passed Git's patch check.
@@ -35,6 +36,12 @@ Template:
   any valid candidate was written. A1 run 1 had zero repeated successful tool
   calls, including zero search or file-view calls. Execution and repair metrics
   are inapplicable because A1 has no execution tool.
+- **A1 iteration.** Prompted the agent to explore and draft first, and rejected empty
+  submissions unless the model explicitly opted to discard. The rerun also passed
+  the format check with ten empty-patch warnings. Yield stayed at 0/10.
+  All ten trajectories were present. There were zero repeated successful tool
+  calls and 18 repeated invalid actions. Two cases exhausted the model retries.
+  Logged token totals include only provider responses received.
 - **Remaining evaluation.** Score the B0/A1 pilot in the Docker harness. A2 needs
   a Linux/WSL2 host with the SWT-bench environment. A3 also needs Jayant's checker.
   The 70-case held-out run remains a final evaluation task.

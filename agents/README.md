@@ -40,7 +40,8 @@ A repair is a revised patch that reaches a test-body pass or fail after an
 earlier candidate hit an execution error, timeout, collection failure, or
 patch failure. Import/setup errors refer to the exact submitted patch's
 last execution. A loop counts an extra occurrence of the same successful
-tool action and input. A1 has no execution tool, so execution and repair
+tool action and input. Repeated invalid actions with the same error are
+reported separately. A1 has no execution tool, so execution and repair
 metrics are inapplicable there.
 
 A2 and A3 need the Linux/WSL2 Docker harness and its Python environment. Follow

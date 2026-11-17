@@ -1,0 +1,86 @@
+[
+  {
+    "step": 1,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  }
+]

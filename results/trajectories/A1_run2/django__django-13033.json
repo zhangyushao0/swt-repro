@@ -1,0 +1,22 @@
+[
+  {
+    "step": 1,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "",
+    "output": "Provide a repository-relative Python test path.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]
