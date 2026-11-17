@@ -13,6 +13,31 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  Docker scoring of the m3 pilots  (Zunyu)
+- Question: how many of the generated tests really reproduce the bug, and how many only
+  look like reproductions (fail on the buggy code for the wrong reason)?
+- Data: `m3` (10 instances), 3 reruns each, B0 run 4 (Qwen 2.5 3B), B0 run 5 and
+  A1 run 5 (GPT-OSS 120B on Groq). Tables: [m3 comparison](../results/tables/m3_comparison.md).
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails on buggy code | Reproduces | False reproductions |
+  |---|---:|---:|---:|---:|
+  | B0 run 4 (Qwen 3B) | 6 | 5 | 0 | 5 / 5 |
+  | B0 run 5 (GPT-OSS 120B) | 9 | 9 | 2 (astropy, sympy) | 7 / 9 (78%) |
+  | A1 run 5 (GPT-OSS 120B) | 2 | 2 | 0 | 2 / 2 |
+
+- Failure analysis of B0 run 5 (first-guess kinds, to be refined by the taxonomy):
+  3 tests never ran their body (2 import errors, 1 error while creating test data), e.g.
+  django-12470 imports models `Parent`/`Child` that do not exist in the `lookup` app, and
+  django-11797 creates users without the required email field. 4 tests ran and failed, but
+  still fail after the developer fix (wrong assertion or a different behavior than the issue).
+- What we learned: "the test fails" is a poor signal. 9/9 B0 run 5 tests fail on the buggy
+  code, yet only 2 are real reproductions. This is the gap that A2 (execution feedback)
+  and A3 (fix-free checker) are meant to close. With 10 instances the differences between
+  runs are not significant (exact McNemar p = 0.5).
+- Next: A2 with the same Groq model; checker data for B0 run 5 is in
+  `results/checker_data/B0_run5.jsonl`.
+
 ## 2026-11-17 Hosted A1 with bounded exploration (Krinal)
 
 - **Setup.** [A1 run 5](../results/predictions/A1_run5.jsonl) used GPT-OSS 120B

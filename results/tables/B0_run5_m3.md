@@ -16,4 +16,4 @@
 
 | Condition | Prompt tokens | Completion tokens | USD | USD per reproduction | Minutes | Steps |
 |---|---|---|---|---|---|---|
-| B0_run5 | 8955 | 9902 | 0.01 | 0.004 | 1.5 | 10 |
+| B0_run5 | 8955 | 9902 | 0.0073 | 0.0036 | 1.5 | 10 |
