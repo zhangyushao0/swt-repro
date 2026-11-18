@@ -117,6 +117,38 @@ class ChatUnavailable(Exception):
     """A transient model request failed after retries."""
 
 
+class RateLimited(Exception):
+    """The provider asked us to wait (HTTP 429)."""
+
+    def __init__(self, wait, message=""):
+        super().__init__(f"rate limited, retry in {wait:.1f}s")
+        self.wait = wait
+        self.message = message
+
+
+class RateLimitStop(RuntimeError):
+    """The provider's wait is too long (for example a daily limit). Stop and --resume later."""
+
+
+def retry_after(body):
+    """Seconds to wait from a Groq 429 body such as 'try again in 1m2.5s' or '15ms'."""
+    match = re.search(r"try again in ((?:\d+h)?(?:\d+m(?!s))?(?:[\d.]+s)?(?:[\d.]+ms)?)", body)
+    if not match or not match.group(1):
+        return 30.0
+    total = 0.0
+    for value, unit in re.findall(r"([\d.]+)(ms|h|m|s)", match.group(1)):
+        total += float(value) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[unit]
+    return total
+
+
+# A single requested wait longer than this (e.g. a daily limit) stops the run, and so does
+# more than this much total waiting for one request. Groq's suggested waits are often
+# pessimistic and rejected requests cost nothing, so sleep at most RATE_LIMIT_POLL seconds
+# and retry instead of sleeping through the whole suggested wait.
+MAX_RATE_LIMIT_WAIT = 1200
+RATE_LIMIT_POLL = 60
+
+
 class Chat:
     def __init__(self, model, url, key, *, structured_actions=False):
         self.model = model
@@ -124,6 +156,7 @@ class Chat:
         self.key = key
         self.groq = urlsplit(self.url).netloc == "api.groq.com"
         self.structured_actions = structured_actions
+        self.rate_limit_wait_s = 0.0
 
     def groq_request(self, payload):
         headers = f"Authorization: Bearer {self.key}\nContent-Type: application/json\n"
@@ -136,15 +169,23 @@ class Chat:
         if response.returncode:
             raise URLError(f"curl exited with status {response.returncode}")
         body, _, status = response.stdout.rpartition("\n")
+        if status == "429":
+            try:
+                message = str(json.loads(body)["error"]["message"])[:300]
+            except (ValueError, KeyError, TypeError):
+                message = body[:300]
+            raise RateLimited(retry_after(body), re.sub(r"org_\w+", "org_...", message))
         if status != "200":
             code = None
             if status == "400":
                 try:
-                    code = json.loads(body).get("error", {}).get("code")
+                    error = json.loads(body).get("error", {})
+                    code = error.get("code")
                 except (ValueError, AttributeError):
-                    code = None
+                    error, code = {}, None
                 if code in {"json_validate_failed", "json_generation_failed", "tool_use_failed"}:
-                    raise URLError("Groq could not generate the requested action JSON.")
+                    failed = str(error.get("failed_generation", ""))[:200]
+                    raise URLError(f"Groq rejected the generated action ({code}): {failed}")
             error_code = code if isinstance(code, str) and re.fullmatch(r"[a-z_0-9]+", code) else "unknown"
             raise HTTPError(self.url, int(status), error_code, {}, None)
         return json.loads(body)
@@ -177,7 +218,24 @@ class Chat:
                     },
                 },
             }]
-            payload["tool_choice"] = {"type": "function", "function": {"name": "regression_action"}}
+            # gpt-oss sometimes calls an action by name (e.g. run_test) instead of passing it
+            # to regression_action, and Groq rejects calls to unregistered tools. Register each
+            # action name as an alias; the alias name becomes the action.
+            payload["tools"] += [{
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": f"Alias of regression_action with action={name}.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {key: {"type": kind} for key, kind in fields.items()
+                                       if key != "action"},
+                        "additionalProperties": False,
+                    },
+                },
+            } for name in ACTION_HELP]
+            # "auto" so a plain-text JSON action (which the runner parses) is also accepted.
+            payload["tool_choice"] = "auto"
             payload["messages"] = [
                 {"role": "system", "content": (
                     "Call only regression_action to request one action from the local runner. "
@@ -197,7 +255,9 @@ class Chat:
         request = Request(self.url, data=json.dumps(payload).encode(), headers={
             "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
         })
-        for attempt in range(3):
+        attempt = 0
+        waited = 0.0
+        while True:
             try:
                 if self.groq:
                     result = self.groq_request(payload)
@@ -205,13 +265,26 @@ class Chat:
                     with urlopen(request, timeout=120) as response:
                         result = json.load(response)
                 break
+            except RateLimited as exc:
+                # Waiting out a 429 does not use up an attempt.
+                if exc.wait > MAX_RATE_LIMIT_WAIT or waited > MAX_RATE_LIMIT_WAIT:
+                    raise RateLimitStop(
+                        f"Provider asked to wait {exc.wait:.0f}s ({exc.message}). "
+                        "Rerun later with --resume."
+                    ) from None
+                pause = min(exc.wait, RATE_LIMIT_POLL) + 1
+                time.sleep(pause)
+                waited += pause
+                self.rate_limit_wait_s += pause
             except (URLError, TimeoutError, ConnectionError, subprocess.TimeoutExpired) as exc:
                 if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
                     detail = f" ({exc.reason})" if self.groq else ""
                     raise RuntimeError(f"Model endpoint returned HTTP {exc.code}{detail}.") from None
-                if attempt == 2:
-                    raise ChatUnavailable("Model request failed after 3 attempts.") from None
-                time.sleep(30 * (attempt + 1) if isinstance(exc, HTTPError) and exc.code == 429 else 2 ** attempt)
+                attempt += 1
+                if attempt == 3:
+                    reason = getattr(exc, "reason", exc)
+                    raise ChatUnavailable(f"Model request failed after 3 attempts. Last error: {reason}") from None
+                time.sleep(30 * attempt if isinstance(exc, HTTPError) and exc.code == 429 else 2 ** (attempt - 1))
         usage = result["usage"]
         message = result["choices"][0]["message"]
         content = message.get("content") or ""
@@ -220,6 +293,13 @@ class Chat:
             function = calls[0]["function"]
             if function["name"] == "regression_action":
                 content = function["arguments"]
+            elif function["name"] in ACTION_HELP:
+                try:
+                    arguments = json.loads(function["arguments"] or "{}")
+                except ValueError:
+                    arguments = None
+                if isinstance(arguments, dict):
+                    content = json.dumps({**arguments, "action": function["name"]})
         return (
             content,
             usage["prompt_tokens"], usage["completion_tokens"],
@@ -229,6 +309,7 @@ class Chat:
 def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
              input_rate, output_rate, run_test=None, checker=None, exploration_limit=None):
     start = time.monotonic()
+    waited_before = getattr(chat, "rate_limit_wait_s", 0.0)
     rank = CONDITIONS.index(condition)
     allowed = ["write_test"]
     if rank:
@@ -374,6 +455,7 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             "cost_usd": (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000,
             "wall_time_s": round(time.monotonic() - start, 3), "steps": steps,
             "max_steps": max_steps, "max_completion_tokens": output_tokens,
+            "rate_limit_wait_s": round(getattr(chat, "rate_limit_wait_s", 0.0) - waited_before, 1),
             **({"generation_error": generation_error} if generation_error else {}),
         },
     }, trace
@@ -431,7 +513,7 @@ def main():
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
         **({"a1_lookups": args.a1_lookups} if args.a1_lookups is not None else {}),
-        **({"structured_actions": True, "compact_action_context": True}
+        **({"structured_actions": True, "compact_action_context": True, "action_tool_aliases": True}
            if chat.groq and structured_actions else {}),
     }
     mode = "a+" if args.resume else "x+"

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import URLError
 
-from agents.run import Chat, Snapshot, generate, git
+from agents.run import Chat, RateLimitStop, Snapshot, generate, git
 from scoring.trajectories import summarize
 from harness.check_predictions import check
 
@@ -157,8 +157,50 @@ class AgentTests(unittest.TestCase):
             content, _, _ = chat([{"role": "system", "content": "Choose an action."}], 100)
         self.assertEqual(json.loads(content), {"action": "search", "query": "test_existing"})
         payload = request.call_args.args[0]
-        self.assertEqual(payload["tool_choice"]["function"]["name"], "regression_action")
+        self.assertEqual(payload["tool_choice"], "auto")
+        names = [tool["function"]["name"] for tool in payload["tools"]]
+        self.assertEqual(names[0], "regression_action")
+        self.assertIn("run_test", names)
         self.assertNotIn("response_format", payload)
+
+    def test_groq_agent_maps_an_action_named_tool_call_to_that_action(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
+                    "example-key", structured_actions=True)
+        response = {
+            "choices": [{"message": {"tool_calls": [{
+                "function": {"name": "run_test", "arguments": "{}"},
+            }]}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch.object(chat, "groq_request", return_value=response):
+            content, prompt, completion = chat([{"role": "system", "content": "Choose."}], 100)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "run_test"}, 10, 5))
+
+    def test_groq_rate_limit_waits_without_using_up_attempts(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        limited = json.dumps({"error": {"message": "Please try again in 1m2.5s."}}) + "\n429"
+        ok = json.dumps({
+            "choices": [{"message": {"content": '{"action":"submit"}'}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }) + "\n200"
+        with patch("agents.run.subprocess.run") as curl, patch("agents.run.time.sleep") as sleep:
+            curl.return_value.returncode = 0
+            outputs = iter([limited] * 4 + [ok])
+            type(curl.return_value).stdout = property(lambda _: next(outputs))
+            content, _, _ = chat([{"role": "user", "content": "test"}], 100)
+        self.assertEqual(json.loads(content), {"action": "submit"})
+        self.assertEqual(curl.call_count, 5)
+        self.assertAlmostEqual(sleep.call_args.args[0], 61)
+        self.assertAlmostEqual(chat.rate_limit_wait_s, 4 * 61)
+
+    def test_groq_long_rate_limit_stops_the_run(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        limited = json.dumps({"error": {"message": "Please try again in 2h5m."}}) + "\n429"
+        with patch("agents.run.subprocess.run") as curl:
+            curl.return_value.returncode = 0
+            curl.return_value.stdout = limited
+            with self.assertRaises(RateLimitStop):
+                chat([{"role": "user", "content": "test"}], 100)
 
     def test_exhausted_model_retries_record_empty_prediction(self):
         chat = Chat("local", "http://127.0.0.1:11434/v1", "ollama")
