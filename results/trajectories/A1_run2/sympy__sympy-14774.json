@@ -1,0 +1,86 @@
+[
+  {
+    "step": 1,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 368 (char 410)",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 467 (char 509)",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 497 (char 539)",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 5 column 528 (char 586)",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting ',' delimiter: line 4 column 521 (char 563)",
+    "status": "invalid"
+  }
+]

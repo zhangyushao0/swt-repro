@@ -1,0 +1,14 @@
+[
+  {
+    "step": 1,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,19 @@\n+\"\"\"Regression tests for full inverse trig style in LaTeX printer.\n+\n+This test ensures that the LaTeX printer correctly renders the full names\n+for the inverse cosecant (acsc) and inverse secant (asec) functions when\n+`inv_trig_style=\"full\"` is specified.\n+\"\"\"\n+\n+import pytest\n+from sympy import symbols, acsc, asec, latex\n+\n+\n+def test_latex_full_inverse_trig_acsc_and_asec():\n+    x = symbols('x')\n+    # Expected LaTeX strings with full inverse trig style\n+    expected_acsc = r\"\\operatorname{arccsc}{\\left (x \\right )}\"\n+    expected_asec = r\"\\operatorname{arcsec}{\\left (x \\right )}\"\n+\n+    assert latex(acsc(x), inv_trig_style=\"full\") == expected_acsc\n+    assert latex(asec(x), inv_trig_style=\"full\") == expected_asec\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 2,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,19 @@\n+\"\"\"Regression tests for full inverse trig style in LaTeX printer.\n+\n+This test ensures that the LaTeX printer correctly renders the full names\n+for the inverse cosecant (acsc) and inverse secant (asec) functions when\n+`inv_trig_style=\"full\"` is specified.\n+\"\"\"\n+\n+import pytest\n+from sympy import symbols, acsc, asec, latex\n+\n+\n+def test_latex_full_inverse_trig_acsc_and_asec():\n+    x = symbols('x')\n+    # Expected LaTeX strings with full inverse trig style\n+    expected_acsc = r\"\\operatorname{arccsc}{\\left (x \\right )}\"\n+    expected_asec = r\"\\operatorname{arcsec}{\\left (x \\right )}\"\n+\n+    assert latex(acsc(x), inv_trig_style=\"full\") == expected_acsc\n+    assert latex(asec(x), inv_trig_style=\"full\") == expected_asec\n",
+    "output": ""
+  }
+]

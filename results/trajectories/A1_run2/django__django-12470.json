@@ -1,0 +1,15 @@
+[
+  {
+    "step": 1,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

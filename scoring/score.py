@@ -178,10 +178,10 @@ def main():
         total = cost_table(name, common_ids, args.predictions_dir)
         if total is not None:
             n_repro = funnels[name]["reproduces"]
-            per_repro = total["cost_usd"] / n_repro if n_repro else float("nan")
+            per_repro = f"{total['cost_usd'] / n_repro:.4f}" if n_repro else "n/a"
             cost_rows.append(
                 f"| {name} | {total['prompt_tokens']} | {total['completion_tokens']} "
-                f"| {total['cost_usd']:.2f} | {per_repro:.3f} | {total['wall_time_s'] / 60:.1f} "
+                f"| {total['cost_usd']:.4f} | {per_repro} | {total['wall_time_s'] / 60:.1f} "
                 f"| {total['steps']} |")
     if cost_rows:
         lines += ["", "## Cost", "",

@@ -1,0 +1,27 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "iter_content",
+    "output": "requests/models.py:626:        return self.iter_content(128)\nrequests/models.py:653:    def iter_content(self, chunk_size=1, decode_unicode=False):\nrequests/models.py:712:        for chunk in self.iter_content(chunk_size=chunk_size, decode_unicode=decode_unicode):\ntests/test_requests.py:965:        When called with decode_unicode, Response.iter_content should always\ntests/test_requests.py:973:        chunks = r.iter_content(decode_unicode=True)\ntests/test_requests.py:980:        chunks = r.iter_content(decode_unicode=True)"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "tests/test_requests.py",
+    "output": "950: \n951:     def test_response_is_iterable(self):\n952:         r = requests.Response()\n953:         io = StringIO.StringIO('abc')\n954:         read_ = io.read\n955: \n956:         def read_mock(amt, decode_content=None):\n957:             return read_(amt)\n958:         setattr(io, 'read', read_mock)\n959:         r.raw = io\n960:         assert next(iter(r))\n961:         io.close()\n962: \n963:     def test_response_decode_unicode(self):\n964:         \"\"\"\n965:         When called with decode_unicode, Response.iter_content should always\n966:         return unicode.\n967:         \"\"\"\n968:         r = requests.Response()\n969:         r._content_consumed = True\n970:         r._content = b'the content'\n971:         r.encoding = 'ascii'\n972: \n973:         chunks = r.iter_content(decode_unicode=True)\n974:         assert all(isinstance(chunk, str) for chunk in chunks)\n975: \n976:         # also for streaming\n977:         r = requests.Response()\n978:         r.raw = io.BytesIO(b'the content')\n979:         r.encoding = 'ascii'\n980:         chunks = r.iter_content(decode_unicode=True)\n981:         assert all(isinstance(chunk, str) for chunk in chunks)\n982: \n983:     def test_response_chunk_size_int(self):\n984:         \"\"\"Ensure that chunk_size is passed as an integer, otherwise\n985:         raise a TypeError.\n986:         \"\"\"\n987:         r = requests.Response()\n988:         r.raw = io.BytesIO(b'the content')\n989:         chunks = r.iter_content(1)\n990:         assert all(len(chunk) == 1 for chunk in chunks)\n991: \n992:         r = requests.Response()\n993:         r.raw = io.BytesIO(b'the content')\n994:         with pytest.raises(TypeError):\n995:             chunks = r.iter_content(\"1024\")\n996: \n997:     def test_request_and_response_are_pickleable(self, httpbin):\n998:         r = requests.get(httpbin('get'))\n999: \n1000:         # verify we can pickle the original request\n1001:         assert pickle.loads(pickle.dumps(r.request))\n1002: \n1003:         # verify we can pickle the response and that we have access to\n1004:         # the original request.\n1005:         pr = pickle.loads(pickle.dumps(r))\n1006:         assert r.request.url == pr.request.url\n1007:         assert r.request.headers == pr.request.headers\n1008: \n1009:     def test_cannot_send_unprepared_requests(self, httpbin):\n1010:         r = requests.Request(url=httpbin())\n1011:         with pytest.raises(ValueError):\n1012:             requests.Session().send(r)\n1013: \n1014:     def test_http_error(self):\n1015:         error = requests.exceptions.HTTPError()\n1016:         assert not error.response\n1017:         response = requests.Response()\n1018:         error = requests.exceptions.HTTPError(response=response)\n1019:         assert error.response == response\n1020:         error = requests.exceptions.HTTPError('message', response=response)\n1021:         assert str(error) == 'message'\n1022:         assert error.response == response\n1023: \n1024:     def test_session_pickling(self, httpbin):\n1025:         r = requests.Request('GET', httpbin('get'))\n1026:         s = requests.Session()\n1027: \n1028:         s = pickle.loads(pickle.dumps(s))\n1029:         s.proxies = getproxies()\n1030: \n1031:         r = s.send(r.prepare())\n1032:         assert r.status_code == 200\n1033: \n1034:     def test_fixes_1329(self, httpbin):\n1035:         \"\"\"\n1036:         Ensure that header updates are done case-insensitively.\n1037:         \"\"\"\n1038:         s = requests.Session()\n1039:         s.headers.update({'ACCEPT': 'BOGUS'})\n1040:         s.headers.update({'accept': 'application/json'})\n1041:         r = s.get(httpbin('get'))\n1042:         headers = r.request.headers\n1043:         assert headers['accept'] == 'application/json'\n1044:         assert headers['Accept'] == 'application/json'\n1045:         assert headers['ACCEPT'] == 'application/json'\n1046: \n1047:     def test_uppercase_scheme_redirect(self, httpbin):\n1048:         parts = urlparse(httpbin('html'))\n1049:         url = \"HTTP://\" + parts.netloc + parts.path\n1050:         r = requests.get(httpbin('redirect-to'), params={'url': url})"
+  },
+  {
+    "step": 3,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts."
+  }
+]

@@ -13,6 +13,94 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  A3 runs 1 and 2 on m3 with the checker  (Zunyu)
+- Question: does the fix-free checker (`checker.integration:review`, rules + gpt-oss judge)
+  as a verifier remove false reproductions, and what does it cost in submitted tests?
+- Setup: GPT-OSS 120B on Groq, same budgets as A2 (12 calls, 6,000 completion tokens),
+  `exec_tool` logs now include tracebacks. Checker LLM usage is recorded separately in
+  `meta.checker_*` (new).
+- Runner fix found during the run: rerunning the same candidate cleared the checker's
+  approval. In django-12470 the model got approval, reran the unchanged test and lost it.
+  Now a rerun keeps the approval if the test still fails; any rewrite still clears it.
+- A3 run 1 (original A3 rules after that fix) and A3 run 2 (new `--a3-submit-on-accept`:
+  submit as soon as the checker approves; otherwise identical). In run 1 the model kept
+  rewriting the test after approval (astropy, django-12470), which threw the approved test
+  away; run 2 checks how much of A3's loss comes from this.
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails | Reproduces | False-repro rate | Agent USD | Checker USD |
+  |---|---:|---:|---:|---:|---:|---:|
+  | A2 run 1 | 5 | 5 | 3 (astropy, django-12470, sympy) | 40% | 0.040 | - |
+  | A3 run 1 | 1 | 1 | 1 (sympy) | 0% | 0.042 | 0.0008 |
+  | A3 run 2 | 2 | 2 | 2 (astropy, django-12470) | 0% | 0.038 | 0.0010 |
+
+- Checker decisions: only 3 of 10 issues per run ever reached the checker (a test-body
+  failure is required first). Run 1: 3 approvals. Run 2: 2 approvals, 1 rejection
+  (django-13033, where A2 submitted a false reproduction). No false reproduction was
+  submitted in either A3 run.
+- What we learned: the checker does remove false reproductions, but A3 loses most issues
+  before the checker is ever asked (no runnable failing test within 12 calls), and gpt-oss
+  does not reliably submit after approval. Submitting on approval recovers part of that.
+  Differences are not significant with 10 issues (McNemar A2 vs A3 run 1: p = 0.5).
+
+## 2026-11-17  Tracebacks for exec_tool and checker data  (Zunyu)
+- Question (from Jayant): the checker misjudged flask because the log is cut off; can the
+  checker data include tracebacks?
+- Cause: SWT-bench runs pytest-based repos (astropy, flask, requests) with `--tb=no`, so a
+  failing test only shows `FAILED test_x - AssertionErr...`. Django and sympy print
+  tracebacks anyway; seaborn's command has no `--tb=no`.
+- What changed: `harness/exec_tool.py` now replaces `--tb=no` with `--tb=short` (A2/A3 see
+  tracebacks from now on; `tracebacks=False` restores the scored command). The scored
+  evaluation is unchanged. `export_checker_data --tracebacks` reruns each failing candidate
+  of those repos on the buggy code with `exec_tool` and stores that log in `buggy_log`
+  (scored log kept in `buggy_log_scored`). Re-exported B0 run 4/5, A1 run 5/6, A2 run 1.
+- Result: 7 reruns; 6 have the same status as the scored run. A2 run 1 flask was scored
+  `fail`/`exception` but is really an error at setup (`fixture 'runner' not found`); with
+  the traceback it is classified `error`/`setup`. Labels are unchanged.
+- What we learned: without tracebacks our parser treats pytest `ERROR` lines (setup errors)
+  as ordinary failures. To fix in `parse_logs` before the full runs.
+- Note: A2 run 1 was generated without tracebacks in its tool logs; A3 and later runs have
+  them.
+
+## 2026-11-17  A2 run 1 and A1 run 6 on m3, runner fix  (Zunyu)
+- Question: does execution feedback (A2) reduce false reproductions compared with B0 and A1,
+  with the same model (GPT-OSS 120B on Groq) and budgets (12 calls, 6,000 completion tokens)?
+- What changed (`agents/run.py`, tests in `tests/test_agents.py`):
+  1. A one-case smoke test showed that gpt-oss often calls an action by name (`run_test`,
+     `search`, ...) instead of `regression_action`, or answers with a plain-text JSON action.
+     Groq rejected both (`400 tool_use_failed`) and the runner counted it as a network error.
+     Each action name is now registered as an alias tool, and `tool_choice` is `auto`.
+  2. 429s used up the same 3 retries, so cases ended with an empty patch. A 429 now waits
+     (at most 60 s per try, then retries) without using up an attempt; a wait over 20 min
+     stops the run so it can be continued with `--resume`. `rate_limit_wait_s` is recorded.
+  3. Model errors now record the provider's reason in `generation_error`.
+- A1 run 5 is not valid: 8 of its 10 empty patches were this runner bug (the model never got
+  past step 1-3), not model behavior. A1 run 6 repeats it with the same settings
+  (`--a1-lookups 2`) after the fix and replaces it.
+- Groq free tier also has a 200K tokens/day limit for gpt-oss-120b; A2 needs about 22K tokens
+  per issue, so the run stopped after 7 issues. We moved to Groq's Developer tier
+  (pay as you go, same price) to finish.
+- Data: `m3`, 3 reruns each. Tables: [m3 comparison](../results/tables/m3_comparison.md).
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails on buggy code | Reproduces | False-repro rate | USD |
+  |---|---:|---:|---:|---:|---:|
+  | B0 run 5 | 9 | 9 | 2 (astropy, sympy) | 78% | 0.007 |
+  | A1 run 6 | 10 | 8 | 2 (django-12470, sympy) | 75% | 0.012 |
+  | A2 run 1 | 5 | 5 | 3 (astropy, django-12470, sympy) | 40% | 0.040 |
+
+  Paired McNemar on reproduces: all p = 1.0 (10 instances).
+- A2 trajectories (`python -m scoring.trajectories results/predictions/A2_run1.jsonl`):
+  all 5 submissions were run before submission; 5 issues ran out of the 12 calls without a
+  submission (no runner errors); 9 issues contain repeated identical actions (35 loops);
+  13 invalid actions (mostly `run_test` before any test was written).
+- What we learned: running the test before submitting filters out many false reproductions
+  (false-repro rate 75-78% -> 40%) but A2 also gives up on half of the issues within
+  12 calls, at about 3x the cost of A1. The step budget, not the model's ability to write
+  a test, is A2's main loss.
+- Next: checker data for A1 run 6 and A2 run 1 is in `results/checker_data/`; A3 with the
+  checker; tracebacks in the checker data and in `exec_tool` logs.
+
 ## 2026-11-17  Rule-based checker on m3 labels  (Jayant)
 - Question: can a checker without the developer fix tell real reproductions from false ones?
 - What changed: first checker (`checker/`, interface in `schemas/checker.md`), rules only, threshold 0.5.
@@ -41,6 +129,147 @@ Template:
   `AssertionErr...` and neither the rules nor the judge can see why `flask routes` failed; the
   judge assumed it was the reported bug. Exporting a log with tracebacks for the checker would help.
 - Next: same evaluation on dev once B0/A1/A2 are scored there; give A3 the checker.
+
+## 2026-11-17  Docker scoring of the m3 pilots  (Zunyu)
+- Question: how many of the generated tests really reproduce the bug, and how many only
+  look like reproductions (fail on the buggy code for the wrong reason)?
+- Data: `m3` (10 instances), 3 reruns each, B0 run 4 (Qwen 2.5 3B), B0 run 5 and
+  A1 run 5 (GPT-OSS 120B on Groq). Tables: [m3 comparison](../results/tables/m3_comparison.md).
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails on buggy code | Reproduces | False reproductions |
+  |---|---:|---:|---:|---:|
+  | B0 run 4 (Qwen 3B) | 6 | 5 | 0 | 5 / 5 |
+  | B0 run 5 (GPT-OSS 120B) | 9 | 9 | 2 (astropy, sympy) | 7 / 9 (78%) |
+  | A1 run 5 (GPT-OSS 120B) | 2 | 2 | 0 | 2 / 2 |
+
+- Failure analysis of B0 run 5 (first-guess kinds, to be refined by the taxonomy):
+  3 tests never ran their body (2 import errors, 1 error while creating test data), e.g.
+  django-12470 imports models `Parent`/`Child` that do not exist in the `lookup` app, and
+  django-11797 creates users without the required email field. 4 tests ran and failed, but
+  still fail after the developer fix (wrong assertion or a different behavior than the issue).
+- What we learned: "the test fails" is a poor signal. 9/9 B0 run 5 tests fail on the buggy
+  code, yet only 2 are real reproductions. This is the gap that A2 (execution feedback)
+  and A3 (fix-free checker) are meant to close. With 10 instances the differences between
+  runs are not significant (exact McNemar p = 0.5).
+- Next: A2 with the same Groq model; checker data for B0 run 5 is in
+  `results/checker_data/B0_run5.jsonl`.
+
+## 2026-11-17 Hosted A1 with bounded exploration (Krinal)
+
+- **Setup.** [A1 run 5](../results/predictions/A1_run5.jsonl) used GPT-OSS 120B
+  on Groq on the same ten cases as B0 run 5. The A1 adapter registered a local
+  action and capped exploration at two lookups, submitting the first valid
+  candidate. To reduce rate-limit delays, requests used low reasoning,
+  up to 1,800 completion tokens, and the two most recent action exchanges
+  with the original issue. The total cap remained 6,000 completion tokens.
+- **Iteration.** A1 run 3 used text JSON and produced 1/10 patches. The
+  [interrupted A1 run 4](../results/diagnostics/A1_run4.partial.jsonl) explored
+  and drafted a valid patch on its first case, then exhausted model requests
+  before submission. A separate diagnostic confirmed HTTP 429 at the
+  account's 8,000-token-per-minute limit. Run 4 stopped before the second
+  case finished.
+- **Result.** A1 run 5 produced 2/10 nonempty patches and
+  passed the prediction format check. 8 cases exhausted model requests.
+  The runner recorded 23 model responses, 26,512
+  input tokens, 2,142 output tokens, and
+  450 seconds of generation wall time. Estimated recorded
+  usage cost USD 0.00526. Usage from rejected requests is unknown.
+- **Trajectory.** All ten traces were present. 10/10 cases used at least
+  one lookup, with 18 successful lookups, 0 repeated
+  successful actions, and 1 repeated invalid
+  actions. Execution, repair, and last-run import/setup metrics are
+  inapplicable to A1. See [A1 traces](../results/trajectories/A1_run5/).
+- **Interpretation.** Hosted B0 produced 9/10 applicable patches. The
+  comparison uses the same model and issues with different response formats
+  and reasoning settings. It measures pilot patch yield. Reproduction
+  rates, A2, and A3 still depend on Docker and checker availability.
+
+## 2026-11-17 Hosted B0 pilot (Krinal)
+
+- **Setup.** GPT-OSS 120B on Groq, the same ten functional development cases,
+  one successful model response per issue, and the same 6,000-token cap.
+  Rates used for estimates were USD 0.15 input and USD 0.60 output per million tokens.
+- **Result.** [B0 run 5](../results/predictions/B0_run5.jsonl) produced 9/10
+  nonempty patches. All nine passed Git's patch check. The prediction format check
+  had zero errors and flagged the empty requests case. Recorded usage was 8,955
+  input tokens, 9,902 output tokens, and 89 seconds of generation wall time.
+  The estimated cost of the recorded usage was USD 0.00728.
+- **Change and effect.** Replaced local Qwen inference with Groq and requested JSON
+  responses. Patch yield rose from 6/10 to 9/10. The model and serving environment
+  both changed. Docker scoring is needed to measure reproduction.
+
+## 2026-11-17 Hosted A1 JSON pilot (Krinal)
+
+- [A1 run 3](../results/predictions/A1_run3.jsonl) used the same ten issues,
+  model, rates, and total completion cap as hosted B0, with a 12-step agent cap.
+  It produced one nonempty patch and nine empty rows after exhausted model retries.
+  All ten trajectories were saved. The prediction checker reported zero errors
+  and nine empty-patch warnings.
+- Groq returned `tool_use_failed` in the inspected case because the model
+  attempted to call an undeclared repository tool. Clarifying the text
+  instructions and testing strict JSON alone did not resolve that case.
+  Registering one local function restored a valid search in the smoke test.
+- Recorded usage was 4,117 input tokens, 810 output tokens, and 361 seconds,
+  with USD 0.00110 in estimated cost. Usage from rejected requests is unknown.
+
+## 2026-11-17 Milestone 3 paired generation pilot (Krinal)
+
+- **Setup.** Same ten cases for both conditions. Qwen 2.5 3B via local Ollama,
+  up to 12 model steps and 6,000 completion tokens per case, with one call
+  for B0. Both token rates were USD 0 per million. This convenience subset
+  consists of development cases where the developer test reproduced.
+  Counts describe the pilot and do not estimate held-out performance.
+
+| Run | Patches | Empty | Model steps | Input tokens | Output tokens | Recorded seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| [B0 run 4](../results/predictions/B0_run4.jsonl) | 6 / 10 | 4 | 10 | 8,151 | 2,258 | 187 |
+| [A1 run 1](../results/predictions/A1_run1.jsonl) | 0 / 10 | 10 | 11 | 8,746 | 1,236 | 197 |
+| [A1 run 2](../results/predictions/A1_run2.jsonl) | 0 / 10 | 10 | 34 | 33,171 | 3,394 | 1,112 |
+
+- **Verification.** Both runs passed the prediction format check with their empty
+  patches reported as warnings. All six B0 patches passed Git's patch check.
+  Astropy and seaborn generated test functions under existing test directories.
+  Flask and requests produced empty patches. Their collection behavior remains
+  unmeasured until Docker scoring.
+- **A1 failure analysis.** All ten trajectories ended with a submit action before
+  any valid candidate was written. A1 run 1 had zero repeated successful tool
+  calls, including zero search or file-view calls. Execution and repair metrics
+  are inapplicable because A1 has no execution tool.
+- **A1 iteration.** Prompted the agent to explore and draft first, and rejected empty
+  submissions unless the model explicitly opted to discard. The rerun also passed
+  the format check with ten empty-patch warnings. Yield stayed at 0/10.
+  All ten trajectories were present. There were zero repeated successful tool
+  calls and 18 repeated invalid actions. Two cases exhausted the model retries.
+  Logged token totals include only provider responses received.
+- **Remaining evaluation.** Score the B0/A1 pilot in the Docker harness. A2 needs
+  a Linux/WSL2 host with the SWT-bench environment. A3 also needs Jayant's checker.
+  The 70-case held-out run remains a final evaluation task.
+
+## 2026-11-12 B0 local model pilot (Krinal)
+
+- **Question.** Can a local one-shot model produce usable prediction files for the 10
+  Milestone 3 development cases?
+- **Setup.** Qwen 2.5 3B through Ollama, one model call per issue and a 6,000-token
+  completion cap. All three runs used the same 10 cases.
+
+| Run | Change | Nonempty patches | Empty predictions |
+|---|---|---:|---:|
+| [B0 run 1](../results/predictions/B0_run1.jsonl) | Initial one-shot prompt | 0 / 10 | 10 / 10 |
+| [B0 run 2](../results/predictions/B0_run2.jsonl) | Simplified action and suggested a tracked test directory | 0 / 10 | 10 / 10 |
+| [B0 run 3](../results/predictions/B0_run3.jsonl) | Added Ollama JSON response mode | 6 / 10 | 4 / 10 |
+
+- **Failure analysis.** Sampled responses copied a placeholder path, appended a second
+  action, or used Python triple-quoted strings in JSON. The revised prompt improved path
+  selection in sampled replies. Four empty predictions remain in run 3.
+- **Verification and cost.** Run 3 passed the prediction format check with four empty-patch
+  warnings. The six nonempty patches passed Git's patch check. The run used 8,151 prompt
+  tokens, 2,258 completion tokens, and 103 seconds of recorded generation time, with
+  no API charges.
+- **Next.** Score B0 in Docker, run A1 with the same model and budget, and compare the
+  outcomes and cost on the same cases. The pilot measures patch yield. Reproduction
+  rates and the 70-case held-out evaluation are pending. A2 requires the Docker harness.
+  A3 also requires the checker.
 
 ## 2026-11-08  Harness validation on the m3 subset  (Zunyu)
 - Question: does the harness grade known cases correctly on all 10 Milestone 3 instances

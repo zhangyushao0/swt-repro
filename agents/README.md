@@ -22,7 +22,27 @@ fetches each pinned buggy commit into a local Git cache and reads that tree.
 B0 gets the issue and excerpts from tracked Python files explicitly named in it.
 A1 can search and read the tree. Candidates are new Python test files beside
 existing tests. Each run produces one prediction per issue and A1–A3 also save
-trajectories. Use `--run 2` for a fresh generation run.
+trajectories. Use `--run 2` for a fresh generation run. Each prediction is saved as soon as
+the case finishes. To continue an interrupted run, repeat its command with
+`--resume` and the same settings. Transient model request errors are retried
+twice. Exhausted retries produce an empty patch with a generation error.
+API usage reflects responses received. A timeout can leave provider-side
+usage unknown.
+
+Summarize saved trajectories with:
+
+```bash
+python -m scoring.trajectories results/predictions/A1_run1.jsonl
+```
+
+A tested submission has a recorded execution of the exact submitted patch.
+A repair is a revised patch that reaches a test-body pass or fail after an
+earlier candidate hit an execution error, timeout, collection failure, or
+patch failure. Import/setup errors refer to the exact submitted patch's
+last execution. A loop counts an extra occurrence of the same successful
+tool action and input. Repeated invalid actions with the same error are
+reported separately. A1 has no execution tool, so execution and repair
+metrics are inapplicable there.
 
 A2 and A3 need the Linux/WSL2 Docker harness and its Python environment. Follow
 the [harness setup guide](../docs/harness_guide.md#2-setup-once) before running:
@@ -39,9 +59,29 @@ The A3 command illustrates the module name for Jayant's integration. Point
 `instance_id`, `condition`, `repo`, `problem_statement`, `model_patch`,
 `buggy_status`, `buggy_failure_kind`, and `buggy_log`. Return a dictionary
 with Boolean `accept` and string `reason`. A3 submits only a candidate that
-ran with a test-body failure and received approval on that run. If the
-checker uses a paid model, record its spend separately and include it in
-A3's total experimental cost.
+ran with a test-body failure and received approval on that run. Rewriting the
+test clears the approval; rerunning the same test keeps it while it still
+fails. With `--a3-submit-on-accept`, the approved candidate is submitted
+immediately (the m3 A3 run 2 setting). If the checker returns
+`prompt_tokens` and `completion_tokens`, the runner records them as
+`meta.checker_prompt_tokens`, `meta.checker_completion_tokens` and
+`meta.checker_cost_usd` (same rates), separate from the agent's own cost.
+Include both in A3's total experimental cost.
+
+For the hosted pilot, use a Groq key with
+`LLM_BASE_URL=https://api.groq.com/openai/v1` and
+`LLM_MODEL=openai/gpt-oss-120b`. The Groq connection requires curl and requests
+JSON mode for B0. GPT-OSS 120B agent runs use a registered Groq function to
+return the same local actions as structured arguments. Each request uses low
+reasoning, up to 1,800 completion tokens, and up to two recent action exchanges
+alongside the original issue. A1's `--a1-lookups 2` pilot caps exploratory
+lookups at two and submits the first valid candidate. The pilot uses the provider's listed rates of `--input-rate 0.15`
+and `--output-rate 0.60` per million tokens. Keep the key in `.env`.
+
+For local Ollama with an installed model, use `LLM_BASE_URL=http://127.0.0.1:11434/v1`,
+`LLM_API_KEY=ollama` (a placeholder), and set `LLM_MODEL` to the installed model tag.
+For local inference, pass zero for both rates. The runner requests JSON mode on the
+default local Ollama endpoint. The pilot used `qwen2.5:3b`.
 
 ## Evaluation decisions from milestone feedback
 

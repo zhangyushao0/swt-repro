@@ -2,8 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 
-from agents.run import Snapshot, generate, git
+from agents.run import Chat, RateLimitStop, Snapshot, generate, git
+from scoring.trajectories import summarize
 from harness.check_predictions import check
 
 
@@ -73,6 +76,20 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(row["meta"]["steps"], 4)
         self.assertNotIn("1: def test_existing", self.snapshot.view("../tests/test_existing.py"))
 
+    def test_a1_can_recover_from_an_empty_submit(self):
+        submit = {"action": "submit"}
+        row, trace = self.run_agent("A1", submit, self.write, submit)
+        self.assertEqual(trace[0]["status"], "invalid")
+        self.assertTrue(row["model_patch"])
+
+    def test_bounded_a1_submits_first_valid_candidate_after_lookup(self):
+        search = {"action": "search", "query": "test_existing"}
+        row, trace = self.run_agent("A1", search, search, self.write, exploration_limit=1)
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[1]["status"], "invalid")
+        self.assertEqual(trace[-1]["action"], "submit")
+        self.assertEqual(trace[-1]["input"], row["model_patch"])
+
     def test_a2_can_revise_after_import_error(self):
         statuses = iter(("error", "fail"))
 
@@ -107,6 +124,162 @@ class AgentTests(unittest.TestCase):
             "A3", self.write, run, review, self.write, run, submit, run_test=run_test, checker=checker,
         )
         self.assertEqual(row["model_patch"], "")
+
+    def test_a3_keeps_approval_when_the_same_test_is_rerun(self):
+        def runner(*statuses):
+            results = iter(statuses)
+            return lambda instance_id, patch: {
+                "status": next(results), "failure_kind": "assertion", "log": "buggy output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok"}
+
+        run, review, submit = {"action": "run_test"}, {"action": "checker"}, {"action": "submit"}
+        row, _ = self.run_agent("A3", self.write, run, review, run, submit,
+                                run_test=runner("fail", "fail"), checker=checker)
+        self.assertTrue(row["model_patch"])
+        # A rerun that no longer fails loses the approval.
+        row, _ = self.run_agent("A3", self.write, run, review, run, submit,
+                                run_test=runner("fail", "pass"), checker=checker)
+        self.assertEqual(row["model_patch"], "")
+
+    def test_a3_can_submit_as_soon_as_the_checker_approves(self):
+        def run_test(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "buggy output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok"}
+
+        # Without the option the model rewrites the approved test and loses it.
+        actions = (self.write, {"action": "run_test"}, {"action": "checker"}, self.write)
+        row, _ = self.run_agent("A3", *actions, run_test=run_test, checker=checker)
+        self.assertEqual(row["model_patch"], "")
+        row, trace = generate(
+            self.task, self.snapshot, "A3", ScriptedChat(*actions), max_steps=len(actions),
+            output_tokens=100, input_rate=2, output_rate=4, run_test=run_test, checker=checker,
+            submit_on_accept=True,
+        )
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[-1]["action"], "submit")
+
+    def test_a3_records_checker_usage_separately(self):
+        def run_test(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "buggy test output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok", "prompt_tokens": 1000, "completion_tokens": 100}
+
+        row, _ = self.run_agent("A3", self.write, {"action": "run_test"}, {"action": "checker"},
+                                {"action": "submit"}, run_test=run_test, checker=checker)
+        self.assertEqual((row["meta"]["checker_prompt_tokens"],
+                          row["meta"]["checker_completion_tokens"]), (1000, 100))
+        self.assertIn("checker_cost_usd", row["meta"])
+
+    def test_groq_uses_json_mode_without_putting_the_key_in_arguments(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        reply = {
+            "choices": [{"message": {"content": '{"action":"submit"}'}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch("agents.run.subprocess.run") as curl:
+            curl.return_value.returncode = 0
+            curl.return_value.stdout = json.dumps(reply) + "\n200"
+            content, prompt, completion = chat([{"role": "user", "content": "test"}], 100)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
+        command = curl.call_args.args[0]
+        payload = json.loads(command[command.index("--data-binary") + 1])
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["max_completion_tokens"], 100)
+        self.assertNotIn("example-key", " ".join(command))
+        self.assertIn("example-key", curl.call_args.kwargs["input"])
+
+    def test_groq_agent_translates_the_registered_tool_arguments(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
+                    "example-key", structured_actions=True)
+        response = {
+            "choices": [{"message": {"tool_calls": [{
+                "function": {"name": "regression_action",
+                             "arguments": '{"action":"search","query":"test_existing"}'},
+            }]}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch.object(chat, "groq_request", return_value=response) as request:
+            content, _, _ = chat([{"role": "system", "content": "Choose an action."}], 100)
+        self.assertEqual(json.loads(content), {"action": "search", "query": "test_existing"})
+        payload = request.call_args.args[0]
+        self.assertEqual(payload["tool_choice"], "auto")
+        names = [tool["function"]["name"] for tool in payload["tools"]]
+        self.assertEqual(names[0], "regression_action")
+        self.assertIn("run_test", names)
+        self.assertNotIn("response_format", payload)
+
+    def test_groq_agent_maps_an_action_named_tool_call_to_that_action(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
+                    "example-key", structured_actions=True)
+        response = {
+            "choices": [{"message": {"tool_calls": [{
+                "function": {"name": "run_test", "arguments": "{}"},
+            }]}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        with patch.object(chat, "groq_request", return_value=response):
+            content, prompt, completion = chat([{"role": "system", "content": "Choose."}], 100)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "run_test"}, 10, 5))
+
+    def test_groq_rate_limit_waits_without_using_up_attempts(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        limited = json.dumps({"error": {"message": "Please try again in 1m2.5s."}}) + "\n429"
+        ok = json.dumps({
+            "choices": [{"message": {"content": '{"action":"submit"}'}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }) + "\n200"
+        with patch("agents.run.subprocess.run") as curl, patch("agents.run.time.sleep") as sleep:
+            curl.return_value.returncode = 0
+            outputs = iter([limited] * 4 + [ok])
+            type(curl.return_value).stdout = property(lambda _: next(outputs))
+            content, _, _ = chat([{"role": "user", "content": "test"}], 100)
+        self.assertEqual(json.loads(content), {"action": "submit"})
+        self.assertEqual(curl.call_count, 5)
+        self.assertAlmostEqual(sleep.call_args.args[0], 61)
+        self.assertAlmostEqual(chat.rate_limit_wait_s, 4 * 61)
+
+    def test_groq_long_rate_limit_stops_the_run(self):
+        chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
+        limited = json.dumps({"error": {"message": "Please try again in 2h5m."}}) + "\n429"
+        with patch("agents.run.subprocess.run") as curl:
+            curl.return_value.returncode = 0
+            curl.return_value.stdout = limited
+            with self.assertRaises(RateLimitStop):
+                chat([{"role": "user", "content": "test"}], 100)
+
+    def test_exhausted_model_retries_record_empty_prediction(self):
+        chat = Chat("local", "http://127.0.0.1:11434/v1", "ollama")
+        with patch("agents.run.urlopen", side_effect=URLError("offline")) as request:
+            with patch("agents.run.time.sleep"):
+                row, trace = generate(self.task, self.snapshot, "B0", chat, max_steps=1,
+                                      output_tokens=100, input_rate=0, output_rate=0)
+        self.assertEqual(request.call_count, 3)
+        self.assertEqual(row["model_patch"], "")
+        self.assertIn("generation_error", row["meta"])
+        self.assertEqual(trace[-1]["action"], "model_error")
+
+    def test_trajectory_summary_tracks_revisions_and_exact_submissions(self):
+        path = self.root / "trace.json"
+        path.write_text(json.dumps([
+            {"action": "run_test", "status": "error", "input": "old",
+             "output": {"failure_kind": "import"}},
+            {"action": "run_test", "status": "fail", "input": "new"},
+            {"action": "run_test", "status": "fail", "input": "new"},
+        ]))
+        row = {"model_patch": "new", "meta": {"trajectory_path": path.name}}
+        counts = summarize([row], self.root)
+        self.assertEqual(counts["repair_opportunities"], 1)
+        self.assertEqual(counts["repaired_issues"], 1)
+        self.assertEqual(counts["tested_submission"], 1)
+        self.assertEqual(counts["submitted_with_import_or_setup_error"], 0)
+        self.assertEqual(counts["loops"], 1)
+        row["model_patch"] = "old"
+        self.assertEqual(summarize([row], self.root)["submitted_with_import_or_setup_error"], 1)
 
     def test_patch_rejects_paths_outside_new_test_files(self):
         for path in ("../tests/test_new.py", "tests/test_existing.py", "src/test_new.py", "tests/setup.py"):

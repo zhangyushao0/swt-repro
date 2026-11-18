@@ -1,0 +1,26 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "annotate Max group by bug",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "GroupBy",
+    "output": "django/contrib/contenttypes/fields.py:577:                for content_type_id, objs in itertools.groupby(\ndjango/template/defaulttags.py:7:from itertools import cycle as itertools_cycle, groupby\ndjango/template/defaulttags.py:357:            groupby(obj_list, lambda obj: self.resolve_expression(obj, context))\ndjango/test/runner.py:772:    for test_type, test_group in itertools.groupby(suite, type):\ndjango/utils/autoreload.py:485:        for directory, group in itertools.groupby(sorted_files, key=lambda p: p.parent):\ntests/expressions/test_deprecation.py:15:class GetGroupByColsTest(SimpleTestCase):"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.test import SimpleTestCase\n+from django.contrib.auth import get_user_model\n+from django.db.models import Max\n+\n+User = get_user_model()\n+\n+class GroupBySubqueryTest(SimpleTestCase):\n+    def test_subquery_preserves_group_by(self):\n+        # Build subquery that groups by email and annotates max id\n+        sub = User.objects.filter(email__isnull=True).values('email').annotate(m=Max('id')).values('m')\n+        # Use the subquery in a filter on the outer queryset\n+        qs = User.objects.filter(id=sub[:1])\n+        sql = str(qs.query)\n+        # The generated SQL should contain GROUP BY \"auth_user\".\"email\"\n+        self.assertIn('GROUP BY \"auth_user\".\"email\"', sql)\n+        # It should not group by the id column of the subquery alias\n+        self.assertNotIn('GROUP BY U0.\"id\"', sql)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.test import SimpleTestCase\n+from django.contrib.auth import get_user_model\n+from django.db.models import Max\n+\n+User = get_user_model()\n+\n+class GroupBySubqueryTest(SimpleTestCase):\n+    def test_subquery_preserves_group_by(self):\n+        # Build subquery that groups by email and annotates max id\n+        sub = User.objects.filter(email__isnull=True).values('email').annotate(m=Max('id')).values('m')\n+        # Use the subquery in a filter on the outer queryset\n+        qs = User.objects.filter(id=sub[:1])\n+        sql = str(qs.query)\n+        # The generated SQL should contain GROUP BY \"auth_user\".\"email\"\n+        self.assertIn('GROUP BY \"auth_user\".\"email\"', sql)\n+        # It should not group by the id column of the subquery alias\n+        self.assertNotIn('GROUP BY U0.\"id\"', sql)\n",
+    "output": "First valid candidate submitted."
+  }
+]
