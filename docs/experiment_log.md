@@ -71,6 +71,35 @@ Template:
 - Next: checker data for A1 run 6 and A2 run 1 is in `results/checker_data/`; A3 with the
   checker; tracebacks in the checker data and in `exec_tool` logs.
 
+## 2026-11-17  Rule-based checker on m3 labels  (Jayant)
+- Question: can a checker without the developer fix tell real reproductions from false ones?
+- What changed: first checker (`checker/`, interface in `schemas/checker.md`), rules only, threshold 0.5.
+- Data: m3, `results/checker_data/` B0_run5, B0_run4, A1_run5 from `feat/m3-eval`. 16 tests fail
+  on buggy code, 2 reproduce (B0_run5 astropy, sympy), 14 are false reproductions. No flaky cases.
+- Result (positive = false reproduction):
+
+  | Version | Caught (TP) | Missed (FN) | Wrongly rejected (FP) | Precision | Recall | AUROC |
+  |---|---|---|---|---|---|---|
+  | first rules | 8 | 6 | 0 | 1.00 | 0.57 | 0.89 |
+  | + third-party crash, setUp crash, SimpleTestCase DB guard | 12 | 2 | 0 | 1.00 | 0.86 | 0.96 |
+  | + LLM judge (gpt-oss-120b on Groq, same as B0_run5) | 13 | 1 | 0 | 1.00 | 0.93 | 0.98 |
+
+  LLM run: 8 cases went to the judge (the other 8 were settled by hard rules), 14,107 prompt +
+  816 completion tokens (about USD 0.0026 at 0.15/0.60 per M). The judge caught django-14155
+  (asserts `match.func is my_view`, but the issue is only about `__repr__`) and agreed with the
+  rules on the other cases. It accepted both real reproductions.
+
+  Hard rules caught import/collection errors (4), `NameError` in the test (3) and the Django
+  SimpleTestCase misuse (1). The new soft rules caught both seaborn tests (pandas in the image
+  raises `OptionError` inside site-packages) and the A1 django test whose `setUp` data breaks a
+  NOT NULL constraint.
+- Caveat: the second version was written after looking at these same 16 cases, so its numbers
+  are optimistic. n is tiny (2 true reproductions). Real numbers must come from the test split.
+- Still missed: flask-5063 (B0_run5). pytest runs with `--tb=no`, so the buggy log only says
+  `AssertionErr...` and neither the rules nor the judge can see why `flask routes` failed; the
+  judge assumed it was the reported bug. Exporting a log with tracebacks for the checker would help.
+- Next: same evaluation on dev once B0/A1/A2 are scored there; give A3 the checker.
+
 ## 2026-11-17  Docker scoring of the m3 pilots  (Zunyu)
 - Question: how many of the generated tests really reproduce the bug, and how many only
   look like reproductions (fail on the buggy code for the wrong reason)?
