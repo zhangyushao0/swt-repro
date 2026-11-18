@@ -13,6 +13,21 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17 Checker accounting reconciled with final M3 runner (Krinal)
+
+- Reconciled PR 3 with main after Zunyu completed A1_run6, A2_run1, A3_run1,
+  and A3_run2. Preserved action aliases, rate-limit waits, unchanged-candidate
+  approval, and optional automatic submission on approval.
+- Checker trajectories now retain score, source, findings, tokens, and
+  per-call USD. New prediction metadata separates generation and checker
+  usage and includes both in standard totals, marked cost_includes_checker.
+  Historical M3 predictions retain their original separate cost fields.
+- Nineteen agent tests passed against the checker integration with mocked
+  paid verdicts, including the existing automatic-submission tests.
+- Final pilot reproduction counts are 2/10 B0, 2/10 A1, 3/10 A2,
+  1/10 A3, and 2/10 A3 with automatic submission. The comparison table
+  and existing experiment entries remain the source for scored results.
+
 ## 2026-11-17  A3 runs 1 and 2 on m3 with the checker  (Zunyu)
 - Question: does the fix-free checker (`checker.integration:review`, rules + gpt-oss judge)
   as a verifier remove false reproductions, and what does it cost in submitted tests?
@@ -321,3 +336,4 @@ Template:
   later reps only 2. Roughly 1 min per execution. Docker images: about 2 GB per environment;
   dev needs 18 environments, all 100 instances need 23.
 - Next: gold + always_fail on all 30 dev instances to build `data/splits/excluded.csv`.
+

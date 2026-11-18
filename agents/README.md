@@ -113,3 +113,18 @@ Local agent contract tests:
 ```bash
 python -m unittest discover -s tests -p test_agents.py
 ```
+
+## Checker accounting in A3
+
+Each checker trajectory entry includes accept, reason, score, source, findings,
+prompt/completion tokens, and estimated call cost. Prediction metadata separates
+generation_* and checker_* usage. Standard token and cost fields include both
+components when cost_includes_checker is true. Older M3 predictions store agent
+usage in standard fields and checker usage separately, so add checker_cost_usd
+to their cost_usd for a combined estimate.
+
+The generation completion cap counts agent output only. Checker rates default
+to the agent rates. Set --checker-input-rate and --checker-output-rate when
+CHECKER_LLM_MODEL selects a different model. The approval-preservation fix and
+--a3-submit-on-accept behavior from main are supported. No rerun is required to
+retain the historical M3 results.

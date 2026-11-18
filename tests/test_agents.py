@@ -175,6 +175,53 @@ class AgentTests(unittest.TestCase):
                           row["meta"]["checker_completion_tokens"]), (1000, 100))
         self.assertIn("checker_cost_usd", row["meta"])
 
+    def test_a3_records_checker_usage_across_rejected_and_accepted_reviews(self):
+        from checker.integration import review
+
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "AssertionError"}
+
+        verdicts = iter(("false_reproduction", "reproduces"))
+        def judge(messages, max_tokens):
+            return json.dumps({"verdict": next(verdicts), "confidence": 0.99, "reason": "reviewed"}), 900, 60
+
+        def checker(case):
+            return review(case, mode="llm", chat=judge)
+
+        actions = [self.write, {"action": "run_test"}, {"action": "checker"},
+                   {"action": "checker"}, {"action": "submit"}]
+        row, trace = self.run_agent("A3", *actions, run_test=execute, checker=checker,
+                                    checker_input_rate=3, checker_output_rate=9)
+        meta = row["meta"]
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(meta["checker_calls"], 2)
+        self.assertEqual(meta["checker_prompt_tokens"], 1800)
+        self.assertEqual(meta["checker_completion_tokens"], 120)
+        self.assertEqual(meta["prompt_tokens"], meta["generation_prompt_tokens"] + 1800)
+        self.assertEqual(meta["completion_tokens"], meta["generation_completion_tokens"] + 120)
+        self.assertAlmostEqual(meta["checker_cost_usd"], (1800 * 3 + 120 * 9) / 1e6)
+        self.assertAlmostEqual(meta["cost_usd"], meta["generation_cost_usd"] + meta["checker_cost_usd"])
+        checks = [step["output"] for step in trace if step["action"] == "checker"]
+        self.assertEqual([out["accept"] for out in checks], [False, True])
+        self.assertEqual(checks[0]["source"], "llm")
+        self.assertIn("score", checks[0])
+        self.assertEqual(checks[0]["prompt_tokens"], 900)
+
+    def test_actual_rule_checker_remains_zero_cost(self):
+        from checker.integration import review
+
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "AssertionError"}
+
+        row, trace = self.run_agent(
+            "A3", self.write, {"action": "run_test"}, {"action": "checker"}, {"action": "submit", "discard": True},
+            run_test=execute, checker=lambda case: review(case, mode="rules"),
+        )
+        self.assertEqual(row["model_patch"], "")
+        self.assertEqual(row["meta"]["checker_cost_usd"], 0)
+        self.assertEqual(row["meta"]["checker_calls"], 1)
+        self.assertEqual(trace[-2]["output"]["source"], "rules")
+
     def test_groq_uses_json_mode_without_putting_the_key_in_arguments(self):
         chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "example-key")
         reply = {
@@ -285,3 +332,4 @@ class AgentTests(unittest.TestCase):
         for path in ("../tests/test_new.py", "tests/test_existing.py", "src/test_new.py", "tests/setup.py"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.snapshot.patch(path, self.write["content"])
+

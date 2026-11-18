@@ -308,7 +308,7 @@ class Chat:
 
 def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
              input_rate, output_rate, run_test=None, checker=None, exploration_limit=None,
-             submit_on_accept=False):
+             submit_on_accept=False, checker_input_rate=None, checker_output_rate=None):
     start = time.monotonic()
     waited_before = getattr(chat, "rate_limit_wait_s", 0.0)
     rank = CONDITIONS.index(condition)
@@ -349,7 +349,9 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     latest_run = None
     accepted = False
     prompt_tokens = completion_tokens = steps = 0
-    checker_prompt = checker_completion = 0
+    checker_prompt = checker_completion = checker_calls = 0
+    checker_input_rate = input_rate if checker_input_rate is None else checker_input_rate
+    checker_output_rate = output_rate if checker_output_rate is None else checker_output_rate
     generation_error = None
     lookups = 0
     for step in range(1, (max_steps if rank else 1) + 1):
@@ -421,9 +423,24 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
                 if type(review["accept"]) is not bool or not isinstance(review["reason"], str):
                     raise RuntimeError("Checker must return a Boolean accept and a string reason.")
                 accepted = review["accept"]
-                checker_prompt += int(review.get("prompt_tokens") or 0)
-                checker_completion += int(review.get("completion_tokens") or 0)
-                entry.update(input=patch, output={"accept": accepted, "reason": review["reason"][:4000]})
+                usage = {}
+                for key in ("prompt_tokens", "completion_tokens"):
+                    value = review.get(key, 0)
+                    if type(value) is not int or value < 0:
+                        raise RuntimeError(f"Checker {key} must be a nonnegative integer.")
+                    usage[key] = value
+                checker_calls += 1
+                checker_prompt += usage["prompt_tokens"]
+                checker_completion += usage["completion_tokens"]
+                output = {"accept": accepted, "reason": review["reason"][:4000], **usage}
+                for key in ("score", "source", "findings"):
+                    if key in review:
+                        output[key] = review[key]
+                output["cost_usd"] = (
+                    usage["prompt_tokens"] * checker_input_rate
+                    + usage["completion_tokens"] * checker_output_rate
+                ) / 1_000_000
+                entry.update(input=patch, output=output)
                 if accepted and submit_on_accept:
                     trace.append(entry)
                     trace.append({"step": step, "action": "submit", "input": patch,
@@ -459,16 +476,23 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
         ])
     if (rank >= 2 and latest_run is None) or (rank == 3 and not accepted):
         patch = ""
+    generation_cost = (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000
+    checker_cost = (checker_prompt * checker_input_rate
+                    + checker_completion * checker_output_rate) / 1_000_000
     return {
         "instance_id": task["instance_id"], "model_name_or_path": condition, "model_patch": patch,
         "meta": {
-            "llm": chat.model, "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
-            "cost_usd": (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000,
-            # A3: the checker's own LLM usage, kept separate from the agent's (same rates).
-            **({"checker_prompt_tokens": checker_prompt,
+            "llm": chat.model,
+            "prompt_tokens": prompt_tokens + checker_prompt,
+            "completion_tokens": completion_tokens + checker_completion,
+            "cost_usd": generation_cost + checker_cost,
+            **({"generation_prompt_tokens": prompt_tokens,
+                "generation_completion_tokens": completion_tokens,
+                "generation_cost_usd": generation_cost,
+                "checker_prompt_tokens": checker_prompt,
                 "checker_completion_tokens": checker_completion,
-                "checker_cost_usd": (checker_prompt * input_rate
-                                     + checker_completion * output_rate) / 1_000_000}
+                "checker_cost_usd": checker_cost, "checker_calls": checker_calls,
+                "cost_includes_checker": True}
                if rank == 3 else {}),
             "wall_time_s": round(time.monotonic() - start, 3), "steps": steps,
             "max_steps": max_steps, "max_completion_tokens": output_tokens,
@@ -498,6 +522,8 @@ def main():
     parser.add_argument("--completion-tokens", type=int, default=6000)
     parser.add_argument("--input-rate", type=float, required=True, help="USD per million input tokens")
     parser.add_argument("--output-rate", type=float, required=True, help="USD per million output tokens")
+    parser.add_argument("--checker-input-rate", type=float, help="judge USD per million input tokens")
+    parser.add_argument("--checker-output-rate", type=float, help="judge USD per million output tokens")
     parser.add_argument("--cache", type=Path, default=ROOT / ".venv" / "agent-repos")
     parser.add_argument("--checker", help="A3 checker callable, module:function")
     parser.add_argument("--a3-submit-on-accept", action="store_true",
@@ -511,12 +537,20 @@ def main():
         parser.error("run and budgets must be positive")
     if any(not math.isfinite(rate) or rate < 0 for rate in (args.input_rate, args.output_rate)):
         parser.error("rates must be finite and nonnegative")
+    for rate in (args.checker_input_rate, args.checker_output_rate):
+        if rate is not None and (not math.isfinite(rate) or rate < 0):
+            parser.error("checker rates must be finite and nonnegative")
     if args.condition == "A3" and (not args.checker or ":" not in args.checker):
         parser.error("A3 requires --checker module:function")
     required = ("LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY")
     missing = [key for key in required if not os.environ.get(key)]
     if missing:
         parser.error("set " + ", ".join(missing) + " in .env or the environment")
+    if args.condition == "A3":
+        checker_model = os.environ.get("CHECKER_LLM_MODEL") or os.environ["LLM_MODEL"]
+        if checker_model != os.environ["LLM_MODEL"] and None in (
+                args.checker_input_rate, args.checker_output_rate):
+            parser.error("a different checker model requires both checker rate flags")
     structured_actions = args.condition != "B0" and os.environ["LLM_MODEL"] == "openai/gpt-oss-120b"
     chat = Chat(*(os.environ[key] for key in required), structured_actions=structured_actions)
     run_test = checker = None
@@ -533,6 +567,12 @@ def main():
         "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
+        **({"checker_model": checker_model,
+            "checker_input_rate": args.checker_input_rate,
+            "checker_output_rate": args.checker_output_rate,
+            "checker_mode": os.environ.get("CHECKER_MODE"),
+            "checker_threshold": os.environ.get("CHECKER_THRESHOLD")}
+           if args.condition == "A3" else {}),
         **({"a1_lookups": args.a1_lookups} if args.a1_lookups is not None else {}),
         **({"a3_submit_on_accept": True} if args.a3_submit_on_accept else {}),
         **({"structured_actions": True, "compact_action_context": True, "action_tool_aliases": True}
@@ -568,6 +608,8 @@ def main():
                 output_tokens=args.completion_tokens, input_rate=args.input_rate,
                 output_rate=args.output_rate, run_test=run_test, checker=checker,
                 exploration_limit=args.a1_lookups, submit_on_accept=args.a3_submit_on_accept,
+                checker_input_rate=args.checker_input_rate,
+                checker_output_rate=args.checker_output_rate,
             )
             row["meta"]["settings"] = settings
             if args.condition != "B0":
@@ -584,3 +626,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
