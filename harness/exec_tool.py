@@ -37,8 +37,38 @@ def _get_instance(instance_id):
     return _instances[instance_id]
 
 
-def run_test(instance_id, test_patch, timeout=300, max_log_chars=6000):
+_TRACEBACK_CLASSES = {}
+
+
+def _with_tracebacks(spec_class):
+    """A subclass of the exec spec whose test command prints short tracebacks.
+
+    SWT-bench runs pytest-based repos with --tb=no, so a failing test only shows
+    "FAILED test_x". The scored evaluation keeps that command; only this buggy-only
+    tool switches to --tb=short. Django and sympy print tracebacks anyway.
+    """
+    if spec_class not in _TRACEBACK_CLASSES:
+        class TracebackSpec(spec_class):
+            @property
+            def test_command(self):
+                return spec_class.test_command.fget(self).replace("--tb=no", "--tb=short")
+        _TRACEBACK_CLASSES[spec_class] = TracebackSpec
+    return _TRACEBACK_CLASSES[spec_class]
+
+
+def hides_tracebacks(instance_id):
+    """True if the scored test command for this instance runs pytest with --tb=no."""
+    spec = make_test_spec(_get_instance(instance_id)).exec_spec
+    spec.compute_coverage = False
+    spec.test_directives = []
+    return "--tb=no" in spec.test_command
+
+
+def run_test(instance_id, test_patch, timeout=300, max_log_chars=6000, tracebacks=True):
     """Apply test_patch to the buggy code, run its test files, and return the result.
+
+    tracebacks=True (default) replaces pytest's --tb=no with --tb=short, so the log shows
+    where and why the test failed. Pass/fail status is the same either way.
 
     Returns a dict with:
         status        pass / fail / error / timeout / no_tests / not_applied / harness_error
@@ -50,6 +80,8 @@ def run_test(instance_id, test_patch, timeout=300, max_log_chars=6000):
     """
     instance = _get_instance(instance_id)
     spec = make_test_spec(instance).exec_spec
+    if tracebacks:
+        spec.__class__ = _with_tracebacks(type(spec))
     spec.timeout = timeout
     spec.run_id = "exec_tool"
     spec.rm_image = False
@@ -99,10 +131,13 @@ def main():
     parser.add_argument("instance_id")
     parser.add_argument("patch_file", help="unified diff with the test to run")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--no_tracebacks", action="store_true",
+                        help="keep pytest's --tb=no exactly as in the scored evaluation")
     args = parser.parse_args()
 
     patch = Path(args.patch_file).read_text()
-    out = run_test(args.instance_id, patch, timeout=args.timeout)
+    out = run_test(args.instance_id, patch, timeout=args.timeout,
+                   tracebacks=not args.no_tracebacks)
     log = out.pop("log")
     print(json.dumps(out, indent=2))
     print("----- log -----")

@@ -322,6 +322,17 @@ For the checker and the failure taxonomy. One row per instance:
 A false reproduction in this file is a row with `label_fails` true and
 `label_reproduces` false.
 
+The scored runs of pytest-based repos (astropy, flask, requests) use SWT-bench's `--tb=no`,
+so their `buggy_log` only says `FAILED test_x`. To get tracebacks, export with:
+
+```bash
+$PY -m harness.export_checker_data B0_run1 --tracebacks
+```
+
+This reruns each failing candidate of those repos on the buggy code with `exec_tool`
+(the same log A2/A3 see) and puts that log in `buggy_log`; the scored log stays in
+`buggy_log_scored`. Labels do not change. Django and sympy logs already have tracebacks.
+
 ---
 
 ## 7. Running a test during generation (A2/A3)
@@ -337,7 +348,7 @@ out = run_test("django__django-11797", test_patch, timeout=300)
 out["status"]        # pass / fail / error / timeout / no_tests / not_applied / harness_error
 out["failure_kind"]  # first guess: syntax / import / collection / setup / assertion / exception / timeout
 out["tests"]         # {test name: PASSED / FAILED / ERROR}
-out["log"]           # test output (last 6000 characters)
+out["log"]           # test output with tracebacks (last 6000 characters)
 out["duration_s"]    # about 20-30 s per call
 ```
 
@@ -350,6 +361,10 @@ $PY -m harness.exec_tool django__django-11797 my_test.diff
 ```
 
 Notes:
+- The log includes tracebacks: pytest's `--tb=no` from the scored command is replaced with
+  `--tb=short` here (pass `tracebacks=False` to get the scored command exactly). Status
+  and failure kind are the same either way. Runs before 2026-11-17 evening (A2 run 1) did
+  not have tracebacks.
 - `status == "fail"` only means the test failed on the buggy code. It does not tell you
   whether it failed for the right reason; that is the research question.
 - Use processes, not threads, if you run several agents in parallel (the tool changes
