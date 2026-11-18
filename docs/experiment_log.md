@@ -13,6 +13,25 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  Tracebacks for exec_tool and checker data  (Zunyu)
+- Question (from Jayant): the checker misjudged flask because the log is cut off; can the
+  checker data include tracebacks?
+- Cause: SWT-bench runs pytest-based repos (astropy, flask, requests) with `--tb=no`, so a
+  failing test only shows `FAILED test_x - AssertionErr...`. Django and sympy print
+  tracebacks anyway; seaborn's command has no `--tb=no`.
+- What changed: `harness/exec_tool.py` now replaces `--tb=no` with `--tb=short` (A2/A3 see
+  tracebacks from now on; `tracebacks=False` restores the scored command). The scored
+  evaluation is unchanged. `export_checker_data --tracebacks` reruns each failing candidate
+  of those repos on the buggy code with `exec_tool` and stores that log in `buggy_log`
+  (scored log kept in `buggy_log_scored`). Re-exported B0 run 4/5, A1 run 5/6, A2 run 1.
+- Result: 7 reruns; 6 have the same status as the scored run. A2 run 1 flask was scored
+  `fail`/`exception` but is really an error at setup (`fixture 'runner' not found`); with
+  the traceback it is classified `error`/`setup`. Labels are unchanged.
+- What we learned: without tracebacks our parser treats pytest `ERROR` lines (setup errors)
+  as ordinary failures. To fix in `parse_logs` before the full runs.
+- Note: A2 run 1 was generated without tracebacks in its tool logs; A3 and later runs have
+  them.
+
 ## 2026-11-17  A2 run 1 and A1 run 6 on m3, runner fix  (Zunyu)
 - Question: does execution feedback (A2) reduce false reproductions compared with B0 and A1,
   with the same model (GPT-OSS 120B on Groq) and budgets (12 calls, 6,000 completion tokens)?
