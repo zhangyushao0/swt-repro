@@ -1,0 +1,67 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "class NDDataRef",
+    "output": "astropy/nddata/nddata_withmixins.py:16:class NDDataRef(NDArithmeticMixin, NDIOMixin, NDSlicingMixin, NDData):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "astropy/nddata/nddata_withmixins.py",
+    "output": "1: # Licensed under a 3-clause BSD style license - see LICENSE.rst\n2: \n3: \"\"\"\n4: This module implements a class based on NDData with all Mixins.\n5: \"\"\"\n6: \n7: \n8: from .mixins.ndarithmetic import NDArithmeticMixin\n9: from .mixins.ndio import NDIOMixin\n10: from .mixins.ndslicing import NDSlicingMixin\n11: from .nddata import NDData\n12: \n13: __all__ = [\"NDDataRef\"]\n14: \n15: \n16: class NDDataRef(NDArithmeticMixin, NDIOMixin, NDSlicingMixin, NDData):\n17:     \"\"\"Implements `NDData` with all Mixins.\n18: \n19:     This class implements a `NDData`-like container that supports reading and\n20:     writing as implemented in the ``astropy.io.registry`` and also slicing\n21:     (indexing) and simple arithmetic (add, subtract, divide and multiply).\n22: \n23:     Notes\n24:     -----\n25:     A key distinction from `NDDataArray` is that this class does not attempt\n26:     to provide anything that was not defined in any of the parent classes.\n27: \n28:     See Also\n29:     --------\n30:     NDData\n31:     NDArithmeticMixin\n32:     NDSlicingMixin\n33:     NDIOMixin\n34: \n35:     Examples\n36:     --------\n37:     The mixins allow operation that are not possible with `NDData` or\n38:     `NDDataBase`, i.e. simple arithmetic::\n39: \n40:         >>> from astropy.nddata import NDDataRef, StdDevUncertainty\n41:         >>> import numpy as np\n42: \n43:         >>> data = np.ones((3,3), dtype=float)\n44:         >>> ndd1 = NDDataRef(data, uncertainty=StdDevUncertainty(data))\n45:         >>> ndd2 = NDDataRef(data, uncertainty=StdDevUncertainty(data))\n46: \n47:         >>> ndd3 = ndd1.add(ndd2)\n48:         >>> ndd3.data  # doctest: +FLOAT_CMP\n49:         array([[2., 2., 2.],\n50:                [2., 2., 2.],\n51:                [2., 2., 2.]])\n52:         >>> ndd3.uncertainty.array  # doctest: +FLOAT_CMP\n53:         array([[1.41421356, 1.41421356, 1.41421356],\n54:                [1.41421356, 1.41421356, 1.41421356],\n55:                [1.41421356, 1.41421356, 1.41421356]])\n56: \n57:     see `NDArithmeticMixin` for a complete list of all supported arithmetic\n58:     operations.\n59: \n60:     But also slicing (indexing) is possible::\n61: \n62:         >>> ndd4 = ndd3[1,:]\n63:         >>> ndd4.data  # doctest: +FLOAT_CMP\n64:         array([2., 2., 2.])\n65:         >>> ndd4.uncertainty.array  # doctest: +FLOAT_CMP\n66:         array([1.41421356, 1.41421356, 1.41421356])\n67: \n68:     See `NDSlicingMixin` for a description how slicing works (which attributes)\n69:     are sliced.\n70:     \"\"\"\n71: \n72:     pass"
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/astropy/nddata/tests/test_repro.py b/astropy/nddata/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/astropy/nddata/tests/test_repro.py\n@@ -0,0 +1,14 @@\n+import numpy as np\n+from astropy.nddata import NDDataRef\n+\n+def test_mask_propagation_bitwise_or():\n+    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])\n+    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])\n+    nref_nomask = NDDataRef(array)\n+    nref_mask = NDDataRef(array, mask=mask)\n+    # multiply mask by constant should propagate mask unchanged\n+    result = nref_mask.multiply(1., handle_mask=np.bitwise_or)\n+    assert np.array_equal(result.mask, mask)\n+    # multiply mask by no mask should also propagate mask unchanged\n+    result2 = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)\n+    assert np.array_equal(result2.mask, mask)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "run_test",
+    "input": "diff --git a/astropy/nddata/tests/test_repro.py b/astropy/nddata/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/astropy/nddata/tests/test_repro.py\n@@ -0,0 +1,14 @@\n+import numpy as np\n+from astropy.nddata import NDDataRef\n+\n+def test_mask_propagation_bitwise_or():\n+    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])\n+    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])\n+    nref_nomask = NDDataRef(array)\n+    nref_mask = NDDataRef(array, mask=mask)\n+    # multiply mask by constant should propagate mask unchanged\n+    result = nref_mask.multiply(1., handle_mask=np.bitwise_or)\n+    assert np.array_equal(result.mask, mask)\n+    # multiply mask by no mask should also propagate mask unchanged\n+    result2 = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)\n+    assert np.array_equal(result2.mask, mask)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider astropy/nddata/tests/test_repro.py\n<frozen importlib._bootstrap>:228: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 80 from C header, got 96 from PyObject\n\u001b[1m============================= test session starts ==============================\u001b[0m\ncollected 1 item\n\nastropy/nddata/tests/test_repro.py \u001b[31mF\u001b[0m\u001b[31m                                     [100%]\u001b[0m\n\n=================================== FAILURES ===================================\n\u001b[31m\u001b[1m_______________________ test_mask_propagation_bitwise_or _______________________\u001b[0m\n\u001b[1m\u001b[31mastropy/nddata/tests/test_repro.py\u001b[0m:10: in test_mask_propagation_bitwise_or\n    result = nref_mask.multiply(1., handle_mask=np.bitwise_or)\n\u001b[1m\u001b[31mastropy/nddata/mixins/ndarithmetic.py\u001b[0m:618: in multiply\n    return self._prepare_then_do_arithmetic(\n\u001b[1m\u001b[31mastropy/nddata/mixins/ndarithmetic.py\u001b[0m:731: in _prepare_then_do_arithmetic\n    result, init_kwds = operand._arithmetic(operation, operand2, **kwargs)\n\u001b[1m\u001b[31mastropy/nddata/mixins/ndarithmetic.py\u001b[0m:335: in _arithmetic\n    kwargs[\"mask\"] = self._arithmetic_mask(\n\u001b[1m\u001b[31mastropy/nddata/mixins/ndarithmetic.py\u001b[0m:527: in _arithmetic_mask\n    return handle_mask(self.mask, operand.mask, **kwds)\n\u001b[1m\u001b[31mE   TypeError: unsupported operand type(s) for |: 'int' and 'NoneType'\u001b[0m\n\u001b[36m\u001b[1m=========================== short test summary info ============================\u001b[0m\n\u001b[31mFAILED\u001b[0m astropy/nddata/tests/test_repro.py::\u001b[1mtest_mask_propagation_bitwise_or\u001b[0m - TypeError: unsupported operand type(s) for |: 'int' and 'NoneType'\n\u001b[31m============================== \u001b[31m\u001b[1m1 failed\u001b[0m\u001b[31m in 0.15s\u001b[0m\u001b[31m ===============================\u001b[0m"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "",
+    "output": "The checker must accept the current candidate before submitting.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "checker",
+    "input": "diff --git a/astropy/nddata/tests/test_repro.py b/astropy/nddata/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/astropy/nddata/tests/test_repro.py\n@@ -0,0 +1,14 @@\n+import numpy as np\n+from astropy.nddata import NDDataRef\n+\n+def test_mask_propagation_bitwise_or():\n+    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])\n+    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])\n+    nref_nomask = NDDataRef(array)\n+    nref_mask = NDDataRef(array, mask=mask)\n+    # multiply mask by constant should propagate mask unchanged\n+    result = nref_mask.multiply(1., handle_mask=np.bitwise_or)\n+    assert np.array_equal(result.mask, mask)\n+    # multiply mask by no mask should also propagate mask unchanged\n+    result2 = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)\n+    assert np.array_equal(result2.mask, mask)\n",
+    "output": {
+      "accept": true,
+      "reason": "The test triggers the same TypeError when a masked NDDataRef is multiplied by a scalar with handle_mask=np.bitwise_or, exactly the bug described in the issue. (rules: test uses names from the issue: NDDataRef, array, astropy, bitwise_or, constant, handle_mask; test raises TypeError, which the issue mentions)"
+    }
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "diff --git a/astropy/nddata/tests/test_repro.py b/astropy/nddata/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/astropy/nddata/tests/test_repro.py\n@@ -0,0 +1,14 @@\n+import numpy as np\n+from astropy.nddata import NDDataRef\n+\n+def test_mask_propagation_bitwise_or():\n+    array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])\n+    mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])\n+    nref_nomask = NDDataRef(array)\n+    nref_mask = NDDataRef(array, mask=mask)\n+    # multiply mask by constant should propagate mask unchanged\n+    result = nref_mask.multiply(1., handle_mask=np.bitwise_or)\n+    assert np.array_equal(result.mask, mask)\n+    # multiply mask by no mask should also propagate mask unchanged\n+    result2 = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)\n+    assert np.array_equal(result2.mask, mask)\n",
+    "output": "Approved candidate submitted."
+  }
+]

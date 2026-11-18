@@ -1,0 +1,21 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "flask routes",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

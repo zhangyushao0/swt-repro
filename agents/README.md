@@ -59,9 +59,14 @@ The A3 command illustrates the module name for Jayant's integration. Point
 `instance_id`, `condition`, `repo`, `problem_statement`, `model_patch`,
 `buggy_status`, `buggy_failure_kind`, and `buggy_log`. Return a dictionary
 with Boolean `accept` and string `reason`. A3 submits only a candidate that
-ran with a test-body failure and received approval on that run. If the
-checker uses a paid model, record its spend separately and include it in
-A3's total experimental cost.
+ran with a test-body failure and received approval on that run. Rewriting the
+test clears the approval; rerunning the same test keeps it while it still
+fails. With `--a3-submit-on-accept`, the approved candidate is submitted
+immediately (the m3 A3 run 2 setting). If the checker returns
+`prompt_tokens` and `completion_tokens`, the runner records them as
+`meta.checker_prompt_tokens`, `meta.checker_completion_tokens` and
+`meta.checker_cost_usd` (same rates), separate from the agent's own cost.
+Include both in A3's total experimental cost.
 
 For the hosted pilot, use a Groq key with
 `LLM_BASE_URL=https://api.groq.com/openai/v1` and
@@ -109,19 +114,17 @@ Local agent contract tests:
 python -m unittest discover -s tests -p test_agents.py
 ```
 
+## Checker accounting in A3
 
-## A3 checker logging and cost
+Each checker trajectory entry includes accept, reason, score, source, findings,
+prompt/completion tokens, and estimated call cost. Prediction metadata separates
+generation_* and checker_* usage. Standard token and cost fields include both
+components when cost_includes_checker is true. Older M3 predictions store agent
+usage in standard fields and checker usage separately, so add checker_cost_usd
+to their cost_usd for a combined estimate.
 
-With Jayant's checker available, use `--checker checker.integration:review`.
-A3 records accept, reason, score, source, findings, judge tokens, and the cost
-of each checker call in its trajectory. Prediction metadata includes checker
-calls and separate generation and checker tokens and USD. The standard
-prompt_tokens, completion_tokens, and cost_usd fields include both components
-so existing score tables include the judge's cost. The generation completion
-budget and step count still apply to agent responses.
-
-For the same model, checker rates default to the agent rates. If
-CHECKER_LLM_MODEL uses another model, provide both --checker-input-rate and
---checker-output-rate. Rule-only decisions report zero judge tokens.
-A rules_fallback source means the LLM judge failed and rules supplied the
-verdict. Token usage for failed requests may be unavailable.
+The generation completion cap counts agent output only. Checker rates default
+to the agent rates. Set --checker-input-rate and --checker-output-rate when
+CHECKER_LLM_MODEL selects a different model. The approval-preservation fix and
+--a3-submit-on-accept behavior from main are supported. No rerun is required to
+retain the historical M3 results.

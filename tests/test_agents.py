@@ -125,6 +125,56 @@ class AgentTests(unittest.TestCase):
         )
         self.assertEqual(row["model_patch"], "")
 
+    def test_a3_keeps_approval_when_the_same_test_is_rerun(self):
+        def runner(*statuses):
+            results = iter(statuses)
+            return lambda instance_id, patch: {
+                "status": next(results), "failure_kind": "assertion", "log": "buggy output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok"}
+
+        run, review, submit = {"action": "run_test"}, {"action": "checker"}, {"action": "submit"}
+        row, _ = self.run_agent("A3", self.write, run, review, run, submit,
+                                run_test=runner("fail", "fail"), checker=checker)
+        self.assertTrue(row["model_patch"])
+        # A rerun that no longer fails loses the approval.
+        row, _ = self.run_agent("A3", self.write, run, review, run, submit,
+                                run_test=runner("fail", "pass"), checker=checker)
+        self.assertEqual(row["model_patch"], "")
+
+    def test_a3_can_submit_as_soon_as_the_checker_approves(self):
+        def run_test(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "buggy output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok"}
+
+        # Without the option the model rewrites the approved test and loses it.
+        actions = (self.write, {"action": "run_test"}, {"action": "checker"}, self.write)
+        row, _ = self.run_agent("A3", *actions, run_test=run_test, checker=checker)
+        self.assertEqual(row["model_patch"], "")
+        row, trace = generate(
+            self.task, self.snapshot, "A3", ScriptedChat(*actions), max_steps=len(actions),
+            output_tokens=100, input_rate=2, output_rate=4, run_test=run_test, checker=checker,
+            submit_on_accept=True,
+        )
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[-1]["action"], "submit")
+
+    def test_a3_records_checker_usage_separately(self):
+        def run_test(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "buggy test output"}
+
+        def checker(data):
+            return {"accept": True, "reason": "ok", "prompt_tokens": 1000, "completion_tokens": 100}
+
+        row, _ = self.run_agent("A3", self.write, {"action": "run_test"}, {"action": "checker"},
+                                {"action": "submit"}, run_test=run_test, checker=checker)
+        self.assertEqual((row["meta"]["checker_prompt_tokens"],
+                          row["meta"]["checker_completion_tokens"]), (1000, 100))
+        self.assertIn("checker_cost_usd", row["meta"])
+
     def test_a3_records_checker_usage_across_rejected_and_accepted_reviews(self):
         from checker.integration import review
 

@@ -13,20 +13,50 @@ Template:
 - What we learned / next:
 ```
 
-## 2026-11-17 A3 checker accounting integration (Krinal)
+## 2026-11-17 Checker accounting reconciled with final M3 runner (Krinal)
 
-- Built on Zunyu's runner at 8ad11b45 with action aliases and separate
-  rate-limit waiting. The corrected A1_run6 replaces the invalid A1_run5.
-- The checker return format works with A3. Trajectories now preserve score,
-  source, findings, tokens, and per-call cost, including rejected reviews.
-  Metadata separates generation and judge usage and adds both to score-table
-  totals. Judge tokens do not consume the agent generation budget.
-- Sixteen agent tests passed. Integration tests used Jayant's real rules and
-  integration module from checker commit 6fbee3e1, with mocked judge replies
-  for paid decisions. They cover repeated reviews and separate checker rates.
-- Docker A3 generation and scoring remain pending. Use the same model as
-  corrected A1/A2, start with one case, and verify costs and rule fallbacks
-  before the ten-case run.
+- Reconciled PR 3 with main after Zunyu completed A1_run6, A2_run1, A3_run1,
+  and A3_run2. Preserved action aliases, rate-limit waits, unchanged-candidate
+  approval, and optional automatic submission on approval.
+- Checker trajectories now retain score, source, findings, tokens, and
+  per-call USD. New prediction metadata separates generation and checker
+  usage and includes both in standard totals, marked cost_includes_checker.
+  Historical M3 predictions retain their original separate cost fields.
+- Nineteen agent tests passed against the checker integration with mocked
+  paid verdicts, including the existing automatic-submission tests.
+- Final pilot reproduction counts are 2/10 B0, 2/10 A1, 3/10 A2,
+  1/10 A3, and 2/10 A3 with automatic submission. The comparison table
+  and existing experiment entries remain the source for scored results.
+
+## 2026-11-17  A3 runs 1 and 2 on m3 with the checker  (Zunyu)
+- Question: does the fix-free checker (`checker.integration:review`, rules + gpt-oss judge)
+  as a verifier remove false reproductions, and what does it cost in submitted tests?
+- Setup: GPT-OSS 120B on Groq, same budgets as A2 (12 calls, 6,000 completion tokens),
+  `exec_tool` logs now include tracebacks. Checker LLM usage is recorded separately in
+  `meta.checker_*` (new).
+- Runner fix found during the run: rerunning the same candidate cleared the checker's
+  approval. In django-12470 the model got approval, reran the unchanged test and lost it.
+  Now a rerun keeps the approval if the test still fails; any rewrite still clears it.
+- A3 run 1 (original A3 rules after that fix) and A3 run 2 (new `--a3-submit-on-accept`:
+  submit as soon as the checker approves; otherwise identical). In run 1 the model kept
+  rewriting the test after approval (astropy, django-12470), which threw the approved test
+  away; run 2 checks how much of A3's loss comes from this.
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails | Reproduces | False-repro rate | Agent USD | Checker USD |
+  |---|---:|---:|---:|---:|---:|---:|
+  | A2 run 1 | 5 | 5 | 3 (astropy, django-12470, sympy) | 40% | 0.040 | - |
+  | A3 run 1 | 1 | 1 | 1 (sympy) | 0% | 0.042 | 0.0008 |
+  | A3 run 2 | 2 | 2 | 2 (astropy, django-12470) | 0% | 0.038 | 0.0010 |
+
+- Checker decisions: only 3 of 10 issues per run ever reached the checker (a test-body
+  failure is required first). Run 1: 3 approvals. Run 2: 2 approvals, 1 rejection
+  (django-13033, where A2 submitted a false reproduction). No false reproduction was
+  submitted in either A3 run.
+- What we learned: the checker does remove false reproductions, but A3 loses most issues
+  before the checker is ever asked (no runnable failing test within 12 calls), and gpt-oss
+  does not reliably submit after approval. Submitting on approval recovers part of that.
+  Differences are not significant with 10 issues (McNemar A2 vs A3 run 1: p = 0.5).
 
 ## 2026-11-17  Tracebacks for exec_tool and checker data  (Zunyu)
 - Question (from Jayant): the checker misjudged flask because the log is cut off; can the
