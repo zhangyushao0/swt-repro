@@ -108,3 +108,20 @@ Local agent contract tests:
 ```bash
 python -m unittest discover -s tests -p test_agents.py
 ```
+
+
+## A3 checker logging and cost
+
+With Jayant's checker available, use `--checker checker.integration:review`.
+A3 records accept, reason, score, source, findings, judge tokens, and the cost
+of each checker call in its trajectory. Prediction metadata includes checker
+calls and separate generation and checker tokens and USD. The standard
+prompt_tokens, completion_tokens, and cost_usd fields include both components
+so existing score tables include the judge's cost. The generation completion
+budget and step count still apply to agent responses.
+
+For the same model, checker rates default to the agent rates. If
+CHECKER_LLM_MODEL uses another model, provide both --checker-input-rate and
+--checker-output-rate. Rule-only decisions report zero judge tokens.
+A rules_fallback source means the LLM judge failed and rules supplied the
+verdict. Token usage for failed requests may be unavailable.

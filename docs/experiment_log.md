@@ -13,6 +13,21 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17 A3 checker accounting integration (Krinal)
+
+- Built on Zunyu's runner at 8ad11b45 with action aliases and separate
+  rate-limit waiting. The corrected A1_run6 replaces the invalid A1_run5.
+- The checker return format works with A3. Trajectories now preserve score,
+  source, findings, tokens, and per-call cost, including rejected reviews.
+  Metadata separates generation and judge usage and adds both to score-table
+  totals. Judge tokens do not consume the agent generation budget.
+- Sixteen agent tests passed. Integration tests used Jayant's real rules and
+  integration module from checker commit 6fbee3e1, with mocked judge replies
+  for paid decisions. They cover repeated reviews and separate checker rates.
+- Docker A3 generation and scoring remain pending. Use the same model as
+  corrected A1/A2, start with one case, and verify costs and rule fallbacks
+  before the ten-case run.
+
 ## 2026-11-17  Tracebacks for exec_tool and checker data  (Zunyu)
 - Question (from Jayant): the checker misjudged flask because the log is cut off; can the
   checker data include tracebacks?
@@ -291,3 +306,4 @@ Template:
   later reps only 2. Roughly 1 min per execution. Docker images: about 2 GB per environment;
   dev needs 18 environments, all 100 instances need 23.
 - Next: gold + always_fail on all 30 dev instances to build `data/splits/excluded.csv`.
+
