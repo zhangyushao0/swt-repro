@@ -1,0 +1,20 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "inv_trig_table",
+    "output": "sympy/physics/vector/printing.py:89:            inv_trig_table = [\"asin\", \"acos\", \"atan\", \"acot\"]\nsympy/physics/vector/printing.py:92:            if func in inv_trig_table:\nsympy/printing/latex.py:743:            inv_trig_table = [\"asin\", \"acos\", \"atan\", \"acot\"]\nsympy/printing/latex.py:746:            if func in inv_trig_table:"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,7 @@\n+import sympy as sp\n+\n+def test_latex_full_inverse_trig_acsc_asec():\n+    x = sp.Symbol('x')\n+    # Full style should use \\arccsc and \\arcsec\n+    assert sp.latex(sp.acsc(x), inv_trig_style='full') == r\"\\operatorname{arccsc}{\\left (x \\right )}\"\n+    assert sp.latex(sp.asec(x), inv_trig_style='full') == r\"\\operatorname{arcsec}{\\left (x \\right )}\"\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 2,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,7 @@\n+import sympy as sp\n+\n+def test_latex_full_inverse_trig_acsc_asec():\n+    x = sp.Symbol('x')\n+    # Full style should use \\arccsc and \\arcsec\n+    assert sp.latex(sp.acsc(x), inv_trig_style='full') == r\"\\operatorname{arccsc}{\\left (x \\right )}\"\n+    assert sp.latex(sp.asec(x), inv_trig_style='full') == r\"\\operatorname{arcsec}{\\left (x \\right )}\"\n",
+    "output": "First valid candidate submitted."
+  }
+]

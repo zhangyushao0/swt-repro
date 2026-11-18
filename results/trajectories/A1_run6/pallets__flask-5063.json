@@ -1,0 +1,33 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "flask routes",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "flask",
+    "output": "docs/conf.py:7:project = \"Flask\"\ndocs/conf.py:10:release, version = get_version(\"Flask\")\ndocs/conf.py:34:issues_github_path = \"pallets/flask\"\nexamples/celery/make_celery.py:3:flask_app = create_app()\nexamples/celery/make_celery.py:4:celery_app = flask_app.extensions[\"celery\"]\nexamples/celery/src/task_app/__init__.py:3:from flask import Flask\nexamples/celery/src/task_app/__init__.py:4:from flask import render_template\nexamples/celery/src/task_app/__init__.py:7:def create_app() -> Flask:\nexamples/celery/src/task_app/views.py:2:from flask import Blueprint\nexamples/celery/src/task_app/views.py:3:from flask import request\nexamples/javascript/js_example/__init__.py:1:from flask import Flask\nexamples/javascript/js_example/__init__.py:3:app = Flask(__name__)\nexamples/javascript/js_example/views.py:1:from flask import jsonify\nexamples/javascript/js_example/views.py:2:from flask import render_template\nexamples/javascript/js_example/views.py:3:from flask import request\nexamples/javascript/tests/test_js_example.py:2:from flask import template_rendered\nexamples/tutorial/flaskr/__init__.py:3:from flask import Flask\nexamples/tutorial/flaskr/__init__.py:7:    \"\"\"Create and configure an instance of the Flask application.\"\"\"\nexamples/tutorial/flaskr/__init__.py:8:    app = Flask(__name__, instance_relative_config=True)\nexamples/tutorial/flaskr/auth.py:3:from flask import Blueprint\nexamples/tutorial/flaskr/auth.py:4:from flask import flash\nexamples/tutorial/flaskr/auth.py:5:from flask import g\nexamples/tutorial/flaskr/blog.py:1:from flask import Blueprint\nexamples/tutorial/flaskr/blog.py:2:from flask import flash\nexamples/tutorial/flaskr/blog.py:3:from flask import g\nexamples/tutorial/flaskr/db.py:4:from flask import current_app\nexamples/tutorial/flaskr/db.py:5:from flask import g\nexamples/tutorial/flaskr/db.py:48:    \"\"\"Register database functions with the Flask app. This is called by\nexamples/tutorial/tests/conftest.py:6:from flaskr import create_app\nexamples/tutorial/tests/conftest.py:7:from flaskr.db import get_db"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "diff --git a/tests/test_repro.py b/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_repro.py\n@@ -0,0 +1,41 @@\n+import pytest\n+from flask import Flask, Blueprint\n+\n+@pytest.fixture\n+def app():\n+    app = Flask(__name__)\n+    app.config['SERVER_NAME'] = 'test.local'\n+    # create blueprints with subdomains\n+    admin_bp = Blueprint('admin_blueprint', __name__)\n+    test_bp = Blueprint('test_subdomain_blueprint', __name__)\n+\n+    @admin_bp.route('/home')\n+    def admin_home():\n+        return 'admin'\n+\n+    @test_bp.route('/home')\n+    def test_home():\n+        return 'test'\n+\n+    # register with subdomains\n+    app.register_blueprint(admin_bp, subdomain='admin')\n+    app.register_blueprint(test_bp, subdomain='test')\n+    return app\n+\n+def test_subdomain_rules_have_correct_subdomain(app):\n+    # Collect rules that belong to the blueprints\n+    admin_rule = None\n+    test_rule = None\n+    for rule in app.url_map.iter_rules():\n+        if rule.endpoint == 'admin_blueprint.admin_home':\n+            admin_rule = rule\n+        if rule.endpoint == 'test_subdomain_blueprint.test_home':\n+            test_rule = rule\n+    assert admin_rule is not None, \"admin route not found\"\n+    assert test_rule is not None, \"test route not found\"\n+    # The subdomain attribute should match the registered subdomain\n+    assert admin_rule.subdomain == 'admin'\n+    assert test_rule.subdomain == 'test'\n+    # The rule's rule string should be '/home' for both\n+    assert admin_rule.rule == '/home'\n+    assert test_rule.rule == '/home'\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/tests/test_repro.py b/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_repro.py\n@@ -0,0 +1,41 @@\n+import pytest\n+from flask import Flask, Blueprint\n+\n+@pytest.fixture\n+def app():\n+    app = Flask(__name__)\n+    app.config['SERVER_NAME'] = 'test.local'\n+    # create blueprints with subdomains\n+    admin_bp = Blueprint('admin_blueprint', __name__)\n+    test_bp = Blueprint('test_subdomain_blueprint', __name__)\n+\n+    @admin_bp.route('/home')\n+    def admin_home():\n+        return 'admin'\n+\n+    @test_bp.route('/home')\n+    def test_home():\n+        return 'test'\n+\n+    # register with subdomains\n+    app.register_blueprint(admin_bp, subdomain='admin')\n+    app.register_blueprint(test_bp, subdomain='test')\n+    return app\n+\n+def test_subdomain_rules_have_correct_subdomain(app):\n+    # Collect rules that belong to the blueprints\n+    admin_rule = None\n+    test_rule = None\n+    for rule in app.url_map.iter_rules():\n+        if rule.endpoint == 'admin_blueprint.admin_home':\n+            admin_rule = rule\n+        if rule.endpoint == 'test_subdomain_blueprint.test_home':\n+            test_rule = rule\n+    assert admin_rule is not None, \"admin route not found\"\n+    assert test_rule is not None, \"test route not found\"\n+    # The subdomain attribute should match the registered subdomain\n+    assert admin_rule.subdomain == 'admin'\n+    assert test_rule.subdomain == 'test'\n+    # The rule's rule string should be '/home' for both\n+    assert admin_rule.rule == '/home'\n+    assert test_rule.rule == '/home'\n",
+    "output": "First valid candidate submitted."
+  }
+]

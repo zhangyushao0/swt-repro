@@ -13,6 +13,45 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  A2 run 1 and A1 run 6 on m3, runner fix  (Zunyu)
+- Question: does execution feedback (A2) reduce false reproductions compared with B0 and A1,
+  with the same model (GPT-OSS 120B on Groq) and budgets (12 calls, 6,000 completion tokens)?
+- What changed (`agents/run.py`, tests in `tests/test_agents.py`):
+  1. A one-case smoke test showed that gpt-oss often calls an action by name (`run_test`,
+     `search`, ...) instead of `regression_action`, or answers with a plain-text JSON action.
+     Groq rejected both (`400 tool_use_failed`) and the runner counted it as a network error.
+     Each action name is now registered as an alias tool, and `tool_choice` is `auto`.
+  2. 429s used up the same 3 retries, so cases ended with an empty patch. A 429 now waits
+     (at most 60 s per try, then retries) without using up an attempt; a wait over 20 min
+     stops the run so it can be continued with `--resume`. `rate_limit_wait_s` is recorded.
+  3. Model errors now record the provider's reason in `generation_error`.
+- A1 run 5 is not valid: 8 of its 10 empty patches were this runner bug (the model never got
+  past step 1-3), not model behavior. A1 run 6 repeats it with the same settings
+  (`--a1-lookups 2`) after the fix and replaces it.
+- Groq free tier also has a 200K tokens/day limit for gpt-oss-120b; A2 needs about 22K tokens
+  per issue, so the run stopped after 7 issues. We moved to Groq's Developer tier
+  (pay as you go, same price) to finish.
+- Data: `m3`, 3 reruns each. Tables: [m3 comparison](../results/tables/m3_comparison.md).
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails on buggy code | Reproduces | False-repro rate | USD |
+  |---|---:|---:|---:|---:|---:|
+  | B0 run 5 | 9 | 9 | 2 (astropy, sympy) | 78% | 0.007 |
+  | A1 run 6 | 10 | 8 | 2 (django-12470, sympy) | 75% | 0.012 |
+  | A2 run 1 | 5 | 5 | 3 (astropy, django-12470, sympy) | 40% | 0.040 |
+
+  Paired McNemar on reproduces: all p = 1.0 (10 instances).
+- A2 trajectories (`python -m scoring.trajectories results/predictions/A2_run1.jsonl`):
+  all 5 submissions were run before submission; 5 issues ran out of the 12 calls without a
+  submission (no runner errors); 9 issues contain repeated identical actions (35 loops);
+  13 invalid actions (mostly `run_test` before any test was written).
+- What we learned: running the test before submitting filters out many false reproductions
+  (false-repro rate 75-78% -> 40%) but A2 also gives up on half of the issues within
+  12 calls, at about 3x the cost of A1. The step budget, not the model's ability to write
+  a test, is A2's main loss.
+- Next: checker data for A1 run 6 and A2 run 1 is in `results/checker_data/`; A3 with the
+  checker; tracebacks in the checker data and in `exec_tool` logs.
+
 ## 2026-11-17  Docker scoring of the m3 pilots  (Zunyu)
 - Question: how many of the generated tests really reproduce the bug, and how many only
   look like reproductions (fail on the buggy code for the wrong reason)?

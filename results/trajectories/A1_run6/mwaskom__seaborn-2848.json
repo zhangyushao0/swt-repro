@@ -1,0 +1,40 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "pairplot",
+    "output": "examples/scatterplot_matrix.py:11:sns.pairplot(df, hue=\"species\")\nseaborn/_docstrings.py:182:    pairplot=\"\"\"\nseaborn/axisgrid.py:21:__all__ = [\"FacetGrid\", \"PairGrid\", \"JointGrid\", \"pairplot\", \"jointplot\"]\nseaborn/axisgrid.py:1133:    :func:`pairplot`. Use :class:`PairGrid` when you need more flexibility.\nseaborn/axisgrid.py:1184:        pairplot : Easily drawing common uses of :class:`PairGrid`.\nseaborn/regression.py:725:    pairplot : Combine :func:`regplot` and :class:`PairGrid` (when used with\nseaborn/regression.py:911:    pairplot : Combine :func:`regplot` and :class:`PairGrid` (when used with\nseaborn/regression.py:922:    :class:`PairGrid` through the :func:`jointplot` and :func:`pairplot`\ntests/test_axisgrid.py:1249:    def test_pairplot(self):\ntests/test_axisgrid.py:1252:        g = ag.pairplot(self.df)\ntests/test_axisgrid.py:1277:        g = ag.pairplot(self.df, hue=\"a\")"
+  },
+  {
+    "step": 2,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "invalid",
+    "input": "",
+    "output": "Action unavailable in this condition.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "pairplot",
+    "output": "examples/scatterplot_matrix.py:11:sns.pairplot(df, hue=\"species\")\nseaborn/_docstrings.py:182:    pairplot=\"\"\"\nseaborn/axisgrid.py:21:__all__ = [\"FacetGrid\", \"PairGrid\", \"JointGrid\", \"pairplot\", \"jointplot\"]\nseaborn/axisgrid.py:1133:    :func:`pairplot`. Use :class:`PairGrid` when you need more flexibility.\nseaborn/axisgrid.py:1184:        pairplot : Easily drawing common uses of :class:`PairGrid`.\nseaborn/regression.py:725:    pairplot : Combine :func:`regplot` and :class:`PairGrid` (when used with\nseaborn/regression.py:911:    pairplot : Combine :func:`regplot` and :class:`PairGrid` (when used with\nseaborn/regression.py:922:    :class:`PairGrid` through the :func:`jointplot` and :func:`pairplot`\ntests/test_axisgrid.py:1249:    def test_pairplot(self):\ntests/test_axisgrid.py:1252:        g = ag.pairplot(self.df)\ntests/test_axisgrid.py:1277:        g = ag.pairplot(self.df, hue=\"a\")"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/tests/test_pairplot_hue_order.py b/tests/test_pairplot_hue_order.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_pairplot_hue_order.py\n@@ -0,0 +1,35 @@\n+import pytest\n+import seaborn as sns\n+import pandas as pd\n+\n+@pytest.fixture\n+def iris_df():\n+    # Load a small copy of the iris dataset without relying on external files\n+    # seaborn provides a built\u2011in function for this.\n+    return sns.load_dataset(\"iris\")\n+\n+def test_pairplot_hue_order_subset(iris_df):\n+    \"\"\"Pairplot should accept a hue_order that does not contain all hue values.\n+\n+    In seaborn < 0.11 this silently dropped rows with hue values not in the\n+    order list. The regression test ensures that the same behaviour (no error)\n+    is retained in the current version.\n+    \"\"\"\n+    # Only keep two species in the hue order\n+    hue_order = [\"setosa\", \"versicolor\"]\n+    # The call should not raise an exception\n+    g = sns.pairplot(iris_df, hue=\"species\", hue_order=hue_order)\n+    # Verify that the PairGrid contains only the specified hue categories\n+    # The hue variable is stored in the \"hue_names\" attribute of the grid.\n+    assert hasattr(g, \"hue_names\"), \"PairGrid missing hue_names attribute\"\n+    assert set(g.hue_names) == set(hue_order)\n+    # Additionally, ensure that the number of points plotted corresponds to\n+    # the subset of the data (i.e., rows with species in hue_order).\n+    expected_rows = iris_df[iris_df[\"species\"].isin(hue_order)]\n+    # The underlying data used by the grid is stored in \"data\".\n+    plotted_rows = g.data\n+    pd.testing.assert_frame_equal(\n+        plotted_rows.sort_index(axis=1),\n+        expected_rows.sort_index(axis=1),\n+        check_like=True,\n+    )\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/tests/test_pairplot_hue_order.py b/tests/test_pairplot_hue_order.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_pairplot_hue_order.py\n@@ -0,0 +1,35 @@\n+import pytest\n+import seaborn as sns\n+import pandas as pd\n+\n+@pytest.fixture\n+def iris_df():\n+    # Load a small copy of the iris dataset without relying on external files\n+    # seaborn provides a built\u2011in function for this.\n+    return sns.load_dataset(\"iris\")\n+\n+def test_pairplot_hue_order_subset(iris_df):\n+    \"\"\"Pairplot should accept a hue_order that does not contain all hue values.\n+\n+    In seaborn < 0.11 this silently dropped rows with hue values not in the\n+    order list. The regression test ensures that the same behaviour (no error)\n+    is retained in the current version.\n+    \"\"\"\n+    # Only keep two species in the hue order\n+    hue_order = [\"setosa\", \"versicolor\"]\n+    # The call should not raise an exception\n+    g = sns.pairplot(iris_df, hue=\"species\", hue_order=hue_order)\n+    # Verify that the PairGrid contains only the specified hue categories\n+    # The hue variable is stored in the \"hue_names\" attribute of the grid.\n+    assert hasattr(g, \"hue_names\"), \"PairGrid missing hue_names attribute\"\n+    assert set(g.hue_names) == set(hue_order)\n+    # Additionally, ensure that the number of points plotted corresponds to\n+    # the subset of the data (i.e., rows with species in hue_order).\n+    expected_rows = iris_df[iris_df[\"species\"].isin(hue_order)]\n+    # The underlying data used by the grid is stored in \"data\".\n+    plotted_rows = g.data\n+    pd.testing.assert_frame_equal(\n+        plotted_rows.sort_index(axis=1),\n+        expected_rows.sort_index(axis=1),\n+        check_like=True,\n+    )\n",
+    "output": "First valid candidate submitted."
+  }
+]
