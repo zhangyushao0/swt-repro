@@ -13,6 +13,36 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  A3 runs 1 and 2 on m3 with the checker  (Zunyu)
+- Question: does the fix-free checker (`checker.integration:review`, rules + gpt-oss judge)
+  as a verifier remove false reproductions, and what does it cost in submitted tests?
+- Setup: GPT-OSS 120B on Groq, same budgets as A2 (12 calls, 6,000 completion tokens),
+  `exec_tool` logs now include tracebacks. Checker LLM usage is recorded separately in
+  `meta.checker_*` (new).
+- Runner fix found during the run: rerunning the same candidate cleared the checker's
+  approval. In django-12470 the model got approval, reran the unchanged test and lost it.
+  Now a rerun keeps the approval if the test still fails; any rewrite still clears it.
+- A3 run 1 (original A3 rules after that fix) and A3 run 2 (new `--a3-submit-on-accept`:
+  submit as soon as the checker approves; otherwise identical). In run 1 the model kept
+  rewriting the test after approval (astropy, django-12470), which threw the approved test
+  away; run 2 checks how much of A3's loss comes from this.
+- Result (no harness errors, no flaky instances):
+
+  | Run | Non-empty | Fails | Reproduces | False-repro rate | Agent USD | Checker USD |
+  |---|---:|---:|---:|---:|---:|---:|
+  | A2 run 1 | 5 | 5 | 3 (astropy, django-12470, sympy) | 40% | 0.040 | - |
+  | A3 run 1 | 1 | 1 | 1 (sympy) | 0% | 0.042 | 0.0008 |
+  | A3 run 2 | 2 | 2 | 2 (astropy, django-12470) | 0% | 0.038 | 0.0010 |
+
+- Checker decisions: only 3 of 10 issues per run ever reached the checker (a test-body
+  failure is required first). Run 1: 3 approvals. Run 2: 2 approvals, 1 rejection
+  (django-13033, where A2 submitted a false reproduction). No false reproduction was
+  submitted in either A3 run.
+- What we learned: the checker does remove false reproductions, but A3 loses most issues
+  before the checker is ever asked (no runnable failing test within 12 calls), and gpt-oss
+  does not reliably submit after approval. Submitting on approval recovers part of that.
+  Differences are not significant with 10 issues (McNemar A2 vs A3 run 1: p = 0.5).
+
 ## 2026-11-17  Tracebacks for exec_tool and checker data  (Zunyu)
 - Question (from Jayant): the checker misjudged flask because the log is cut off; can the
   checker data include tracebacks?
