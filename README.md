@@ -32,7 +32,7 @@ data/tasks/     task inputs agents may use (no answers), one file per split
 harness/        Docker evaluation + buggy-only execution tool      (Zunyu)
 scoring/        funnel metrics, reruns, bootstrap CI, McNemar      (Zunyu)
 agents/         B0, A1-A3                                          (Krinal)
-checker/        rule-based checker and LLM judge                   (Jayant)
+checker/        rule-based checker + LLM judge, see schemas/checker.md (Jayant)
 results/        predictions, eval summaries, tables, checker data (raw logs are git-ignored)
 docs/           experiment log, notes for milestones and report
 ```
