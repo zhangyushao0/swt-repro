@@ -59,9 +59,14 @@ The A3 command illustrates the module name for Jayant's integration. Point
 `instance_id`, `condition`, `repo`, `problem_statement`, `model_patch`,
 `buggy_status`, `buggy_failure_kind`, and `buggy_log`. Return a dictionary
 with Boolean `accept` and string `reason`. A3 submits only a candidate that
-ran with a test-body failure and received approval on that run. If the
-checker uses a paid model, record its spend separately and include it in
-A3's total experimental cost.
+ran with a test-body failure and received approval on that run. Rewriting the
+test clears the approval; rerunning the same test keeps it while it still
+fails. With `--a3-submit-on-accept`, the approved candidate is submitted
+immediately (the m3 A3 run 2 setting). If the checker returns
+`prompt_tokens` and `completion_tokens`, the runner records them as
+`meta.checker_prompt_tokens`, `meta.checker_completion_tokens` and
+`meta.checker_cost_usd` (same rates), separate from the agent's own cost.
+Include both in A3's total experimental cost.
 
 For the hosted pilot, use a Groq key with
 `LLM_BASE_URL=https://api.groq.com/openai/v1` and
