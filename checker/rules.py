@@ -21,6 +21,7 @@ TEST_BUG_EXCEPTIONS = {"NameError", "UnboundLocalError", "FixtureLookupError"}
 FRAMEWORK_MISUSE = [
     r"Database queries to '\w+' are not allowed in SimpleTestCase",
     r"Apps aren't loaded yet",
+    r"fixture '\w+' not found",  # pytest prints this without the FixtureLookupError name
 ]
 
 BASE_SCORE = 0.4

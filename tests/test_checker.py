@@ -124,6 +124,13 @@ class RuleTests(unittest.TestCase):
                "subclasses. Either subclass TestCase or TransactionTestCase\n")
         self.assertIs(review(case(buggy_log=log), mode="rules")["accept"], False)
 
+    def test_missing_pytest_fixture_is_rejected(self):
+        # Seen on flask in A2_run1: the test asks for a fixture the project does not have.
+        log = ("E       fixture 'runner' not found\n"
+               ">       available fixtures: app, app_ctx, client\n")
+        self.assertIs(review(case(buggy_log=log, buggy_failure_kind="setup"), mode="rules")["accept"], False)
+        self.assertIs(review(case(buggy_log=log), mode="rules")["accept"], False)
+
     def test_project_frames_are_not_third_party(self):
         log = ('Traceback (most recent call last):\n'
                '  File "/testbed/astropy/nddata/mixins/ndarithmetic.py", line 528, in _arithmetic_mask\n'

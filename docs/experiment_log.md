@@ -13,6 +13,32 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-17  Checker on all m3 runs, logs with tracebacks  (Jayant)
+- Question: does the checker hold up on runs it was not tuned on, now that the checker data has tracebacks?
+- What changed: Zunyu re-exported `results/checker_data/` with tracebacks. One rule fix: pytest prints
+  `fixture 'runner' not found` without the `FixtureLookupError` name, so the missing-fixture rule never
+  fired; it now matches the message.
+- Data: m3, B0_run4, B0_run5, A1_run5, A1_run6, A2_run1 (A3 runs left out, they already used the
+  checker). 29 tests fail on buggy code, 7 reproduce, 22 are false reproductions. No flaky cases.
+  A1_run6 and A2_run1 (13 failing tests) are new since the checker was written.
+- Result (positive = false reproduction), `results/tables/checker_m3_rules.md`, `checker_m3_llm.md`:
+
+  | Mode | Caught (TP) | Missed (FN) | Wrongly rejected (FP) | Precision | Recall | F1 | AUROC |
+  |---|---|---|---|---|---|---|---|
+  | rules | 15 | 7 | 0 | 1.00 | 0.68 | 0.81 | 0.86 |
+  | rules + LLM judge | 19 | 3 | 0 | 1.00 | 0.86 | 0.93 | 0.93 |
+
+  Test-body failures only (what A3 sees): rules + judge 14/17 caught, 0 of 7 real ones rejected.
+  Judge: 19 cases, 34,354 prompt + 1,948 completion tokens (about USD 0.006).
+- Tracebacks fixed the old flask-5063 miss (B0_run5): the log now shows `flask routes` exiting with
+  code 2, and the judge rejects it.
+- Still missed, all three in A1_run6: astropy-14995, django-11797, django-13033. Each test hits the
+  reported bug but asserts the wrong result (django-13033 expects a table `orion_onemodel` that
+  does not exist), so it also fails on the fixed code. Without the fix the buggy log looks like a
+  real reproduction. This "right bug, wrong oracle" kind is the main limit of a fix-free checker.
+- Caveat: still small (7 real reproductions). The fixture rule was found on this data.
+- Next: dev split once B0/A1/A2 are scored there.
+
 ## 2026-11-17 Checker accounting reconciled with final M3 runner (Krinal)
 
 - Reconciled PR 3 with main after Zunyu completed A1_run6, A2_run1, A3_run1,
