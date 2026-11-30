@@ -13,6 +13,24 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-11-30 Final agent preparation and A2 diagnosis (Krinal)
+
+- Synced main at 1b568317. Added split selection and optional A2stop without
+  changing the default A2 policy. A2stop blocks duplicate execution/lookups
+  and reserves submission for an executed failing candidate.
+- Recomputed all ten A2_run1 trajectories. There were 35 duplicate actions
+  (21 duplicate executions), 20 invalid run-before-write actions, and
+  13 repeated invalid actions. Three empty outputs had an earlier tested
+  failure, and two final rewrites were unrun. Detailed table:
+  results/tables/A2_run1_diagnosis.csv.
+- Twenty-two agent tests and 21 checker tests passed. The stopping policy's
+  outcome effect is unmeasured until controlled development runs are scored.
+- Saved Groq key verified with a tiny JSON request. Current reported token
+  quota was 8,000 per minute. Docker test-environment readiness, exclusions,
+  and checker freeze are awaiting confirmation.
+- See docs/final_agent_findings.md for the professor-feedback mapping,
+  dev-only comparison, held-out plan, and report material.
+
 ## 2026-11-17  Checker on all m3 runs, logs with tracebacks  (Jayant)
 - Question: does the checker hold up on runs it was not tuned on, now that the checker data has tracebacks?
 - What changed: Zunyu re-exported `results/checker_data/` with tracebacks. One rule fix: pytest prints
