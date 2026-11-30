@@ -2,8 +2,9 @@
 
 Run from the repository root with Python 3.9+ and Git. Configure `LLM_API_KEY`,
 `LLM_BASE_URL` (API root, typically ending in `/v1`), and `LLM_MODEL` in `.env`.
-Use a Chat Completions endpoint that accepts `max_tokens` and `temperature` and
-returns token usage. Use the same model, rates, and budget flags for all conditions.
+Use a Chat Completions endpoint that returns token usage. The OpenAI adapter uses
+`max_completion_tokens`, JSON mode, and `reasoning_effort=none`, omitting temperature.
+Use the same model, rates, and budget flags for all conditions.
 
 ```bash
 python -m agents.run B0 --input-rate "$INPUT_RATE" --output-rate "$OUTPUT_RATE"
@@ -187,3 +188,31 @@ off-target cases separately. The checker and agent must never receive the fix.
 Jayant should freeze checker code and thresholds on dev, then evaluate it once
 on held-out examples with all tuned examples excluded. Pooling repeated
 predictions of one issue does not create independent issues.
+
+## OpenAI final-run configuration (November 30)
+
+The final generation model is `gpt-6-luna` at `https://api.openai.com/v1`.
+Store the OpenAI key only in the ignored `.env`. Standard token rates are
+$0.10 input and $0.50 output per million tokens; our estimates conservatively
+charge cached input at the full input rate. Source:
+https://developers.openai.com/api/docs/models/gpt-6-luna
+
+Use 12 calls and 6,000 total completion tokens per issue. Reasoning is disabled
+consistently for every condition. These are a new model experiment, separate
+from the GPT-OSS pilot. Generation does not establish reproduction until scored.
+
+```bash
+python -m agents.run B0 --run 21 --split test --max-steps 12 --completion-tokens 6000 --input-rate 0.10 --output-rate 0.50
+python -m agents.run A1 --run 21 --split test --max-steps 12 --completion-tokens 6000 --input-rate 0.10 --output-rate 0.50
+```
+
+Add `--resume` only to the identical original command after interruption.
+Run 20 and run 22 are development smoke tests; do not pool them with test results.
+The partial Groq B0 run 10 is also a separate diagnostic, not a final comparison.
+
+For A2/A2stop on the Docker host, replace B0 with the condition name above.
+Before running A2stop on test, validate both policies on the preselected dev
+cases listed in docs/final_agent_findings.md. A3 additionally needs a frozen
+checker and its provider configuration. The current checker has a separate
+HTTP client: do not assume it supports a new OpenAI model just because the
+agent does. Coordinate its request-format compatibility with Jayant before A3.

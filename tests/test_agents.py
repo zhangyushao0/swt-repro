@@ -291,6 +291,20 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("example-key", " ".join(command))
         self.assertIn("example-key", curl.call_args.kwargs["input"])
 
+    def test_openai_uses_supported_json_request_settings(self):
+        chat = Chat("gpt-6-luna", "https://api.openai.com/v1", "example-key")
+        response = {"choices": [{"message": {"content": '{"action":"submit"}'}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+        with patch.object(chat, "groq_request", return_value=response) as request:
+            content, prompt, completion = chat([{"role": "user", "content": "JSON action"}], 100)
+        payload = request.call_args.args[0]
+        self.assertEqual(payload["max_completion_tokens"], 100)
+        self.assertEqual(payload["reasoning_effort"], "none")
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertNotIn("max_tokens", payload)
+        self.assertNotIn("temperature", payload)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
+
     def test_groq_agent_translates_the_registered_tool_arguments(self):
         chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
                     "example-key", structured_actions=True)

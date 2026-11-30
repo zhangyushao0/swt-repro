@@ -155,6 +155,7 @@ class Chat:
         self.url = url.rstrip("/") + "/chat/completions"
         self.key = key
         self.groq = urlsplit(self.url).netloc == "api.groq.com"
+        self.openai = urlsplit(self.url).netloc == "api.openai.com"
         self.structured_actions = structured_actions
         self.rate_limit_wait_s = 0.0
 
@@ -199,6 +200,11 @@ class Chat:
             payload["response_format"] = {"type": "json_object"}
         if self.groq:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
+            payload["response_format"] = {"type": "json_object"}
+        if self.openai:
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
+            payload.pop("temperature")
+            payload["reasoning_effort"] = "none"
             payload["response_format"] = {"type": "json_object"}
         if self.groq and self.structured_actions:
             payload.pop("response_format")
@@ -259,7 +265,7 @@ class Chat:
         waited = 0.0
         while True:
             try:
-                if self.groq:
+                if self.groq or self.openai:
                     result = self.groq_request(payload)
                 else:
                     with urlopen(request, timeout=120) as response:

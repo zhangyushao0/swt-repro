@@ -381,3 +381,42 @@ Template:
   dev needs 18 environments, all 100 instances need 23.
 - Next: gold + always_fail on all 30 dev instances to build `data/splits/excluded.csv`.
 
+
+
+## 2026-11-30: OpenAI connection and development smoke tests
+
+Switched final generation from Groq GPT-OSS 120B to OpenAI `gpt-6-luna`
+after the user selected their existing $4.93 API credit. Earlier models remain
+separate experiments. Official standard prices checked November 30:
+https://developers.openai.com/api/docs/models/gpt-6-luna
+($0.10 input / $0.50 output per million tokens). Estimates charge all prompt
+tokens at the uncached rate. A tiny connectivity request succeeded (HTTP 200,
+11 input / 4 output tokens). No key is stored in these artifacts.
+
+The OpenAI adapter uses JSON-object responses, max_completion_tokens,
+reasoning_effort=none and no temperature parameter. This request configuration
+is held constant across the new agent conditions. Agent tests: 24 passed;
+checker tests: 21 passed. Checker HTTP compatibility is separate and still
+requires coordination before A3.
+
+Development-only checks, fixed at 12 calls / 6,000 completion tokens:
+- B0_run20, django-14608: one nonempty candidate; 314 input / 176 output,
+  estimated $0.0001194. No Docker outcome claim.
+- A1_run20, django-14608: empty submission after nine calls; exploration did
+  not lead to a written test. Estimated $0.0023746.
+- A1_run22, matplotlib-23314 and sympy-13031: one nonempty candidate across
+  two cases, one generation error. Estimated $0.0021554.
+The detailed generation/trajectory summary is
+results/tables/openai_dev_generation.json. These cases are not final test data.
+B0 has no trajectory by design; execution metrics are inapplicable to B0/A1.
+
+Started B0_run21 and A1_run21 on the untouched 70-case test split with these
+same settings. No tuning uses their generated candidates or evaluation labels.
+The baseline was interrupted by a Git snapshot fetch timeout, preserved its
+completed rows, and resumed with a separate snapshot download cache to avoid
+concurrent Git lock conflicts. Repository download time is outside the saved
+per-issue agent wall time. Completion and scoring results will be logged below.
+
+The earlier Groq baseline stopped after seven cases and is preserved as
+results/diagnostics/B0_test_groq_run10.partial.jsonl. It is incomplete and must
+not be pooled into the OpenAI comparison or reported as a 70-case result.
