@@ -114,6 +114,23 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(row["model_patch"])
         self.assertEqual(trace[-1]["source"], "stopping_controller")
 
+    def test_stopping_restores_a_tested_failure_after_token_exhaustion(self):
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "failed"}
+        actions = iter([self.write, {"action": "run_test"},
+                        dict(self.write, content="def test_new():\n    assert 3 == 3\n")])
+        def chat(messages, remaining):
+            action = next(actions)
+            return json.dumps(action), 100, 5
+        chat.model = "test-double"
+        row, trace = generate(
+            self.task, self.snapshot, "A2stop", chat, max_steps=12, output_tokens=15,
+            input_rate=0, output_rate=0, run_test=execute,
+        )
+        self.assertIn("assert 1 + 1 == 2", row["model_patch"])
+        self.assertEqual(trace[-1]["source"], "stopping_controller")
+        self.assertEqual(row["meta"]["steps"], 3)
+
     def test_stopping_does_not_auto_submit_import_errors(self):
         def execute(instance_id, patch):
             return {"status": "error", "failure_kind": "import", "log": "missing"}
