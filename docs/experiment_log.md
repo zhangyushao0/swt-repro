@@ -420,3 +420,39 @@ per-issue agent wall time. Completion and scoring results will be logged below.
 The earlier Groq baseline stopped after seven cases and is preserved as
 results/diagnostics/B0_test_groq_run10.partial.jsonl. It is incomplete and must
 not be pooled into the OpenAI comparison or reported as a 70-case result.
+
+
+### Trajectory metric correction
+
+Legacy view_file traces record the file path but omit the requested starting
+line. Counting only paths incorrectly treats different windows of one file
+as duplicate actions. The summarizer and A2 diagnosis now distinguish returned
+windows from the immutable snapshot. The pilot A2 duplicate-action total is
+34 (previously 35); duplicate test executions remain 21. This also removes
+spurious loops from the OpenAI development summary. A regression check covers
+two distinct windows followed by an actual duplicate window.
+
+
+### Completed OpenAI B0/A1 test generation
+
+B0_run21 and A1_run21 each contain all 70 test IDs, with 58 nonempty
+candidates and 12 empty outputs. Each passes check_predictions.py --split test
+with zero errors and only the twelve empty-patch warnings. Both have zero
+recorded generation errors. B0 used 51,109 input / 12,390 output tokens,
+70 calls, estimated $0.0113059. A1 used 1,428,533 input / 26,814 output tokens,
+555 calls, estimated $0.1562603. Combined final generation estimate is
+$0.1675662. This excludes development probes; actual cached-input charges may
+be lower. No reproduction outcome is available yet.
+
+A1's saved traces show 36 invalid test-path actions (28 repeated invalid
+attempts) and 3 duplicate successful actions. Nine empty outputs reached the
+budget without a candidate; three explicitly submitted empty. This is final
+behavior analysis only, not a basis for tuning and rerunning this test split.
+B0 has no saved trajectory by design; execution metrics are inapplicable to
+B0/A1. Detailed table: results/tables/final_generation.md and JSON counterpart.
+
+Resuming snapshot-download interruptions did not regenerate completed cases.
+The A1 download cache reused immutable baseline objects with independent Git
+locks; B0 finished from the completed A1 cache. Both prediction files retain
+identical model/settings per run. Scoring still requires the Docker host.
+Agent tests now total 25 passed after the view-window metric regression check.

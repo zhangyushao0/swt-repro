@@ -4,6 +4,7 @@ import csv
 import json
 from collections import Counter
 from pathlib import Path
+from scoring.trajectories import action_signature
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,7 +29,7 @@ def diagnose(row, trace):
         if action == "run_test" and step.get("status") in {"pass", "fail", "error", "timeout", "no_tests", "not_applied"}:
             tested[step["input"]] = step["status"]
         if action in {"search", "view_file", "write_test", "run_test", "checker"}:
-            successful[(action, json.dumps(step.get("input"), sort_keys=True))] += 1
+            successful[action_signature(step)] += 1
         if action == "submit":
             explicit_submit = True
     duplicate_runs = sum(count - 1 for (action, _), count in successful.items() if action == "run_test")

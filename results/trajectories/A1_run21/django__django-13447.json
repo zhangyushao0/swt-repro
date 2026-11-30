@@ -1,0 +1,62 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "_build_app_dict",
+    "output": "django/contrib/admin/sites.py:433:    def _build_app_dict(self, request, label=None):\ndjango/contrib/admin/sites.py:506:        app_dict = self._build_app_dict(request)\ndjango/contrib/admin/sites.py:537:        app_dict = self._build_app_dict(request, app_label)"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/contrib/admin/sites.py",
+    "output": "400:             'app_path': request.get_full_path(),\n401:             'username': request.user.get_username(),\n402:         }\n403:         if (REDIRECT_FIELD_NAME not in request.GET and\n404:                 REDIRECT_FIELD_NAME not in request.POST):\n405:             context[REDIRECT_FIELD_NAME] = reverse('admin:index', current_app=self.name)\n406:         context.update(extra_context or {})\n407: \n408:         defaults = {\n409:             'extra_context': context,\n410:             'authentication_form': self.login_form or AdminAuthenticationForm,\n411:             'template_name': self.login_template or 'admin/login.html',\n412:         }\n413:         request.current_app = self.name\n414:         return LoginView.as_view(**defaults)(request)\n415: \n416:     def autocomplete_view(self, request):\n417:         return AutocompleteJsonView.as_view(admin_site=self)(request)\n418: \n419:     @no_append_slash\n420:     def catch_all_view(self, request, url):\n421:         if settings.APPEND_SLASH and not url.endswith('/'):\n422:             urlconf = getattr(request, 'urlconf', None)\n423:             path = '%s/' % request.path_info\n424:             try:\n425:                 match = resolve(path, urlconf)\n426:             except Resolver404:\n427:                 pass\n428:             else:\n429:                 if getattr(match.func, 'should_append_slash', True):\n430:                     return HttpResponsePermanentRedirect(path)\n431:         raise Http404\n432: \n433:     def _build_app_dict(self, request, label=None):\n434:         \"\"\"\n435:         Build the app dictionary. The optional `label` parameter filters models\n436:         of a specific app.\n437:         \"\"\"\n438:         app_dict = {}\n439: \n440:         if label:\n441:             models = {\n442:                 m: m_a for m, m_a in self._registry.items()\n443:                 if m._meta.app_label == label\n444:             }\n445:         else:\n446:             models = self._registry\n447: \n448:         for model, model_admin in models.items():\n449:             app_label = model._meta.app_label\n450: \n451:             has_module_perms = model_admin.has_module_permission(request)\n452:             if not has_module_perms:\n453:                 continue\n454: \n455:             perms = model_admin.get_model_perms(request)\n456: \n457:             # Check whether user has any perm for this module.\n458:             # If so, add the module to the model_list.\n459:             if True not in perms.values():\n460:                 continue\n461: \n462:             info = (app_label, model._meta.model_name)\n463:             model_dict = {\n464:                 'name': capfirst(model._meta.verbose_name_plural),\n465:                 'object_name': model._meta.object_name,\n466:                 'perms': perms,\n467:                 'admin_url': None,\n468:                 'add_url': None,\n469:             }\n470:             if perms.get('change') or perms.get('view'):\n471:                 model_dict['view_only'] = not perms.get('change')\n472:                 try:\n473:                     model_dict['admin_url'] = reverse('admin:%s_%s_changelist' % info, current_app=self.name)\n474:                 except NoReverseMatch:\n475:                     pass\n476:             if perms.get('add'):\n477:                 try:\n478:                     model_dict['add_url'] = reverse('admin:%s_%s_add' % info, current_app=self.name)\n479:                 except NoReverseMatch:\n480:                     pass\n481: \n482:             if app_label in app_dict:\n483:                 app_dict[app_label]['models'].append(model_dict)\n484:             else:\n485:                 app_dict[app_label] = {\n486:                     'name': apps.get_app_config(app_label).verbose_name,\n487:                     'app_label': app_label,\n488:                     'app_url': reverse(\n489:                         'admin:app_list',\n490:                         kwargs={'app_label': app_label},\n491:                         current_app=self.name,\n492:                     ),\n493:                     'has_module_perms': has_module_perms,\n494:                     'models': [model_dict],\n495:                 }\n496: \n497:         if label:\n498:             return app_dict.get(label)\n499:         return app_dict\n500: "
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "admin app_list models object_name model_dict test",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "_build_app_dict app_list context model class added",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "app_list context model class admin test app_dict",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/admin_views/test_views.py app_list",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/admin_views",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.contrib.admin.sites import AdminSite\n+from django.test import RequestFactory, SimpleTestCase\n+from django.contrib.auth.models import AnonymousUser\n+\n+\n+class AppListModelClassTests(SimpleTestCase):\n+    def test_app_list_model_entry_includes_model_class(self):\n+        site = AdminSite()\n+        request = RequestFactory().get(\"/admin/\")\n+        request.user = AnonymousUser()\n+\n+        app_dict = site._build_app_dict(request)\n+\n+        # Model entries should preserve the class so custom admin views can\n+        # inspect it instead of relying only on serialized model metadata.\n+        entries = [model for app in app_dict.values() for model in app[\"models\"]]\n+        self.assertTrue(all(\"model\" in model for model in entries))\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

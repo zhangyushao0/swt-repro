@@ -9,6 +9,15 @@ VALID_RUNS = {"pass", "fail", "error", "timeout", "no_tests", "not_applied"}
 REPAIRABLE = {"error", "timeout", "no_tests", "not_applied"}
 
 
+def action_signature(step):
+    # Legacy traces save only the path for view_file, not its requested start.
+    # Different returned windows from the immutable snapshot are distinct reads.
+    value = step.get("input")
+    if step["action"] == "view_file":
+        value = [value, step.get("output")]
+    return step["action"], json.dumps(value, sort_keys=True)
+
+
 def summarize(rows, root=ROOT):
     counts = dict(issues=0, submissions=0, tested_submission=0, repair_opportunities=0,
                   repaired_issues=0, submitted_with_import_or_setup_error=0,
@@ -41,7 +50,7 @@ def summarize(rows, root=ROOT):
         counts["repair_opportunities"] += bool(bad_patches)
         counts["repaired_issues"] += repaired
         actions = Counter(
-            (step["action"], json.dumps(step.get("input"), sort_keys=True))
+            action_signature(step)
             for step in trace if step["action"] in {"search", "view_file", "write_test", "run_test", "checker"}
             and step.get("status") not in {"invalid", "harness_error"}
         )

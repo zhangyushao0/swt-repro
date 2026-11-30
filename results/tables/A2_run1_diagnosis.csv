@@ -6,6 +6,6 @@ django__django-13033,12,3,2,1,1,3,2,False,True,True,False,True,False
 django__django-13448,12,1,1,1,1,4,4,False,True,False,True,True,False
 django__django-14155,12,3,0,6,6,0,0,False,False,False,False,True,False
 mwaskom__seaborn-2848,12,4,4,0,0,3,2,True,True,False,False,True,False
-pallets__flask-5063,12,4,1,1,1,1,1,False,True,True,False,True,False
+pallets__flask-5063,12,3,1,1,1,1,1,False,True,True,False,True,False
 psf__requests-3362,12,3,0,8,8,0,0,False,False,False,False,True,False
 sympy__sympy-14774,12,9,9,1,1,1,1,False,True,True,False,True,False

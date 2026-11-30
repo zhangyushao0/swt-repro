@@ -1,0 +1,38 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "class PrettyForm",
+    "output": "sympy/printing/pretty/stringpict.py:361:class prettyForm(stringPict):"
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "class pretty_sum",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "pretty_Sum",
+    "output": "sympy/printing/pretty/tests/test_pretty.py:4348:def test_pretty_sum():"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "sympy/printing/pretty/tests/test_pretty.py",
+    "output": "4320:         sys.stdout = sso\n4321:     assert fd.getvalue() == 'pi\\n'\n4322: \n4323: \n4324: def test_pretty_class():\n4325:     \"\"\"Test that the printer dispatcher correctly handles classes.\"\"\"\n4326:     class C:\n4327:         pass   # C has no .__class__ and this was causing problems\n4328: \n4329:     class D(object):\n4330:         pass\n4331: \n4332:     assert pretty( C ) == str( C )\n4333:     assert pretty( D ) == str( D )\n4334: \n4335: \n4336: def test_pretty_no_wrap_line():\n4337:     huge_expr = 0\n4338:     for i in range(20):\n4339:         huge_expr += i*sin(i + x)\n4340:     assert xpretty(huge_expr            ).find('\\n') != -1\n4341:     assert xpretty(huge_expr, wrap_line=False).find('\\n') == -1\n4342: \n4343: \n4344: def test_settings():\n4345:     raises(TypeError, lambda: pretty(S(4), method=\"garbage\"))\n4346: \n4347: \n4348: def test_pretty_sum():\n4349:     from sympy.abc import x, a, b, k, m, n\n4350: \n4351:     expr = Sum(k**k, (k, 0, n))\n4352:     ascii_str = \\\n4353: \"\"\"\\\n4354:   n     \\n\\\n4355:  ___    \\n\\\n4356:  \\\\  `   \\n\\\n4357:   \\\\    k\\n\\\n4358:   /   k \\n\\\n4359:  /__,   \\n\\\n4360: k = 0   \\\n4361: \"\"\"\n4362:     ucode_str = \\\n4363: u(\"\"\"\\\n4364:   n     \\n\\\n4365:  ___    \\n\\\n4366:  \u2572      \\n\\\n4367:   \u2572    k\\n\\\n4368:   \u2571   k \\n\\\n4369:  \u2571      \\n\\\n4370:  \u203e\u203e\u203e    \\n\\\n4371: k = 0   \\\n4372: \"\"\")\n4373:     assert pretty(expr) == ascii_str\n4374:     assert upretty(expr) == ucode_str\n4375: \n4376:     expr = Sum(k**k, (k, oo, n))\n4377:     ascii_str = \\\n4378: \"\"\"\\\n4379:   n      \\n\\\n4380:  ___     \\n\\\n4381:  \\\\  `    \\n\\\n4382:   \\\\     k\\n\\\n4383:   /    k \\n\\\n4384:  /__,    \\n\\\n4385: k = oo   \\\n4386: \"\"\"\n4387:     ucode_str = \\\n4388: u(\"\"\"\\\n4389:   n     \\n\\\n4390:  ___    \\n\\\n4391:  \u2572      \\n\\\n4392:   \u2572    k\\n\\\n4393:   \u2571   k \\n\\\n4394:  \u2571      \\n\\\n4395:  \u203e\u203e\u203e    \\n\\\n4396: k = \u221e   \\\n4397: \"\"\")\n4398:     assert pretty(expr) == ascii_str\n4399:     assert upretty(expr) == ucode_str\n4400: \n4401:     expr = Sum(k**(Integral(x**n, (x, -oo, oo))), (k, 0, n**n))\n4402:     ascii_str = \\\n4403: \"\"\"\\\n4404:     n             \\n\\\n4405:    n              \\n\\\n4406: ______            \\n\\\n4407: \\\\     `           \\n\\\n4408:  \\\\        oo      \\n\\\n4409:   \\\\        /      \\n\\\n4410:    \\\\      |       \\n\\\n4411:     \\\\     |   n   \\n\\\n4412:      )    |  x  dx\\n\\\n4413:     /     |       \\n\\\n4414:    /     /        \\n\\\n4415:   /      -oo      \\n\\\n4416:  /      k         \\n\\\n4417: /_____,           \\n\\\n4418:  k = 0            \\\n4419: \"\"\"\n4420:     ucode_str = \\"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,11 @@\n+from sympy import Sum, oo, symbols\n+from sympy.printing.pretty import pretty\n+\n+\n+def test_sum_plus_scalar_centering():\n+    x = symbols('x')\n+    result = pretty(Sum(x, (x, 1, oo)) + 3)\n+\n+    lines = result.splitlines()\n+    assert lines[3][5] == 'x'\n+    assert lines[3][9:] == '+ 3'\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,11 @@\n+from sympy import Sum, oo, symbols\n+from sympy.printing.pretty import pretty\n+\n+\n+def test_sum_plus_scalar_centering():\n+    x = symbols('x')\n+    result = pretty(Sum(x, (x, 1, oo)) + 3)\n+\n+    lines = result.splitlines()\n+    assert lines[3][5] == 'x'\n+    assert lines[3][9:] == '+ 3'\n",
+    "output": ""
+  }
+]

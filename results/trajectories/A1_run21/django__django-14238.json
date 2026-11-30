@@ -1,0 +1,44 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "AutoFieldMeta",
+    "output": "django/db/models/fields/__init__.py:2502:class AutoFieldMeta(type):\ndjango/db/models/fields/__init__.py:2530:class AutoField(AutoFieldMixin, IntegerField, metaclass=AutoFieldMeta):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/db/models/fields/__init__.py",
+    "output": "2480: \n2481:     def validate(self, value, model_instance):\n2482:         pass\n2483: \n2484:     def get_db_prep_value(self, value, connection, prepared=False):\n2485:         if not prepared:\n2486:             value = self.get_prep_value(value)\n2487:             value = connection.ops.validate_autopk_value(value)\n2488:         return value\n2489: \n2490:     def contribute_to_class(self, cls, name, **kwargs):\n2491:         assert not cls._meta.auto_field, (\n2492:             \"Model %s can't have more than one auto-generated field.\"\n2493:             % cls._meta.label\n2494:         )\n2495:         super().contribute_to_class(cls, name, **kwargs)\n2496:         cls._meta.auto_field = self\n2497: \n2498:     def formfield(self, **kwargs):\n2499:         return None\n2500: \n2501: \n2502: class AutoFieldMeta(type):\n2503:     \"\"\"\n2504:     Metaclass to maintain backward inheritance compatibility for AutoField.\n2505: \n2506:     It is intended that AutoFieldMixin become public API when it is possible to\n2507:     create a non-integer automatically-generated field using column defaults\n2508:     stored in the database.\n2509: \n2510:     In many areas Django also relies on using isinstance() to check for an\n2511:     automatically-generated field as a subclass of AutoField. A new flag needs\n2512:     to be implemented on Field to be used instead.\n2513: \n2514:     When these issues have been addressed, this metaclass could be used to\n2515:     deprecate inheritance from AutoField and use of isinstance() with AutoField\n2516:     for detecting automatically-generated fields.\n2517:     \"\"\"\n2518: \n2519:     @property\n2520:     def _subclasses(self):\n2521:         return (BigAutoField, SmallAutoField)\n2522: \n2523:     def __instancecheck__(self, instance):\n2524:         return isinstance(instance, self._subclasses) or super().__instancecheck__(instance)\n2525: \n2526:     def __subclasscheck__(self, subclass):\n2527:         return subclass in self._subclasses or super().__subclasscheck__(subclass)\n2528: \n2529: \n2530: class AutoField(AutoFieldMixin, IntegerField, metaclass=AutoFieldMeta):\n2531: \n2532:     def get_internal_type(self):\n2533:         return 'AutoField'\n2534: \n2535:     def rel_db_type(self, connection):\n2536:         return IntegerField().db_type(connection=connection)\n2537: \n2538: \n2539: class BigAutoField(AutoFieldMixin, BigIntegerField):\n2540: \n2541:     def get_internal_type(self):\n2542:         return 'BigAutoField'\n2543: \n2544:     def rel_db_type(self, connection):\n2545:         return BigIntegerField().db_type(connection=connection)\n2546: \n2547: \n2548: class SmallAutoField(AutoFieldMixin, SmallIntegerField):\n2549: \n2550:     def get_internal_type(self):\n2551:         return 'SmallAutoField'\n2552: \n2553:     def rel_db_type(self, connection):\n2554:         return SmallIntegerField().db_type(connection=connection)"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests/*",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "SimpleTestCase",
+    "output": "django/test/__init__.py:7:    LiveServerTestCase, SimpleTestCase, TestCase, TransactionTestCase,\ndjango/test/__init__.py:17:    'TestCase', 'TransactionTestCase', 'SimpleTestCase', 'LiveServerTestCase',\ndjango/test/runner.py:17:from django.test import SimpleTestCase, TestCase\ndjango/test/runner.py:478:    reorder_by = (TestCase, SimpleTestCase)\ndjango/test/testcases.py:51:           'SimpleTestCase', 'skipIfDBFeature', 'skipUnlessDBFeature')\ndjango/test/testcases.py:153:class SimpleTestCase(unittest.TestCase):\ndjango/test/testcases.py:164:        'Database %(operation)s to %(alias)r are not allowed in SimpleTestCase '\ndjango/test/utils.py:510:        from django.test import SimpleTestCase\ndjango/test/utils.py:511:        if not issubclass(cls, SimpleTestCase):\ndjango/test/utils.py:513:                \"Only subclasses of Django SimpleTestCase can be decorated \"\ntests/absolute_url_overrides/tests.py:2:from django.test import SimpleTestCase\ntests/absolute_url_overrides/tests.py:7:class AbsoluteUrlOverrideTests(SimpleTestCase):\ntests/admin_autodiscover/tests.py:2:from django.test import SimpleTestCase\ntests/admin_autodiscover/tests.py:5:class AdminAutoDiscoverTests(SimpleTestCase):\ntests/admin_checks/tests.py:10:from django.test import SimpleTestCase, override_settings\ntests/admin_checks/tests.py:70:class SystemChecksTestCase(SimpleTestCase):\ntests/admin_default_site/tests.py:3:from django.test import SimpleTestCase, override_settings\ntests/admin_default_site/tests.py:14:class CustomAdminSiteTests(SimpleTestCase):\ntests/admin_default_site/tests.py:29:class DefaultAdminSiteTests(SimpleTestCase):\ntests/admin_docs/test_utils.py:8:from .tests import AdminDocsSimpleTestCase\ntests/admin_docs/test_utils.py:12:class TestUtils(AdminDocsSimpleTestCase):\ntests/admin_docs/test_views.py:11:from django.test import SimpleTestCase, modify_settings, override_settings\ntests/admin_docs/test_views.py:368:class AdminDocViewFunctionsTests(SimpleTestCase):\ntests/admin_docs/tests.py:3:    SimpleTestCase, TestCase, modify_settings, override_settings,\ntests/admin_docs/tests.py:16:class AdminDocsSimpleTestCase(SimpleTestCase):\ntests/admin_inlines/test_templates.py:4:from django.test import SimpleTestCase\ntests/admin_inlines/test_templates.py:7:class TestTemplates(SimpleTestCase):\ntests/admin_registration/tests.py:5:from django.test import SimpleTestCase\ntests/admin_registration/tests.py:19:class TestRegistration(SimpleTestCase):\ntests/admin_registration/tests.py:93:class TestRegistrationDecorator(SimpleTestCase):"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,28 @@\n+from django.db import models\n+from django.test import SimpleTestCase, override_settings\n+\n+\n+class CustomBigAutoField(models.BigAutoField):\n+    pass\n+\n+\n+class CustomSmallAutoField(models.SmallAutoField):\n+    pass\n+\n+\n+class DefaultAutoFieldSubclassTests(SimpleTestCase):\n+    @override_settings(DEFAULT_AUTO_FIELD='tests.lookup.test_repro.CustomBigAutoField')\n+    def test_big_auto_field_subclass_is_valid_default(self):\n+        class BigPrimaryKeyModel(models.Model):\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        self.assertIsInstance(BigPrimaryKeyModel._meta.pk, CustomBigAutoField)\n+\n+    @override_settings(DEFAULT_AUTO_FIELD='tests.lookup.test_repro.CustomSmallAutoField')\n+    def test_small_auto_field_subclass_is_valid_default(self):\n+        class SmallPrimaryKeyModel(models.Model):\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        self.assertIsInstance(SmallPrimaryKeyModel._meta.pk, CustomSmallAutoField)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,28 @@\n+from django.db import models\n+from django.test import SimpleTestCase, override_settings\n+\n+\n+class CustomBigAutoField(models.BigAutoField):\n+    pass\n+\n+\n+class CustomSmallAutoField(models.SmallAutoField):\n+    pass\n+\n+\n+class DefaultAutoFieldSubclassTests(SimpleTestCase):\n+    @override_settings(DEFAULT_AUTO_FIELD='tests.lookup.test_repro.CustomBigAutoField')\n+    def test_big_auto_field_subclass_is_valid_default(self):\n+        class BigPrimaryKeyModel(models.Model):\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        self.assertIsInstance(BigPrimaryKeyModel._meta.pk, CustomBigAutoField)\n+\n+    @override_settings(DEFAULT_AUTO_FIELD='tests.lookup.test_repro.CustomSmallAutoField')\n+    def test_small_auto_field_subclass_is_valid_default(self):\n+        class SmallPrimaryKeyModel(models.Model):\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        self.assertIsInstance(SmallPrimaryKeyModel._meta.pk, CustomSmallAutoField)\n",
+    "output": ""
+  }
+]

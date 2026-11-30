@@ -1,0 +1,50 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "Right contains more items, first extra item",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "assertion rewriting byte comparison sequence explanation",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "Full diff",
+    "output": "src/_pytest/assertion/util.py:243:        return [\"Use -v to get the full diff\"]\nsrc/_pytest/assertion/util.py:249:    explanation = [\"Full diff:\"]\ntesting/test_assertion.py:345:                Full diff:\ntesting/test_assertion.py:356:                Full diff:\ntesting/test_assertion.py:367:                Full diff:"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "testing/test_assertion.py",
+    "output": "300:     return plugin.pytest_assertrepr_compare(config, \"==\", left, right)\n301: \n302: \n303: class TestAssert_reprcompare:\n304:     def test_different_types(self):\n305:         assert callequal([0, 1], \"foo\") is None\n306: \n307:     def test_summary(self):\n308:         summary = callequal([0, 1], [0, 2])[0]\n309:         assert len(summary) < 65\n310: \n311:     def test_text_diff(self):\n312:         diff = callequal(\"spam\", \"eggs\")[1:]\n313:         assert \"- spam\" in diff\n314:         assert \"+ eggs\" in diff\n315: \n316:     def test_text_skipping(self):\n317:         lines = callequal(\"a\" * 50 + \"spam\", \"a\" * 50 + \"eggs\")\n318:         assert \"Skipping\" in lines[1]\n319:         for line in lines:\n320:             assert \"a\" * 50 not in line\n321: \n322:     def test_text_skipping_verbose(self):\n323:         lines = callequal(\"a\" * 50 + \"spam\", \"a\" * 50 + \"eggs\", verbose=True)\n324:         assert \"- \" + \"a\" * 50 + \"spam\" in lines\n325:         assert \"+ \" + \"a\" * 50 + \"eggs\" in lines\n326: \n327:     def test_multiline_text_diff(self):\n328:         left = \"foo\\nspam\\nbar\"\n329:         right = \"foo\\neggs\\nbar\"\n330:         diff = callequal(left, right)\n331:         assert \"- spam\" in diff\n332:         assert \"+ eggs\" in diff\n333: \n334:     def test_list(self):\n335:         expl = callequal([0, 1], [0, 2])\n336:         assert len(expl) > 1\n337: \n338:     @pytest.mark.parametrize(\n339:         [\"left\", \"right\", \"expected\"],\n340:         [\n341:             (\n342:                 [0, 1],\n343:                 [0, 2],\n344:                 \"\"\"\n345:                 Full diff:\n346:                 - [0, 1]\n347:                 ?     ^\n348:                 + [0, 2]\n349:                 ?     ^\n350:             \"\"\",\n351:             ),\n352:             (\n353:                 {0: 1},\n354:                 {0: 2},\n355:                 \"\"\"\n356:                 Full diff:\n357:                 - {0: 1}\n358:                 ?     ^\n359:                 + {0: 2}\n360:                 ?     ^\n361:             \"\"\",\n362:             ),\n363:             (\n364:                 {0, 1},\n365:                 {0, 2},\n366:                 \"\"\"\n367:                 Full diff:\n368:                 - {0, 1}\n369:                 ?     ^\n370:                 + {0, 2}\n371:                 ?     ^\n372:             \"\"\",\n373:             ),\n374:         ],\n375:     )\n376:     def test_iterable_full_diff(self, left, right, expected):\n377:         \"\"\"Test the full diff assertion failure explanation.\n378: \n379:         When verbose is False, then just a -v notice to get the diff is rendered,\n380:         when verbose is True, then ndiff of the pprint is returned.\n381:         \"\"\"\n382:         expl = callequal(left, right, verbose=False)\n383:         assert expl[-1] == \"Use -v to get the full diff\"\n384:         expl = \"\\n\".join(callequal(left, right, verbose=True))\n385:         assert expl.endswith(textwrap.dedent(expected).strip())\n386: \n387:     def test_list_different_lengths(self):\n388:         expl = callequal([0, 1], [0, 1, 2])\n389:         assert len(expl) > 1\n390:         expl = callequal([0, 1, 2], [0, 1])\n391:         assert len(expl) > 1\n392: \n393:     def test_dict(self):\n394:         expl = callequal({\"a\": 0}, {\"a\": 1})\n395:         assert len(expl) > 1\n396: \n397:     def test_dict_omitting(self):\n398:         lines = callequal({\"a\": 0, \"b\": 1}, {\"a\": 1, \"b\": 1})\n399:         assert lines[1].startswith(\"Omitting 1 identical item\")\n400:         assert \"Common items\" not in lines"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "def _compare_eq_sequence",
+    "output": "src/_pytest/assertion/util.py:256:def _compare_eq_sequence(left, right, verbose=0):"
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "src/_pytest/assertion/util.py",
+    "output": "190:         left = escape_for_readable_diff(left)\n191:     if isinstance(right, bytes):\n192:         right = escape_for_readable_diff(right)\n193:     if verbose < 1:\n194:         i = 0  # just in case left or right has zero length\n195:         for i in range(min(len(left), len(right))):\n196:             if left[i] != right[i]:\n197:                 break\n198:         if i > 42:\n199:             i -= 10  # Provide some context\n200:             explanation = [\n201:                 \"Skipping %s identical leading characters in diff, use -v to show\" % i\n202:             ]\n203:             left = left[i:]\n204:             right = right[i:]\n205:         if len(left) == len(right):\n206:             for i in range(len(left)):\n207:                 if left[-i] != right[-i]:\n208:                     break\n209:             if i > 42:\n210:                 i -= 10  # Provide some context\n211:                 explanation += [\n212:                     \"Skipping {} identical trailing \"\n213:                     \"characters in diff, use -v to show\".format(i)\n214:                 ]\n215:                 left = left[:-i]\n216:                 right = right[:-i]\n217:     keepends = True\n218:     if left.isspace() or right.isspace():\n219:         left = repr(str(left))\n220:         right = repr(str(right))\n221:         explanation += [\"Strings contain only whitespace, escaping them using repr()\"]\n222:     explanation += [\n223:         line.strip(\"\\n\")\n224:         for line in ndiff(left.splitlines(keepends), right.splitlines(keepends))\n225:     ]\n226:     return explanation\n227: \n228: \n229: def _compare_eq_verbose(left, right):\n230:     keepends = True\n231:     left_lines = repr(left).splitlines(keepends)\n232:     right_lines = repr(right).splitlines(keepends)\n233: \n234:     explanation = []\n235:     explanation += [\"-\" + line for line in left_lines]\n236:     explanation += [\"+\" + line for line in right_lines]\n237: \n238:     return explanation\n239: \n240: \n241: def _compare_eq_iterable(left, right, verbose=0):\n242:     if not verbose:\n243:         return [\"Use -v to get the full diff\"]\n244:     # dynamic import to speedup pytest\n245:     import difflib\n246: \n247:     left_formatting = pprint.pformat(left).splitlines()\n248:     right_formatting = pprint.pformat(right).splitlines()\n249:     explanation = [\"Full diff:\"]\n250:     explanation.extend(\n251:         line.strip() for line in difflib.ndiff(left_formatting, right_formatting)\n252:     )\n253:     return explanation\n254: \n255: \n256: def _compare_eq_sequence(left, right, verbose=0):\n257:     explanation = []\n258:     len_left = len(left)\n259:     len_right = len(right)\n260:     for i in range(min(len_left, len_right)):\n261:         if left[i] != right[i]:\n262:             explanation += [\n263:                 \"At index {} diff: {!r} != {!r}\".format(i, left[i], right[i])\n264:             ]\n265:             break\n266:     len_diff = len_left - len_right\n267: \n268:     if len_diff:\n269:         if len_diff > 0:\n270:             dir_with_more = \"Left\"\n271:             extra = saferepr(left[len_right])\n272:         else:\n273:             len_diff = 0 - len_diff\n274:             dir_with_more = \"Right\"\n275:             extra = saferepr(right[len_left])\n276: \n277:         if len_diff == 1:\n278:             explanation += [\n279:                 \"{} contains one more item: {}\".format(dir_with_more, extra)\n280:             ]\n281:         else:\n282:             explanation += [\n283:                 \"%s contains %d more items, first extra item: %s\"\n284:                 % (dir_with_more, len_diff, extra)\n285:             ]\n286:     return explanation\n287: \n288: \n289: def _compare_eq_set(left, right, verbose=0):\n290:     explanation = []"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/testing/test_assertion_bytes.py b/testing/test_assertion_bytes.py\nnew file mode 100644\n--- /dev/null\n+++ b/testing/test_assertion_bytes.py\n@@ -0,0 +1,7 @@\n+from _pytest.assertion.util import _compare_eq_sequence\n+\n+\n+def test_bytes_sequence_difference_reports_byte_character():\n+    explanation = _compare_eq_sequence(b\"\", b\"42\")\n+\n+    assert explanation == [\"Right contains 2 more items, first extra item: 52\"]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "diff --git a/testing/test_assertion_bytes.py b/testing/test_assertion_bytes.py\nnew file mode 100644\n--- /dev/null\n+++ b/testing/test_assertion_bytes.py\n@@ -0,0 +1,7 @@\n+from _pytest.assertion.util import _compare_eq_sequence\n+\n+\n+def test_bytes_sequence_difference_reports_byte_character():\n+    explanation = _compare_eq_sequence(b\"\", b\"42\")\n+\n+    assert explanation == [\"Right contains 2 more items, first extra item: 52\"]\n",
+    "output": ""
+  }
+]

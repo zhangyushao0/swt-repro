@@ -1,0 +1,38 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "autowrap cython backend array arguments unused MatrixSymbol",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "def autowrap",
+    "output": "sympy/utilities/autowrap.py:535:def autowrap(expr, language=None, backend='f2py', tempdir=None, args=None,"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "sympy/utilities/autowrap.py",
+    "output": "1: \"\"\"Module for compiling codegen output, and wrap the binary for use in\n2: python.\n3: \n4: .. note:: To use the autowrap module it must first be imported\n5: \n6:    >>> from sympy.utilities.autowrap import autowrap\n7: \n8: This module provides a common interface for different external backends, such\n9: as f2py, fwrap, Cython, SWIG(?) etc. (Currently only f2py and Cython are\n10: implemented) The goal is to provide access to compiled binaries of acceptable\n11: performance with a one-button user interface, i.e.\n12: \n13:     >>> from sympy.abc import x,y\n14:     >>> expr = ((x - y)**(25)).expand()\n15:     >>> binary_callable = autowrap(expr)\n16:     >>> binary_callable(1, 2)\n17:     -1.0\n18: \n19: The callable returned from autowrap() is a binary python function, not a\n20: SymPy object.  If it is desired to use the compiled function in symbolic\n21: expressions, it is better to use binary_function() which returns a SymPy\n22: Function object.  The binary callable is attached as the _imp_ attribute and\n23: invoked when a numerical evaluation is requested with evalf(), or with\n24: lambdify().\n25: \n26:     >>> from sympy.utilities.autowrap import binary_function\n27:     >>> f = binary_function('f', expr)\n28:     >>> 2*f(x, y) + y\n29:     y + 2*f(x, y)\n30:     >>> (2*f(x, y) + y).evalf(2, subs={x: 1, y:2})\n31:     0.e-110\n32: \n33: The idea is that a SymPy user will primarily be interested in working with\n34: mathematical expressions, and should not have to learn details about wrapping\n35: tools in order to evaluate expressions numerically, even if they are\n36: computationally expensive.\n37: \n38: When is this useful?\n39: \n40:     1) For computations on large arrays, Python iterations may be too slow,\n41:        and depending on the mathematical expression, it may be difficult to\n42:        exploit the advanced index operations provided by NumPy.\n43: \n44:     2) For *really* long expressions that will be called repeatedly, the\n45:        compiled binary should be significantly faster than SymPy's .evalf()\n46: \n47:     3) If you are generating code with the codegen utility in order to use\n48:        it in another project, the automatic python wrappers let you test the\n49:        binaries immediately from within SymPy.\n50: \n51:     4) To create customized ufuncs for use with numpy arrays.\n52:        See *ufuncify*.\n53: \n54: When is this module NOT the best approach?\n55: \n56:     1) If you are really concerned about speed or memory optimizations,\n57:        you will probably get better results by working directly with the\n58:        wrapper tools and the low level code.  However, the files generated\n59:        by this utility may provide a useful starting point and reference\n60:        code. Temporary files will be left intact if you supply the keyword\n61:        tempdir=\"path/to/files/\".\n62: \n63:     2) If the array computation can be handled easily by numpy, and you\n64:        don't need the binaries for another project.\n65: \n66: \"\"\"\n67: \n68: from __future__ import print_function, division\n69: \n70: import sys\n71: import os\n72: import shutil\n73: import tempfile\n74: from subprocess import STDOUT, CalledProcessError, check_output\n75: from string import Template\n76: from warnings import warn\n77: \n78: from sympy.core.cache import cacheit\n79: from sympy.core.compatibility import range, iterable\n80: from sympy.core.function import Lambda\n81: from sympy.core.relational import Eq\n82: from sympy.core.symbol import Dummy, Symbol\n83: from sympy.tensor.indexed import Idx, IndexedBase\n84: from sympy.utilities.codegen import (make_routine, get_code_generator,\n85:                                      OutputArgument, InOutArgument,\n86:                                      InputArgument, CodeGenArgumentListError,\n87:                                      Result, ResultBase, C99CodeGen)\n88: from sympy.utilities.lambdify import implemented_function\n89: from sympy.utilities.decorator import doctest_depends_on\n90: \n91: _doctest_depends_on = {'exe': ('f2py', 'gfortran', 'gcc'),\n92:                        'modules': ('numpy',)}\n93: \n94: \n95: class CodeWrapError(Exception):\n96:     pass\n97: \n98: \n99: class CodeWrapper(object):\n100:     \"\"\"Base Class for code wrappers\"\"\"\n101:     _filename = \"wrapped_code\""
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "autowrap cython",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,11 @@\n+import numpy as np\n+\n+from sympy import MatrixSymbol\n+from sympy.utilities.autowrap import autowrap\n+\n+\n+def test_cython_autowrap_unused_matrix_argument():\n+    x = MatrixSymbol('x', 2, 1)\n+    f = autowrap(1.0, args=(x,), backend='cython')\n+\n+    assert f(np.array([[1.0, 2.0]])) == 1.0\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,11 @@\n+import numpy as np\n+\n+from sympy import MatrixSymbol\n+from sympy.utilities.autowrap import autowrap\n+\n+\n+def test_cython_autowrap_unused_matrix_argument():\n+    x = MatrixSymbol('x', 2, 1)\n+    f = autowrap(1.0, args=(x,), backend='cython')\n+\n+    assert f(np.array([[1.0, 2.0]])) == 1.0\n",
+    "output": ""
+  }
+]

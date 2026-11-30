@@ -26,7 +26,7 @@ Source: results/predictions/A2_run1.jsonl and its ten saved trajectories.
 The per-issue table is results/tables/A2_run1_diagnosis.csv.
 
 - 113 model calls produced five nonempty outputs.
-- 35 successful actions repeated an earlier action and identical input.
+- 34 successful actions repeated an earlier action and identical input.
   Of these, 21 were repeat executions of the same candidate.
 - 20 invalid actions attempted run_test before any test existed. Thirteen
   were repeats of a previous invalid action, explaining the earlier log's
@@ -95,3 +95,22 @@ must report coverage alongside verifier precision.
 API charges must include both agent and judge usage. Historical predictions
 store judge cost separately, whereas records with cost_includes_checker
 already include it in cost_usd. Avoid adding it twice.
+
+
+## November 30 final generation evidence
+
+Completed B0_run21 and A1_run21 on all 70 test issues with OpenAI gpt-6-luna,
+reasoning disabled and matched 12-call / 6,000-completion-token caps.
+Both produced 58 nonempty candidates and passed file validation. B0 cost an
+estimated $0.011306 and A1 $0.156260; total $0.167566. These are candidate and
+generation-cost results, not reproduction measurements. The full table and
+trajectory findings are in results/tables/final_generation.md. Docker scores,
+A2/A2stop comparisons, A3 generation and held-out checker evaluation remain
+pending. Do not claim an improvement from the identical candidate counts.
+
+API ownership matters: scoring saved B0/A1 candidates needs no model key.
+A2/A3 generation must use the same OpenAI agent model to isolate scaffolding;
+a Groq GPT-OSS generator would be a different-model experiment. A separate
+frozen Groq checker judge can be documented, with its own rates and model key.
+The agent and checker need not share a provider, but all A3 runs must record
+the fixed checker configuration and include its costs.

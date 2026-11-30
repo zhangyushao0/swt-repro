@@ -1,0 +1,80 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "sessions test decode invalid session_data base64 Incorrect padding",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "_legacy_decode",
+    "output": "django/contrib/messages/storage/cookie.py:170:            decoded = self._legacy_decode(data)\ndjango/contrib/messages/storage/cookie.py:181:    def _legacy_decode(self, data):\ndjango/contrib/sessions/backends/base.py:123:        # exceptions similar to what _legacy_decode() does now.\ndjango/contrib/sessions/backends/base.py:125:            return self._legacy_decode(session_data)\ndjango/contrib/sessions/backends/base.py:133:    def _legacy_decode(self, session_data):\ntests/sessions_tests/tests.py:329:    def test_default_hashing_algorith_legacy_decode(self):\ntests/sessions_tests/tests.py:333:            self.assertEqual(self.session._legacy_decode(encoded), data)"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "django/contrib/sessions/backends/base.py",
+    "output": "100: \n101:     def delete_test_cookie(self):\n102:         del self[self.TEST_COOKIE_NAME]\n103: \n104:     def _hash(self, value):\n105:         # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n106:         key_salt = \"django.contrib.sessions\" + self.__class__.__name__\n107:         return salted_hmac(key_salt, value).hexdigest()\n108: \n109:     def encode(self, session_dict):\n110:         \"Return the given session dictionary serialized and encoded as a string.\"\n111:         # RemovedInDjango40Warning: DEFAULT_HASHING_ALGORITHM will be removed.\n112:         if settings.DEFAULT_HASHING_ALGORITHM == 'sha1':\n113:             return self._legacy_encode(session_dict)\n114:         return signing.dumps(\n115:             session_dict, salt=self.key_salt, serializer=self.serializer,\n116:             compress=True,\n117:         )\n118: \n119:     def decode(self, session_data):\n120:         try:\n121:             return signing.loads(session_data, salt=self.key_salt, serializer=self.serializer)\n122:         # RemovedInDjango40Warning: when the deprecation ends, handle here\n123:         # exceptions similar to what _legacy_decode() does now.\n124:         except Exception:\n125:             return self._legacy_decode(session_data)\n126: \n127:     def _legacy_encode(self, session_dict):\n128:         # RemovedInDjango40Warning.\n129:         serialized = self.serializer().dumps(session_dict)\n130:         hash = self._hash(serialized)\n131:         return base64.b64encode(hash.encode() + b':' + serialized).decode('ascii')\n132: \n133:     def _legacy_decode(self, session_data):\n134:         # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n135:         encoded_data = base64.b64decode(session_data.encode('ascii'))\n136:         try:\n137:             # could produce ValueError if there is no ':'\n138:             hash, serialized = encoded_data.split(b':', 1)\n139:             expected_hash = self._hash(serialized)\n140:             if not constant_time_compare(hash.decode(), expected_hash):\n141:                 raise SuspiciousSession(\"Session data corrupted\")\n142:             else:\n143:                 return self.serializer().loads(serialized)\n144:         except Exception as e:\n145:             # ValueError, SuspiciousOperation, unpickling exceptions. If any of\n146:             # these happen, just return an empty dictionary (an empty session).\n147:             if isinstance(e, SuspiciousOperation):\n148:                 logger = logging.getLogger('django.security.%s' % e.__class__.__name__)\n149:                 logger.warning(str(e))\n150:             return {}\n151: \n152:     def update(self, dict_):\n153:         self._session.update(dict_)\n154:         self.modified = True\n155: \n156:     def has_key(self, key):\n157:         return key in self._session\n158: \n159:     def keys(self):\n160:         return self._session.keys()\n161: \n162:     def values(self):\n163:         return self._session.values()\n164: \n165:     def items(self):\n166:         return self._session.items()\n167: \n168:     def clear(self):\n169:         # To avoid unnecessary persistent storage accesses, we set up the\n170:         # internals directly (loading data wastes time, since we are going to\n171:         # set it to an empty dict anyway).\n172:         self._session_cache = {}\n173:         self.accessed = True\n174:         self.modified = True\n175: \n176:     def is_empty(self):\n177:         \"Return True when there is no session_key and the session is empty.\"\n178:         try:\n179:             return not self._session_key and not self._session_cache\n180:         except AttributeError:\n181:             return True\n182: \n183:     def _get_new_session_key(self):\n184:         \"Return session key that isn't being used.\"\n185:         while True:\n186:             session_key = get_random_string(32, VALID_KEY_CHARS)\n187:             if not self.exists(session_key):\n188:                 return session_key\n189: \n190:     def _get_or_create_session_key(self):\n191:         if self._session_key is None:\n192:             self._session_key = self._get_new_session_key()\n193:         return self._session_key\n194: \n195:     def _validate_session_key(self, key):\n196:         \"\"\"\n197:         Key must be truthy and at least 8 characters long. 8 characters is an\n198:         arbitrary lower bound for some minimal key security.\n199:         \"\"\"\n200:         return key and len(key) >= 8"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "tests/sessions_tests/tests.py",
+    "output": "1: import base64\n2: import os\n3: import shutil\n4: import string\n5: import tempfile\n6: import unittest\n7: from datetime import timedelta\n8: from http import cookies\n9: from pathlib import Path\n10: \n11: from django.conf import settings\n12: from django.contrib.sessions.backends.base import UpdateError\n13: from django.contrib.sessions.backends.cache import SessionStore as CacheSession\n14: from django.contrib.sessions.backends.cached_db import (\n15:     SessionStore as CacheDBSession,\n16: )\n17: from django.contrib.sessions.backends.db import SessionStore as DatabaseSession\n18: from django.contrib.sessions.backends.file import SessionStore as FileSession\n19: from django.contrib.sessions.backends.signed_cookies import (\n20:     SessionStore as CookieSession,\n21: )\n22: from django.contrib.sessions.exceptions import InvalidSessionKey\n23: from django.contrib.sessions.middleware import SessionMiddleware\n24: from django.contrib.sessions.models import Session\n25: from django.contrib.sessions.serializers import (\n26:     JSONSerializer, PickleSerializer,\n27: )\n28: from django.core import management\n29: from django.core.cache import caches\n30: from django.core.cache.backends.base import InvalidCacheBackendError\n31: from django.core.exceptions import ImproperlyConfigured, SuspiciousOperation\n32: from django.http import HttpResponse\n33: from django.test import (\n34:     RequestFactory, SimpleTestCase, TestCase, ignore_warnings,\n35:     override_settings,\n36: )\n37: from django.utils import timezone\n38: from django.utils.deprecation import RemovedInDjango40Warning\n39: \n40: from .models import SessionStore as CustomDatabaseSession\n41: \n42: \n43: class SessionTestsMixin:\n44:     # This does not inherit from TestCase to avoid any tests being run with this\n45:     # class, which wouldn't work, and to allow different TestCase subclasses to\n46:     # be used.\n47: \n48:     backend = None  # subclasses must specify\n49: \n50:     def setUp(self):\n51:         self.session = self.backend()\n52: \n53:     def tearDown(self):\n54:         # NB: be careful to delete any sessions created; stale sessions fill up\n55:         # the /tmp (with some backends) and eventually overwhelm it after lots\n56:         # of runs (think buildbots)\n57:         self.session.delete()\n58: \n59:     def test_new_session(self):\n60:         self.assertIs(self.session.modified, False)\n61:         self.assertIs(self.session.accessed, False)\n62: \n63:     def test_get_empty(self):\n64:         self.assertIsNone(self.session.get('cat'))\n65: \n66:     def test_store(self):\n67:         self.session['cat'] = \"dog\"\n68:         self.assertIs(self.session.modified, True)\n69:         self.assertEqual(self.session.pop('cat'), 'dog')\n70: \n71:     def test_pop(self):\n72:         self.session['some key'] = 'exists'\n73:         # Need to reset these to pretend we haven't accessed it:\n74:         self.accessed = False\n75:         self.modified = False\n76: \n77:         self.assertEqual(self.session.pop('some key'), 'exists')\n78:         self.assertIs(self.session.accessed, True)\n79:         self.assertIs(self.session.modified, True)\n80:         self.assertIsNone(self.session.get('some key'))\n81: \n82:     def test_pop_default(self):\n83:         self.assertEqual(self.session.pop('some key', 'does not exist'),\n84:                          'does not exist')\n85:         self.assertIs(self.session.accessed, True)\n86:         self.assertIs(self.session.modified, False)\n87: \n88:     def test_pop_default_named_argument(self):\n89:         self.assertEqual(self.session.pop('some key', default='does not exist'), 'does not exist')\n90:         self.assertIs(self.session.accessed, True)\n91:         self.assertIs(self.session.modified, False)\n92: \n93:     def test_pop_no_default_keyerror_raised(self):\n94:         with self.assertRaises(KeyError):\n95:             self.session.pop('some key')\n96: \n97:     def test_setdefault(self):\n98:         self.assertEqual(self.session.setdefault('foo', 'bar'), 'bar')\n99:         self.assertEqual(self.session.setdefault('foo', 'baz'), 'bar')\n100:         self.assertIs(self.session.accessed, True)\n101:         self.assertIs(self.session.modified, True)"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/sessions_tests directory",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "tests directory names",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  }
+]

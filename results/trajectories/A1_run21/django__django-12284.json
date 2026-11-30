@@ -1,0 +1,38 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "get_field_foo_display inherited choices",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "get_FOO_display",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "Model.get_FIELD_display",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "get_FOO_display inherited choices regression test",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

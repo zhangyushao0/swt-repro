@@ -398,3 +398,13 @@ class AgentTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.snapshot.patch(path, self.write["content"])
 
+    def test_different_file_windows_are_not_counted_as_loops(self):
+        path = self.root / "trace.json"
+        path.write_text(json.dumps([
+            {"action": "view_file", "input": "source.py", "output": "1: first"},
+            {"action": "view_file", "input": "source.py", "output": "101: later"},
+            {"action": "view_file", "input": "source.py", "output": "101: later"},
+        ]))
+        row = {"model_patch": "", "meta": {"trajectory_path": path.name}}
+        self.assertEqual(summarize([row], self.root)["loops"], 1)
+
