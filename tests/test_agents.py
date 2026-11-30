@@ -90,6 +90,40 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(trace[-1]["action"], "submit")
         self.assertEqual(trace[-1]["input"], row["model_patch"])
 
+    def test_stopping_blocks_duplicate_test_execution(self):
+        calls = []
+        def execute(instance_id, patch):
+            calls.append(patch)
+            return {"status": "pass", "failure_kind": None, "log": "passed"}
+        row, trace = self.run_agent(
+            "A2stop", self.write, {"action": "run_test"}, {"action": "run_test"},
+            {"action": "submit"}, run_test=execute,
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(trace[2]["status"], "invalid")
+        self.assertIn("Duplicate action blocked", trace[2]["output"])
+        self.assertTrue(row["model_patch"])
+
+    def test_stopping_reserves_submission_for_an_executed_failure(self):
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "failed"}
+        actions = [self.write, {"action": "run_test"}, {"action": "search", "query": "unused"},
+                   {"action": "submit"}]
+        row, trace = self.run_agent("A2stop", *actions, run_test=execute)
+        self.assertEqual(row["meta"]["steps"], 2)
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[-1]["source"], "stopping_controller")
+
+    def test_stopping_does_not_auto_submit_import_errors(self):
+        def execute(instance_id, patch):
+            return {"status": "error", "failure_kind": "import", "log": "missing"}
+        row, trace = self.run_agent(
+            "A2stop", self.write, {"action": "run_test"}, {"action": "submit", "discard": True},
+            run_test=execute,
+        )
+        self.assertEqual(row["model_patch"], "")
+        self.assertFalse(any(step.get("source") == "stopping_controller" for step in trace))
+
     def test_a2_can_revise_after_import_error(self):
         statuses = iter(("error", "fail"))
 

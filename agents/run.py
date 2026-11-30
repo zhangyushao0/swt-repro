@@ -1,4 +1,4 @@
-"""Generate Milestone 3 predictions from the answer-free task file."""
+"""Generate regression-test predictions from an answer-free dataset split."""
 import argparse
 import importlib
 import fcntl
@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-CONDITIONS = ("B0", "A1", "A2", "A3")
+CONDITIONS = ("B0", "A1", "A2", "A3", "A2stop")
 PATH = re.compile(r"[\w./-]+\.py", re.ASCII)
 ACTION_HELP = {
     "search": 'search: {"action":"search","query":"literal text"}',
@@ -311,7 +311,8 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
              submit_on_accept=False, checker_input_rate=None, checker_output_rate=None):
     start = time.monotonic()
     waited_before = getattr(chat, "rate_limit_wait_s", 0.0)
-    rank = CONDITIONS.index(condition)
+    rank = CONDITIONS.index("A2" if condition == "A2stop" else condition)
+    stopping = condition == "A2stop"
     allowed = ["write_test"]
     if rank:
         allowed += ["search", "view_file", "submit"]
@@ -354,7 +355,19 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
     checker_output_rate = output_rate if checker_output_rate is None else checker_output_rate
     generation_error = None
     lookups = 0
+    seen_actions = set()
+    tested_candidates = {}
+    controller_submission = False
     for step in range(1, (max_steps if rank else 1) + 1):
+        if stopping and max_steps - steps <= 2 and tested_candidates:
+            failing = [candidate for candidate, result in tested_candidates.items() if result == "fail"]
+            if failing:
+                patch = failing[-1]
+                trace.append({"step": step, "action": "submit", "input": patch,
+                              "output": "Controller submitted the most recent tested failing candidate.",
+                              "source": "stopping_controller"})
+                controller_submission = True
+                break
         remaining = output_tokens - completion_tokens
         if remaining <= 0:
             break
@@ -379,6 +392,20 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             if action not in allowed:
                 raise ValueError("Action unavailable in this condition.")
             entry = {"step": step, "action": action, "input": "", "output": ""}
+            if stopping:
+                if action == "search":
+                    identity = [action, data.get("query")]
+                elif action == "view_file":
+                    identity = [action, data.get("path"), data.get("start", 1)]
+                elif action == "run_test":
+                    identity = [action, patch]
+                else:
+                    identity = None
+                if identity is not None:
+                    key = json.dumps(identity, sort_keys=True)
+                    if key in seen_actions:
+                        raise ValueError("Duplicate action blocked. Use a different query, revise the test, or submit.")
+                    seen_actions.add(key)
             if action == "search":
                 entry.update(input=data.get("query"), output=snapshot.search(data.get("query")))
             elif action == "view_file":
@@ -408,6 +435,8 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
                 # write_test already clears approval when the candidate changes. Rerunning the
                 # same candidate keeps the checker's approval as long as it still fails.
                 accepted = accepted and latest_run["status"] == "fail"
+                if stopping:
+                    tested_candidates[patch] = latest_run["status"]
                 entry.update(input=patch, status=latest_run["status"], output={
                     key: latest_run[key] for key in ("status", "failure_kind", "log")
                 })
@@ -462,6 +491,16 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             entry = {"step": step, "action": action if action in allowed else "invalid",
                      "input": "", "output": str(exc), "status": "invalid"}
         trace.append(entry)
+        if stopping:
+            guide = (
+                "\nChoose only an allowed action. Never repeat an identical lookup or test run. "
+                "After a test-body failure, submit the candidate unless a concrete revision is needed."
+            )
+            if not patch:
+                guide += " No candidate exists. Your next action must write_test."
+            elif latest_run is None:
+                guide += " The current candidate has not run. Your next action must run_test."
+            messages[0]["content"] = prompt + guide
         if rank == 1 and exploration_limit is not None and action in ("search", "view_file") and entry.get("status") != "invalid":
             lookups += 1
             if lookups == exploration_limit:
@@ -474,7 +513,15 @@ def generate(task, snapshot, condition, chat, *, max_steps, output_tokens,
             {"role": "assistant", "content": raw},
             {"role": "user", "content": json.dumps(entry["output"])},
         ])
-    if (rank >= 2 and latest_run is None) or (rank == 3 and not accepted):
+    if stopping and not controller_submission and not generation_error and patch and patch not in tested_candidates:
+        failing = [candidate for candidate, result in tested_candidates.items() if result == "fail"]
+        if failing:
+            patch = failing[-1]
+            trace.append({"step": steps, "action": "submit", "input": patch,
+                          "output": "Controller restored a tested failing candidate at budget exhaustion.",
+                          "source": "stopping_controller"})
+            controller_submission = True
+    if (rank >= 2 and latest_run is None and not controller_submission) or (rank == 3 and not accepted):
         patch = ""
     generation_cost = (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000
     checker_cost = (checker_prompt * checker_input_rate
@@ -516,6 +563,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("condition", choices=CONDITIONS)
     parser.add_argument("--run", type=int, default=1)
+    parser.add_argument("--split", choices=("m3", "dev", "test"), default="m3")
+    parser.add_argument("--instance-id", action="append", help="run only these cases for a development smoke test")
     parser.add_argument("--a1-lookups", type=int, help="A1: cap repository lookups and submit the first valid candidate")
     parser.add_argument("--resume", action="store_true", help="continue an incomplete run with the same settings")
     parser.add_argument("--max-steps", type=int, default=12)
@@ -554,12 +603,19 @@ def main():
     structured_actions = args.condition != "B0" and os.environ["LLM_MODEL"] == "openai/gpt-oss-120b"
     chat = Chat(*(os.environ[key] for key in required), structured_actions=structured_actions)
     run_test = checker = None
-    if args.condition in ("A2", "A3"):
+    if args.condition in ("A2", "A3", "A2stop"):
         from harness.exec_tool import run_test
     if args.condition == "A3":
         module, name = args.checker.split(":", 1)
         checker = getattr(importlib.import_module(module), name)
-    tasks = [json.loads(line) for line in (ROOT / "data/tasks/m3.jsonl").read_text().splitlines()]
+    tasks = [json.loads(line) for line in (ROOT / f"data/tasks/{args.split}.jsonl").read_text().splitlines()]
+    if args.instance_id:
+        requested = set(args.instance_id)
+        if args.split == "test":
+            parser.error("test runs must use the complete split")
+        if not requested <= {task["instance_id"] for task in tasks}:
+            parser.error("requested instance is absent from the selected split")
+        tasks = [task for task in tasks if task["instance_id"] in requested]
     run_name = f"{args.condition}_run{args.run}"
     out = ROOT / "results" / "predictions" / f"{run_name}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -567,6 +623,9 @@ def main():
         "llm": chat.model, "endpoint": chat.url, "max_steps": args.max_steps,
         "max_completion_tokens": args.completion_tokens, "input_rate": args.input_rate,
         "output_rate": args.output_rate, "checker": args.checker,
+        **({"split": args.split} if args.split != "m3" else {}),
+        **({"instance_ids": sorted(args.instance_id)} if args.instance_id else {}),
+        **({"stopping_policy": "deduplicate_and_reserve_two_calls_v1"} if args.condition == "A2stop" else {}),
         **({"checker_model": checker_model,
             "checker_input_rate": args.checker_input_rate,
             "checker_output_rate": args.checker_output_rate,

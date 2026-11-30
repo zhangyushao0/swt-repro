@@ -1,4 +1,4 @@
-# Milestone 3 agent runner
+# Regression test agent runner
 
 Run from the repository root with Python 3.9+ and Git. Configure `LLM_API_KEY`,
 `LLM_BASE_URL` (API root, typically ending in `/v1`), and `LLM_MODEL` in `.env`.
@@ -17,7 +17,8 @@ completion tokens per issue. B0 uses one call by design. Prompt tokens are
 measured and billed separately. Report actual tokens, estimated generation USD,
 wall time, and calls. Wall time includes tool use after fetching the snapshot.
 
-The runner uses the ten tracked Milestone 3 functional regression tasks. It
+The runner defaults to the ten Milestone 3 tasks. Use --split dev or --split test
+for the tracked 30-case development or 70-case held-out split. It
 fetches each pinned buggy commit into a local Git cache and reads that tree.
 B0 gets the issue and excerpts from tracked Python files explicitly named in it.
 A1 can search and read the tree. Candidates are new Python test files beside
@@ -128,3 +129,61 @@ to the agent rates. Set --checker-input-rate and --checker-output-rate when
 CHECKER_LLM_MODEL selects a different model. The approval-preservation fix and
 --a3-submit-on-accept behavior from main are supported. No rerun is required to
 retain the historical M3 results.
+
+
+## Final evaluation and stopping experiment
+
+Run from the repository root. Keep one model and the same cap across conditions.
+Use new run numbers so final outputs cannot overwrite the pilot.
+
+```bash
+python -m agents.run B0 --split test --run 10 --input-rate 0.15 --output-rate 0.60
+python harness/check_predictions.py results/predictions/B0_run10.jsonl --split test
+python -m agents.run A1 --split test --run 10 --a1-lookups 2 --input-rate 0.15 --output-rate 0.60
+```
+
+A2, A2stop, and A3 require the SWT-bench Python environment and Docker host.
+Confirm environment readiness and report exclusions before launching those runs.
+Generation keeps all split issues. Evaluation handles reported harness exclusions.
+
+A2stop is the controlled stopping experiment. It uses the A2 tools and caps.
+It blocks repeated identical searches, file windows, and executions of the same
+patch. Invalid repeats consume model calls but do not repeat tool execution.
+After the model writes a candidate, the prompt directs it to run the candidate.
+With two model calls left, it submits the most recent tested failing candidate.
+If the last unrun rewrite exhausts the budget, it can restore an earlier tested
+failure. An explicit discard or generation error does not trigger restoration.
+A failing candidate may still be a false reproduction. The held-out evaluator
+must measure the effect.
+
+First smoke-test and tune only on development cases outside m3. Select the
+cases before looking at results and keep settings frozen for test.
+
+```bash
+PY=~/swt-bench/.venv/bin/python
+"$PY" -m agents.run A2 --split dev --instance-id <dev-id> --run 10 --input-rate 0.15 --output-rate 0.60
+"$PY" -m agents.run A2stop --split dev --instance-id <dev-id> --run 10 --input-rate 0.15 --output-rate 0.60
+"$PY" -m agents.run A2 --split test --run 11 --input-rate 0.15 --output-rate 0.60
+"$PY" -m agents.run A2stop --split test --run 11 --input-rate 0.15 --output-rate 0.60
+```
+
+Use --resume only with the original split, case selection, and settings.
+An optional 20-call A2 run is a separate budget comparison. Report calls,
+tokens, runtime, cost, reproduction, and false-reproduction rates. If stopping
+is transferred to A3, test and report it as an additional condition. Current
+A3 supports its established --a3-submit-on-accept flag and checker.
+
+```bash
+"$PY" -m agents.run A3 --split test --run 10 --checker checker.integration:review --a3-submit-on-accept --input-rate 0.15 --output-rate 0.60
+python -m scoring.diagnose_a2 results/predictions/A2_run1.jsonl --out results/tables/A2_run1_diagnosis.csv
+```
+
+For the professor's first question, raw fail-to-pass remains the mechanical
+metric. A strict audit should inspect each reported success against its
+assigned issue, test assertion, and buggy trace, and record whether an
+unrelated change could explain the transition. Report uncertain and
+off-target cases separately. The checker and agent must never receive the fix.
+
+Jayant should freeze checker code and thresholds on dev, then evaluate it once
+on held-out examples with all tuned examples excluded. Pooling repeated
+predictions of one issue does not create independent issues.
