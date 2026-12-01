@@ -305,6 +305,38 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("temperature", payload)
         self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
 
+    def test_openrouter_pins_openai_with_the_same_request_settings(self):
+        chat = Chat("openai/gpt-6-luna", "https://openrouter.ai/api/v1", "example-key")
+        response = {"choices": [{"message": {"content": '{"action":"submit"}'}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+        with patch.object(chat, "groq_request", return_value=response) as request:
+            content, prompt, completion = chat([{"role": "user", "content": "JSON action"}], 100)
+        payload = request.call_args.args[0]
+        self.assertEqual(payload["provider"], {"order": ["openai"], "allow_fallbacks": False})
+        self.assertEqual(payload["max_completion_tokens"], 100)
+        self.assertEqual(payload["reasoning_effort"], "none")
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertNotIn("max_tokens", payload)
+        self.assertNotIn("temperature", payload)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
+
+    def test_openrouter_keeps_the_first_json_action(self):
+        chat = Chat("openai/gpt-6-luna", "https://openrouter.ai/api/v1", "example-key")
+        raw = '{"action":"search","query":"def hstack"}\n\n{"action":"search","query":"hstack("}'
+        response = {"choices": [{"message": {"content": raw}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+        with patch.object(chat, "groq_request", return_value=response):
+            content, _, _ = chat([{"role": "user", "content": "JSON action"}], 100)
+        self.assertEqual(json.loads(content), {"action": "search", "query": "def hstack"})
+        response["choices"][0]["message"]["content"] = 'Need the helper first.\n\n{"action":"search","query":"vstack"}'
+        with patch.object(chat, "groq_request", return_value=response):
+            content, _, _ = chat([{"role": "user", "content": "JSON action"}], 100)
+        self.assertEqual(json.loads(content), {"action": "search", "query": "vstack"})
+        for raw in ('{"action":"submit"}', "not json", ""):
+            response["choices"][0]["message"]["content"] = raw
+            with patch.object(chat, "groq_request", return_value=response):
+                self.assertEqual(chat([{"role": "user", "content": "x"}], 100)[0], raw)
+
     def test_groq_agent_translates_the_registered_tool_arguments(self):
         chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
                     "example-key", structured_actions=True)

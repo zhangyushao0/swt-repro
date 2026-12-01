@@ -146,7 +146,36 @@ def retry_after(body):
 # pessimistic and rejected requests cost nothing, so sleep at most RATE_LIMIT_POLL seconds
 # and retry instead of sleeping through the whole suggested wait.
 MAX_RATE_LIMIT_WAIT = 1200
+OPENROUTER_PROVIDER = {"order": ["openai"], "allow_fallbacks": False}
 RATE_LIMIT_POLL = 60
+
+
+def first_json_object(content):
+    """Return the first JSON object in a reply that is not a single JSON object.
+
+    Through OpenRouter, gpt-6-luna with reasoning disabled often answers with two or
+    three JSON actions in a row, and sometimes puts a short note before the JSON
+    (direct OpenAI runs did neither). The runner takes one action per call, so it
+    keeps the first JSON object and drops the rest.
+    """
+    text = content.strip()
+    try:
+        json.loads(text)
+        return content
+    except ValueError:
+        pass
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    while start != -1:
+        try:
+            first, end = decoder.raw_decode(text, start)
+        except ValueError:
+            start = text.find("{", start + 1)
+            continue
+        if isinstance(first, dict):
+            return text[start:end]
+        start = text.find("{", end)
+    return content
 
 
 class Chat:
@@ -156,6 +185,9 @@ class Chat:
         self.key = key
         self.groq = urlsplit(self.url).netloc == "api.groq.com"
         self.openai = urlsplit(self.url).netloc == "api.openai.com"
+        # OpenRouter serves the same OpenAI models; pin the OpenAI provider so the
+        # model and its request settings match direct OpenAI runs.
+        self.openrouter = urlsplit(self.url).netloc == "openrouter.ai"
         self.structured_actions = structured_actions
         self.rate_limit_wait_s = 0.0
 
@@ -188,6 +220,12 @@ class Chat:
                     failed = str(error.get("failed_generation", ""))[:200]
                     raise URLError(f"Groq rejected the generated action ({code}): {failed}")
             error_code = code if isinstance(code, str) and re.fullmatch(r"[a-z_0-9]+", code) else "unknown"
+            if self.openrouter:
+                # OpenRouter puts the upstream provider's reason in the message; keep it for the log.
+                try:
+                    error_code = str(json.loads(body)["error"]["message"])[:200]
+                except (ValueError, KeyError, TypeError):
+                    error_code = body[:200]
             raise HTTPError(self.url, int(status), error_code, {}, None)
         return json.loads(body)
 
@@ -201,11 +239,13 @@ class Chat:
         if self.groq:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
             payload["response_format"] = {"type": "json_object"}
-        if self.openai:
+        if self.openai or self.openrouter:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
             payload.pop("temperature")
             payload["reasoning_effort"] = "none"
             payload["response_format"] = {"type": "json_object"}
+        if self.openrouter:
+            payload["provider"] = OPENROUTER_PROVIDER
         if self.groq and self.structured_actions:
             payload.pop("response_format")
             payload["max_completion_tokens"] = min(max_tokens, 1800)
@@ -265,7 +305,7 @@ class Chat:
         waited = 0.0
         while True:
             try:
-                if self.groq or self.openai:
+                if self.groq or self.openai or self.openrouter:
                     result = self.groq_request(payload)
                 else:
                     with urlopen(request, timeout=120) as response:
@@ -284,7 +324,7 @@ class Chat:
                 self.rate_limit_wait_s += pause
             except (URLError, TimeoutError, ConnectionError, subprocess.TimeoutExpired) as exc:
                 if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
-                    detail = f" ({exc.reason})" if self.groq else ""
+                    detail = f" ({exc.reason})" if self.groq or self.openrouter else ""
                     raise RuntimeError(f"Model endpoint returned HTTP {exc.code}{detail}.") from None
                 attempt += 1
                 if attempt == 3:
@@ -306,6 +346,8 @@ class Chat:
                     arguments = None
                 if isinstance(arguments, dict):
                     content = json.dumps({**arguments, "action": function["name"]})
+        if self.openrouter:
+            content = first_json_object(content)
         return (
             content,
             usage["prompt_tokens"], usage["completion_tokens"],
@@ -632,6 +674,7 @@ def main():
         **({"split": args.split} if args.split != "m3" else {}),
         **({"instance_ids": sorted(args.instance_id)} if args.instance_id else {}),
         **({"stopping_policy": "deduplicate_and_reserve_two_calls_v1"} if args.condition == "A2stop" else {}),
+        **({"provider_routing": OPENROUTER_PROVIDER, "first_json_action": True} if chat.openrouter else {}),
         **({"checker_model": checker_model,
             "checker_input_rate": args.checker_input_rate,
             "checker_output_rate": args.checker_output_rate,
