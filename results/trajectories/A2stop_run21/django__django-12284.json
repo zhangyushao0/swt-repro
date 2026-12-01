@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "get_FOO_display",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "choices get_display",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,25 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class BaseChoiceModel(models.Model):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        abstract = True\n+\n+\n+class ChildChoiceModel(BaseChoiceModel):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\"), (\"C\", \"output3\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+\n+class InheritedChoicesDisplayTests(SimpleTestCase):\n+    def test_display_uses_choices_declared_on_child_model(self):\n+        instance = ChildChoiceModel(field_foo=\"C\")\n+\n+        self.assertEqual(instance.get_field_foo_display(), \"output3\")\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,25 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class BaseChoiceModel(models.Model):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        abstract = True\n+\n+\n+class ChildChoiceModel(BaseChoiceModel):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\"), (\"C\", \"output3\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+\n+class InheritedChoicesDisplayTests(SimpleTestCase):\n+    def test_display_uses_choices_declared_on_child_model(self):\n+        instance = ChildChoiceModel(field_foo=\"C\")\n+\n+        self.assertEqual(instance.get_field_foo_display(), \"output3\")\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_display_uses_choices_declared_on_child_model (lookup.test_repro.InheritedChoicesDisplayTests) ... Testing against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced).\nFAIL\n\n======================================================================\nFAIL: test_display_uses_choices_declared_on_child_model (lookup.test_repro.InheritedChoicesDisplayTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 25, in test_display_uses_choices_declared_on_child_model\n    self.assertEqual(instance.get_field_foo_display(), \"output3\")\nAssertionError: 'C' != 'output3'\n- C\n+ output3\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,25 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class BaseChoiceModel(models.Model):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        abstract = True\n+\n+\n+class ChildChoiceModel(BaseChoiceModel):\n+    foo_choice = [(\"A\", \"output1\"), (\"B\", \"output2\"), (\"C\", \"output3\")]\n+    field_foo = models.CharField(max_length=254, choices=foo_choice)\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+\n+class InheritedChoicesDisplayTests(SimpleTestCase):\n+    def test_display_uses_choices_declared_on_child_model(self):\n+        instance = ChildChoiceModel(field_foo=\"C\")\n+\n+        self.assertEqual(instance.get_field_foo_display(), \"output3\")\n",
+    "output": ""
+  }
+]

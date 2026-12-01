@@ -1,0 +1,83 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "index_together",
+    "output": "django/db/backends/base/schema.py:326:        # Add any field index and index_together's (deferred as SQLite _remake_table needs it)\ndjango/db/backends/base/schema.py:386:    def alter_index_together(self, model, old_index_together, new_index_together):\ndjango/db/backends/base/schema.py:388:        Deal with a model changing its index_together. The input\ndjango/db/backends/sqlite3/schema.py:223:        # Work out the new value for index_together, taking renames into\ndjango/db/backends/sqlite3/schema.py:225:        index_together = [\ndjango/db/backends/sqlite3/schema.py:227:            for index in model._meta.index_together\ndjango/db/migrations/autodetector.py:188:        self.generate_altered_index_together()\ndjango/db/migrations/autodetector.py:519:        be deferred (e.g. unique_together, index_together).\ndjango/db/migrations/autodetector.py:551:            # Are there indexes/unique|index_together to defer?\ndjango/db/migrations/operations/fields.py:310:        for option in ('index_together', 'unique_together'):\ndjango/db/migrations/operations/models.py:191:                for option_name in ('unique_together', 'index_together'):\ndjango/db/migrations/operations/models.py:217:                for option_name in ('unique_together', 'index_together'):\ndjango/db/migrations/operations/models.py:543:    Change the value of index_together to the target one.\ndjango/db/migrations/state.py:437:                elif name == \"index_together\":\ndjango/db/migrations/state.py:438:                    it = model._meta.original_attrs[\"index_together\"]\ndjango/db/migrations/state.py:453:            for key in [\"unique_together\", \"index_together\", \"order_with_respect_to\"]:\ndjango/db/models/base.py:1277:                *cls._check_index_together(),\ndjango/db/models/base.py:1534:    def _check_index_together(cls):\ndjango/db/models/base.py:1535:        \"\"\"Check the value of \"index_together\" option.\"\"\"\ndjango/db/models/options.py:30:    'auto_created', 'index_together', 'apps', 'default_permissions',\ndjango/db/models/options.py:90:        self.index_together = []\ndjango/db/models/options.py:180:            self.index_together = normalize_together(self.index_together)\ntests/indexes/models.py:36:        index_together = [\ntests/indexes/models.py:41:# Model for index_together being used only with single list\ntests/indexes/models.py:47:        index_together = [\"headline\", \"pub_date\"]\ntests/indexes/tests.py:58:    def test_index_together(self):\ntests/indexes/tests.py:70:    def test_index_together_single_list(self):\ntests/indexes/tests.py:71:        # Test for using index_together with a single list (#22172)\ntests/introspection/models.py:42:        index_together = [\ntests/invalid_models_tests/test_models.py:37:                index_together = 42"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "tests/indexes/tests.py",
+    "output": "1: import datetime\n2: from unittest import skipIf, skipUnless\n3: \n4: from django.db import connection\n5: from django.db.models import CASCADE, ForeignKey, Index, Q\n6: from django.test import (\n7:     TestCase, TransactionTestCase, skipIfDBFeature, skipUnlessDBFeature,\n8: )\n9: from django.test.utils import override_settings\n10: from django.utils import timezone\n11: \n12: from .models import (\n13:     Article, ArticleTranslation, IndexedArticle2, IndexTogetherSingleList,\n14: )\n15: \n16: \n17: class SchemaIndexesTests(TestCase):\n18:     \"\"\"\n19:     Test index handling by the db.backends.schema infrastructure.\n20:     \"\"\"\n21: \n22:     def test_index_name_hash(self):\n23:         \"\"\"\n24:         Index names should be deterministic.\n25:         \"\"\"\n26:         editor = connection.schema_editor()\n27:         index_name = editor._create_index_name(\n28:             table_name=Article._meta.db_table,\n29:             column_names=(\"c1\",),\n30:             suffix=\"123\",\n31:         )\n32:         self.assertEqual(index_name, \"indexes_article_c1_a52bd80b123\")\n33: \n34:     def test_index_name(self):\n35:         \"\"\"\n36:         Index names on the built-in database backends::\n37:             * Are truncated as needed.\n38:             * Include all the column names.\n39:             * Include a deterministic hash.\n40:         \"\"\"\n41:         long_name = 'l%sng' % ('o' * 100)\n42:         editor = connection.schema_editor()\n43:         index_name = editor._create_index_name(\n44:             table_name=Article._meta.db_table,\n45:             column_names=('c1', 'c2', long_name),\n46:             suffix='ix',\n47:         )\n48:         expected = {\n49:             'mysql': 'indexes_article_c1_c2_looooooooooooooooooo_255179b2ix',\n50:             'oracle': 'indexes_a_c1_c2_loo_255179b2ix',\n51:             'postgresql': 'indexes_article_c1_c2_loooooooooooooooooo_255179b2ix',\n52:             'sqlite': 'indexes_article_c1_c2_l%sng_255179b2ix' % ('o' * 100),\n53:         }\n54:         if connection.vendor not in expected:\n55:             self.skipTest('This test is only supported on the built-in database backends.')\n56:         self.assertEqual(index_name, expected[connection.vendor])\n57: \n58:     def test_index_together(self):\n59:         editor = connection.schema_editor()\n60:         index_sql = [str(statement) for statement in editor._model_indexes_sql(Article)]\n61:         self.assertEqual(len(index_sql), 1)\n62:         # Ensure the index name is properly quoted\n63:         self.assertIn(\n64:             connection.ops.quote_name(\n65:                 editor._create_index_name(Article._meta.db_table, ['headline', 'pub_date'], suffix='_idx')\n66:             ),\n67:             index_sql[0]\n68:         )\n69: \n70:     def test_index_together_single_list(self):\n71:         # Test for using index_together with a single list (#22172)\n72:         index_sql = connection.schema_editor()._model_indexes_sql(IndexTogetherSingleList)\n73:         self.assertEqual(len(index_sql), 1)\n74: \n75:     def test_columns_list_sql(self):\n76:         index = Index(fields=['headline'], name='whitespace_idx')\n77:         editor = connection.schema_editor()\n78:         self.assertIn(\n79:             '(%s)' % editor.quote_name('headline'),\n80:             str(index.create_sql(Article, editor)),\n81:         )\n82: \n83:     def test_descending_columns_list_sql(self):\n84:         index = Index(fields=['-headline'], name='whitespace_idx')\n85:         editor = connection.schema_editor()\n86:         self.assertIn(\n87:             '(%s DESC)' % editor.quote_name('headline'),\n88:             str(index.create_sql(Article, editor)),\n89:         )\n90: \n91: \n92: @skipIf(connection.vendor == 'postgresql', 'opclasses are PostgreSQL only')\n93: class SchemaIndexesNotPostgreSQLTests(TransactionTestCase):\n94:     available_apps = ['indexes']\n95: \n96:     def test_create_index_ignores_opclasses(self):\n97:         index = Index(\n98:             name='test_ops_class',\n99:             fields=['headline'],\n100:             opclasses=['varchar_pattern_ops'],\n101:         )"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "django/db/backends/base/schema.py",
+    "output": "350:     def add_index(self, model, index):\n351:         \"\"\"Add an index on a model.\"\"\"\n352:         self.execute(index.create_sql(model, self), params=None)\n353: \n354:     def remove_index(self, model, index):\n355:         \"\"\"Remove an index from a model.\"\"\"\n356:         self.execute(index.remove_sql(model, self))\n357: \n358:     def add_constraint(self, model, constraint):\n359:         \"\"\"Add a constraint to a model.\"\"\"\n360:         sql = constraint.create_sql(model, self)\n361:         if sql:\n362:             self.execute(sql)\n363: \n364:     def remove_constraint(self, model, constraint):\n365:         \"\"\"Remove a constraint from a model.\"\"\"\n366:         sql = constraint.remove_sql(model, self)\n367:         if sql:\n368:             self.execute(sql)\n369: \n370:     def alter_unique_together(self, model, old_unique_together, new_unique_together):\n371:         \"\"\"\n372:         Deal with a model changing its unique_together. The input\n373:         unique_togethers must be doubly-nested, not the single-nested\n374:         [\"foo\", \"bar\"] format.\n375:         \"\"\"\n376:         olds = {tuple(fields) for fields in old_unique_together}\n377:         news = {tuple(fields) for fields in new_unique_together}\n378:         # Deleted uniques\n379:         for fields in olds.difference(news):\n380:             self._delete_composed_index(model, fields, {'unique': True}, self.sql_delete_unique)\n381:         # Created uniques\n382:         for fields in news.difference(olds):\n383:             columns = [model._meta.get_field(field).column for field in fields]\n384:             self.execute(self._create_unique_sql(model, columns))\n385: \n386:     def alter_index_together(self, model, old_index_together, new_index_together):\n387:         \"\"\"\n388:         Deal with a model changing its index_together. The input\n389:         index_togethers must be doubly-nested, not the single-nested\n390:         [\"foo\", \"bar\"] format.\n391:         \"\"\"\n392:         olds = {tuple(fields) for fields in old_index_together}\n393:         news = {tuple(fields) for fields in new_index_together}\n394:         # Deleted indexes\n395:         for fields in olds.difference(news):\n396:             self._delete_composed_index(model, fields, {'index': True}, self.sql_delete_index)\n397:         # Created indexes\n398:         for field_names in news.difference(olds):\n399:             fields = [model._meta.get_field(field) for field in field_names]\n400:             self.execute(self._create_index_sql(model, fields, suffix=\"_idx\"))\n401: \n402:     def _delete_composed_index(self, model, fields, constraint_kwargs, sql):\n403:         meta_constraint_names = {constraint.name for constraint in model._meta.constraints}\n404:         meta_index_names = {constraint.name for constraint in model._meta.indexes}\n405:         columns = [model._meta.get_field(field).column for field in fields]\n406:         constraint_names = self._constraint_names(\n407:             model, columns, exclude=meta_constraint_names | meta_index_names,\n408:             **constraint_kwargs\n409:         )\n410:         if len(constraint_names) != 1:\n411:             raise ValueError(\"Found wrong number (%s) of constraints for %s(%s)\" % (\n412:                 len(constraint_names),\n413:                 model._meta.db_table,\n414:                 \", \".join(columns),\n415:             ))\n416:         self.execute(self._delete_constraint_sql(sql, model, constraint_names[0]))\n417: \n418:     def alter_db_table(self, model, old_db_table, new_db_table):\n419:         \"\"\"Rename the table a model points to.\"\"\"\n420:         if (old_db_table == new_db_table or\n421:             (self.connection.features.ignores_table_name_case and\n422:                 old_db_table.lower() == new_db_table.lower())):\n423:             return\n424:         self.execute(self.sql_rename_table % {\n425:             \"old_table\": self.quote_name(old_db_table),\n426:             \"new_table\": self.quote_name(new_db_table),\n427:         })\n428:         # Rename all references to the old table name.\n429:         for sql in self.deferred_sql:\n430:             if isinstance(sql, Statement):\n431:                 sql.rename_table_references(old_db_table, new_db_table)\n432: \n433:     def alter_db_tablespace(self, model, old_db_tablespace, new_db_tablespace):\n434:         \"\"\"Move a model's table between tablespaces.\"\"\"\n435:         self.execute(self.sql_retablespace_table % {\n436:             \"table\": self.quote_name(model._meta.db_table),\n437:             \"old_tablespace\": self.quote_name(old_db_tablespace),\n438:             \"new_tablespace\": self.quote_name(new_db_tablespace),\n439:         })\n440: \n441:     def add_field(self, model, field):\n442:         \"\"\"\n443:         Create a field on a model. Usually involves adding a column, but may\n444:         involve adding a table instead (for M2M fields).\n445:         \"\"\"\n446:         # Special-case implicit M2M tables\n447:         if field.many_to_many and field.remote_field.through._meta.auto_created:\n448:             return self.create_model(field.remote_field.through)\n449:         # Get the column's definition\n450:         definition, params = self.column_sql(model, field, include_default=True)"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  }
+]

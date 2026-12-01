@@ -1,0 +1,43 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "__setstate__ figure dpi pickle test",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "pickle",
+    "output": "doc/conf.py:7:# The contents of this file are pickled, so don't put values in the namespace\nlib/matplotlib/axes/_base.py:227:        # note: it is not possible to pickle a generator (and thus a cycler).\nlib/matplotlib/cbook/__init__.py:184:        # A hidden variable that marks cids that need to be pickled.\nlib/matplotlib/cbook/__init__.py:185:        self._pickled_cids = set()\nlib/matplotlib/cbook/__init__.py:190:            # In general, callbacks may not be pickled, so we just drop them,\nlib/matplotlib/colors.py:1625:    different unpickles reuse the same class).  In order to do so,\nlib/matplotlib/colors.py:1638:            # pickle it \"by name\".  This is required to support norm classes\nlib/matplotlib/contour.py:923:        # the C object _contour_generator cannot currently be pickled. This\nlib/matplotlib/figure.py:3018:        # The canvas cannot currently be pickled, but this has the benefit\nlib/matplotlib/figure.py:3023:        # Set cached renderer to None -- it can't be pickled.\nlib/matplotlib/image.py:284:        # Save some space on the pickle by not saving the cache.\nlib/matplotlib/tests/test_cbook.py:2:import pickle\nlib/matplotlib/tests/test_cbook.py:184:    def connect(self, s, func, pickle):\nlib/matplotlib/tests/test_cbook.py:185:        if pickle:\nlib/matplotlib/tests/test_pickle.py:2:import pickle\nlib/matplotlib/tests/test_pickle.py:20:    pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\nlib/matplotlib/tests/test_pickle.py:23:    pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "lib/matplotlib/tests/test_pickle.py",
+    "output": "1: from io import BytesIO\n2: import pickle\n3: \n4: import numpy as np\n5: import pytest\n6: \n7: import matplotlib as mpl\n8: from matplotlib import cm\n9: from matplotlib.testing.decorators import check_figures_equal\n10: from matplotlib.dates import rrulewrapper\n11: from matplotlib.lines import VertexSelector\n12: import matplotlib.pyplot as plt\n13: import matplotlib.transforms as mtransforms\n14: import matplotlib.figure as mfigure\n15: from mpl_toolkits.axes_grid1 import parasite_axes\n16: \n17: \n18: def test_simple():\n19:     fig = plt.figure()\n20:     pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\n21: \n22:     ax = plt.subplot(121)\n23:     pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n24: \n25:     ax = plt.axes(projection='polar')\n26:     plt.plot(np.arange(10), label='foobar')\n27:     plt.legend()\n28: \n29:     pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n30: \n31: #    ax = plt.subplot(121, projection='hammer')\n32: #    pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n33: \n34:     plt.figure()\n35:     plt.bar(x=np.arange(10), height=np.arange(10))\n36:     pickle.dump(plt.gca(), BytesIO(), pickle.HIGHEST_PROTOCOL)\n37: \n38:     fig = plt.figure()\n39:     ax = plt.axes()\n40:     plt.plot(np.arange(10))\n41:     ax.set_yscale('log')\n42:     pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\n43: \n44: \n45: @mpl.style.context(\"default\")\n46: @check_figures_equal(extensions=[\"png\"])\n47: def test_complete(fig_test, fig_ref):\n48:     fig_ref.set_size_inches((10, 6))\n49:     plt.figure(fig_ref)\n50: \n51:     plt.suptitle('Can you fit any more in a figure?')\n52: \n53:     # make some arbitrary data\n54:     x, y = np.arange(8), np.arange(10)\n55:     data = u = v = np.linspace(0, 10, 80).reshape(10, 8)\n56:     v = np.sin(v * -0.6)\n57: \n58:     # Ensure lists also pickle correctly.\n59:     plt.subplot(3, 3, 1)\n60:     plt.plot(list(range(10)))\n61: \n62:     plt.subplot(3, 3, 2)\n63:     plt.contourf(data, hatches=['//', 'ooo'])\n64:     plt.colorbar()\n65: \n66:     plt.subplot(3, 3, 3)\n67:     plt.pcolormesh(data)\n68: \n69:     plt.subplot(3, 3, 4)\n70:     plt.imshow(data)\n71: \n72:     plt.subplot(3, 3, 5)\n73:     plt.pcolor(data)\n74: \n75:     ax = plt.subplot(3, 3, 6)\n76:     ax.set_xlim(0, 7)\n77:     ax.set_ylim(0, 9)\n78:     plt.streamplot(x, y, u, v)\n79: \n80:     ax = plt.subplot(3, 3, 7)\n81:     ax.set_xlim(0, 7)\n82:     ax.set_ylim(0, 9)\n83:     plt.quiver(x, y, u, v)\n84: \n85:     plt.subplot(3, 3, 8)\n86:     plt.scatter(x, x**2, label='$x^2$')\n87:     plt.legend(loc='upper left')\n88: \n89:     plt.subplot(3, 3, 9)\n90:     plt.errorbar(x, x * -0.5, xerr=0.2, yerr=0.4)\n91: \n92:     # plotting is done, now test its pickle-ability\n93:     pkl = BytesIO()\n94:     pickle.dump(fig_ref, pkl, pickle.HIGHEST_PROTOCOL)\n95:     loaded = pickle.loads(pkl.getbuffer())\n96:     loaded.canvas.draw()\n97: \n98:     fig_test.set_size_inches(loaded.get_size_inches())\n99:     fig_test.figimage(loaded.canvas.renderer.buffer_rgba())\n100: \n101:     plt.close(loaded)"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_pickle_dpi.py b/lib/matplotlib/tests/test_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_pickle_dpi.py\n@@ -0,0 +1,17 @@\n+from io import BytesIO\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_pickle_preserves_figure_dpi():\n+    fig = plt.figure(dpi=123)\n+    try:\n+        for _ in range(3):\n+            buffer = BytesIO()\n+            pickle.dump(fig, buffer, pickle.HIGHEST_PROTOCOL)\n+            buffer.seek(0)\n+            fig = pickle.load(buffer)\n+            assert fig.dpi == 123\n+    finally:\n+        plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 5,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_pickle_dpi.py b/lib/matplotlib/tests/test_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_pickle_dpi.py\n@@ -0,0 +1,17 @@\n+from io import BytesIO\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_pickle_preserves_figure_dpi():\n+    fig = plt.figure(dpi=123)\n+    try:\n+        for _ in range(3):\n+            buffer = BytesIO()\n+            pickle.dump(fig, buffer, pickle.HIGHEST_PROTOCOL)\n+            buffer.seek(0)\n+            fig = pickle.load(buffer)\n+            assert fig.dpi == 123\n+    finally:\n+        plt.close(fig)\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_pickle_dpi.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_pickle_dpi.py .                                [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED lib/matplotlib/tests/test_pickle_dpi.py::test_pickle_preserves_figure_dpi\n============================== 1 passed in 2.99s ==============================="
+    },
+    "status": "pass"
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "diff --git a/lib/matplotlib/tests/test_pickle_dpi.py b/lib/matplotlib/tests/test_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_pickle_dpi.py\n@@ -0,0 +1,17 @@\n+from io import BytesIO\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_pickle_preserves_figure_dpi():\n+    fig = plt.figure(dpi=123)\n+    try:\n+        for _ in range(3):\n+            buffer = BytesIO()\n+            pickle.dump(fig, buffer, pickle.HIGHEST_PROTOCOL)\n+            buffer.seek(0)\n+            fig = pickle.load(buffer)\n+            assert fig.dpi == 123\n+    finally:\n+        plt.close(fig)\n",
+    "output": ""
+  }
+]

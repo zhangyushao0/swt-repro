@@ -1,0 +1,80 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "set_visible 3d Axes3D draw",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "class Axes3D",
+    "output": "lib/mpl_toolkits/mplot3d/axes3d.py:45:class Axes3D(Axes):"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "lib/mpl_toolkits/mplot3d/axes3d.py",
+    "output": "45: class Axes3D(Axes):\n46:     \"\"\"\n47:     3D Axes object.\n48:     \"\"\"\n49:     name = '3d'\n50: \n51:     _axis_names = (\"x\", \"y\", \"z\")\n52:     Axes._shared_axes[\"z\"] = cbook.Grouper()\n53: \n54:     dist = _api.deprecate_privatize_attribute(\"3.6\")\n55: \n56:     def __init__(\n57:             self, fig, rect=None, *args,\n58:             elev=30, azim=-60, roll=0, sharez=None, proj_type='persp',\n59:             box_aspect=None, computed_zorder=True, focal_length=None,\n60:             **kwargs):\n61:         \"\"\"\n62:         Parameters\n63:         ----------\n64:         fig : Figure\n65:             The parent figure.\n66:         rect : (float, float, float, float)\n67:             The ``(left, bottom, width, height)`` axes position.\n68:         elev : float, default: 30\n69:             The elevation angle in degrees rotates the camera above and below\n70:             the x-y plane, with a positive angle corresponding to a location\n71:             above the plane.\n72:         azim : float, default: -60\n73:             The azimuthal angle in degrees rotates the camera about the z axis,\n74:             with a positive angle corresponding to a right-handed rotation. In\n75:             other words, a positive azimuth rotates the camera about the origin\n76:             from its location along the +x axis towards the +y axis.\n77:         roll : float, default: 0\n78:             The roll angle in degrees rotates the camera about the viewing\n79:             axis. A positive angle spins the camera clockwise, causing the\n80:             scene to rotate counter-clockwise.\n81:         sharez : Axes3D, optional\n82:             Other Axes to share z-limits with.\n83:         proj_type : {'persp', 'ortho'}\n84:             The projection type, default 'persp'.\n85:         box_aspect : 3-tuple of floats, default: None\n86:             Changes the physical dimensions of the Axes3D, such that the ratio\n87:             of the axis lengths in display units is x:y:z.\n88:             If None, defaults to 4:4:3\n89:         computed_zorder : bool, default: True\n90:             If True, the draw order is computed based on the average position\n91:             of the `.Artist`\\\\s along the view direction.\n92:             Set to False if you want to manually control the order in which\n93:             Artists are drawn on top of each other using their *zorder*\n94:             attribute. This can be used for fine-tuning if the automatic order\n95:             does not produce the desired result. Note however, that a manual\n96:             zorder will only be correct for a limited view angle. If the figure\n97:             is rotated by the user, it will look wrong from certain angles.\n98:         auto_add_to_figure : bool, default: False\n99:             Prior to Matplotlib 3.4 Axes3D would add themselves\n100:             to their host Figure on init.  Other Axes class do not\n101:             do this.\n102: \n103:             This behavior is deprecated in 3.4, the default is\n104:             changed to False in 3.6.  The keyword will be undocumented\n105:             and a non-False value will be an error in 3.7.\n106:         focal_length : float, default: None\n107:             For a projection type of 'persp', the focal length of the virtual\n108:             camera. Must be > 0. If None, defaults to 1.\n109:             For a projection type of 'ortho', must be set to either None\n110:             or infinity (numpy.inf). If None, defaults to infinity.\n111:             The focal length can be computed from a desired Field Of View via\n112:             the equation: focal_length = 1/tan(FOV/2)\n113: \n114:         **kwargs\n115:             Other optional keyword arguments:\n116: \n117:             %(Axes3D:kwdoc)s\n118:         \"\"\"\n119: \n120:         if rect is None:\n121:             rect = [0.0, 0.0, 1.0, 1.0]\n122: \n123:         self.initial_azim = azim\n124:         self.initial_elev = elev\n125:         self.initial_roll = roll\n126:         self.set_proj_type(proj_type, focal_length)\n127:         self.computed_zorder = computed_zorder\n128: \n129:         self.xy_viewLim = Bbox.unit()\n130:         self.zz_viewLim = Bbox.unit()\n131:         self.xy_dataLim = Bbox.unit()\n132:         # z-limits are encoded in the x-component of the Bbox, y is un-used\n133:         self.zz_dataLim = Bbox.unit()\n134: \n135:         # inhibit autoscale_view until the axes are defined\n136:         # they can't be defined until Axes.__init__ has been called\n137:         self.view_init(self.initial_elev, self.initial_azim, self.initial_roll)\n138: \n139:         self._sharez = sharez\n140:         if sharez is not None:\n141:             self._shared_axes[\"z\"].join(self, sharez)\n142:             self._adjustable = 'datalim'\n143: \n144:         auto_add_to_figure = kwargs.pop('auto_add_to_figure', False)\n145: "
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "def set_visible",
+    "output": "lib/matplotlib/artist.py:1008:    def set_visible(self, b):\nlib/matplotlib/widgets.py:2054:    def set_visible(self, visible):\nlib/matplotlib/widgets.py:2669:    def set_visible(self, value):\nlib/matplotlib/widgets.py:2761:    def set_visible(self, val):\nlib/mpl_toolkits/axes_grid1/mpl_axes.py:92:    def set_visible(self, b):"
+  },
+  {
+    "step": 5,
+    "action": "view_file",
+    "input": "lib/mpl_toolkits/axes_grid1/mpl_axes.py",
+    "output": "70:             self._axis_direction = [\"left\", \"right\"][axisnum-1]\n71:         else:\n72:             raise ValueError(\n73:                 f\"axis must be instance of XAxis or YAxis, but got {axis}\")\n74:         super().__init__()\n75: \n76:     @property\n77:     def major_ticks(self):\n78:         tickline = \"tick%dline\" % self._axisnum\n79:         return SimpleChainedObjects([getattr(tick, tickline)\n80:                                      for tick in self._axis.get_major_ticks()])\n81: \n82:     @property\n83:     def major_ticklabels(self):\n84:         label = \"label%d\" % self._axisnum\n85:         return SimpleChainedObjects([getattr(tick, label)\n86:                                      for tick in self._axis.get_major_ticks()])\n87: \n88:     @property\n89:     def label(self):\n90:         return self._axis.label\n91: \n92:     def set_visible(self, b):\n93:         self.toggle(all=b)\n94:         self.line.set_visible(b)\n95:         self._axis.set_visible(True)\n96:         super().set_visible(b)\n97: \n98:     def set_label(self, txt):\n99:         self._axis.set_label_text(txt)\n100: \n101:     def toggle(self, all=None, ticks=None, ticklabels=None, label=None):\n102: \n103:         if all:\n104:             _ticks, _ticklabels, _label = True, True, True\n105:         elif all is not None:\n106:             _ticks, _ticklabels, _label = False, False, False\n107:         else:\n108:             _ticks, _ticklabels, _label = None, None, None\n109: \n110:         if ticks is not None:\n111:             _ticks = ticks\n112:         if ticklabels is not None:\n113:             _ticklabels = ticklabels\n114:         if label is not None:\n115:             _label = label\n116: \n117:         tickOn = \"tick%dOn\" % self._axisnum\n118:         labelOn = \"label%dOn\" % self._axisnum\n119: \n120:         if _ticks is not None:\n121:             tickparam = {tickOn: _ticks}\n122:             self._axis.set_tick_params(**tickparam)\n123:         if _ticklabels is not None:\n124:             tickparam = {labelOn: _ticklabels}\n125:             self._axis.set_tick_params(**tickparam)\n126: \n127:         if _label is not None:\n128:             pos = self._axis.get_label_position()\n129:             if (pos == self._axis_direction) and not _label:\n130:                 self._axis.label.set_visible(False)\n131:             elif _label:\n132:                 self._axis.label.set_visible(True)\n133:                 self._axis.set_label_position(self._axis_direction)"
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "draw(self, renderer) Axes3D",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "lib/mpl_toolkits/mplot3d/tests",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "mpl_toolkits/mplot3d/tests",
+    "output": "No matches."
+  },
+  {
+    "step": 10,
+    "action": "search",
+    "input": "test_axes3d",
+    "output": "lib/mpl_toolkits/tests/test_mplot3d.py:819:def test_axes3d_labelpad():\nlib/mpl_toolkits/tests/test_mplot3d.py:839:def test_axes3d_cla():\nlib/mpl_toolkits/tests/test_mplot3d.py:848:def test_axes3d_rotated():"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "diff --git a/lib/mpl_toolkits/tests/test_mplot3d_visibility.py b/lib/mpl_toolkits/tests/test_mplot3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/mpl_toolkits/tests/test_mplot3d_visibility.py\n@@ -0,0 +1,18 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(\n+        1, 2, subplot_kw={\"projection\": \"3d\"})\n+    try:\n+        ax1.scatter(1, 1, 1)\n+        ax2.scatter(1, 1, 1, c=\"r\")\n+        ax1.set_visible(False)\n+\n+        fig.canvas.draw()\n+\n+        assert not ax1.get_visible()\n+        assert ax2.get_visible()\n+        assert ax1 not in fig.get_axes()\n+    finally:\n+        plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 12,
+    "action": "run_test",
+    "input": "diff --git a/lib/mpl_toolkits/tests/test_mplot3d_visibility.py b/lib/mpl_toolkits/tests/test_mplot3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/mpl_toolkits/tests/test_mplot3d_visibility.py\n@@ -0,0 +1,18 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(\n+        1, 2, subplot_kw={\"projection\": \"3d\"})\n+    try:\n+        ax1.scatter(1, 1, 1)\n+        ax2.scatter(1, 1, 1, c=\"r\")\n+        ax1.set_visible(False)\n+\n+        fig.canvas.draw()\n+\n+        assert not ax1.get_visible()\n+        assert ax2.get_visible()\n+        assert ax1 not in fig.get_axes()\n+    finally:\n+        plt.close(fig)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/mpl_toolkits/tests/test_mplot3d_visibility.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/mpl_toolkits/tests/test_mplot3d_visibility.py F                      [100%]\n\n=================================== FAILURES ===================================\n_____________________ test_set_visible_false_hides_3d_axes _____________________\nlib/mpl_toolkits/tests/test_mplot3d_visibility.py:16: in test_set_visible_false_hides_3d_axes\n    assert ax1 not in fig.get_axes()\nE   assert <Axes3DSubplot:> not in [<Axes3DSubplot:>, <Axes3DSubplot:>]\nE    +  where [<Axes3DSubplot:>, <Axes3DSubplot:>] = axes()\nE    +    where axes = <Figure size 640x480 with 2 Axes>.get_axes\n=========================== short test summary info ============================\nFAILED lib/mpl_toolkits/tests/test_mplot3d_visibility.py::test_set_visible_false_hides_3d_axes\n============================== 1 failed in 2.66s ==============================="
+    },
+    "status": "fail"
+  }
+]

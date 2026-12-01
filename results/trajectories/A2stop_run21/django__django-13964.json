@@ -1,0 +1,27 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "ForeignKey",
+    "output": "django/contrib/admin/actions.py:24:    childs (foreignkeys), a \"permission denied\" message.\ndjango/contrib/admin/checks.py:179:        Check that an item in `autocomplete_fields` is a ForeignKey or a\ndjango/contrib/admin/checks.py:188:            if not field.many_to_many and not isinstance(field, models.ForeignKey):\ndjango/contrib/admin/checks.py:234:        `field_name` exists in model `model` and is a ForeignKey or a\ndjango/contrib/admin/filters.py:6:certain test -- e.g. being a DateField or ForeignKey.\ndjango/contrib/admin/migrations/0001_initial.py:23:                ('content_type', models.ForeignKey(\ndjango/contrib/admin/migrations/0001_initial.py:30:                ('user', models.ForeignKey(\ndjango/contrib/admin/models.py:45:    user = models.ForeignKey(\ndjango/contrib/admin/models.py:50:    content_type = models.ForeignKey(\ndjango/contrib/admin/options.py:144:        # ForeignKey or ManyToManyFields\ndjango/contrib/admin/options.py:145:        if isinstance(db_field, (models.ForeignKey, models.ManyToManyField)):\ndjango/contrib/admin/options.py:154:            if isinstance(db_field, models.ForeignKey):\ndjango/contrib/admin/templatetags/admin_list.py:221:                if isinstance(f, (models.DateField, models.TimeField, models.ForeignKey)):\ndjango/contrib/admin/utils.py:23:class FieldIsAForeignKeyColumnName(Exception):\ndjango/contrib/admin/utils.py:266:    except (FieldDoesNotExist, FieldIsAForeignKeyColumnName):\ndjango/contrib/admin/utils.py:290:    For historical reasons, the admin app relies on GenericForeignKeys as being\ndjango/contrib/admin/widgets.py:102:    Convert the type of lookups specified in a ForeignKey limit_choices_to\ndjango/contrib/admin/widgets.py:120:class ForeignKeyRawIdWidget(forms.TextInput):\ndjango/contrib/admin/widgets.py:122:    A Widget for displaying ForeignKeys in the \"raw_id\" interface rather than\ndjango/contrib/admindocs/views.py:207:            # ForeignKey is a special case since the field will actually be a\ndjango/contrib/admindocs/views.py:209:            if isinstance(field, models.ForeignKey):\ndjango/contrib/auth/migrations/0001_initial.py:19:                ('content_type', models.ForeignKey(\ndjango/contrib/auth/models.py:59:    content_type = models.ForeignKey(\ndjango/contrib/contenttypes/admin.py:5:from django.contrib.contenttypes.fields import GenericForeignKey\ndjango/contrib/contenttypes/admin.py:22:        # and that they are part of a GenericForeignKey.\ndjango/contrib/contenttypes/admin.py:26:            if isinstance(f, GenericForeignKey)\ndjango/contrib/contenttypes/checks.py:8:    from .fields import GenericForeignKey\ndjango/contrib/contenttypes/checks.py:17:        if isinstance(obj, GenericForeignKey)\ndjango/contrib/contenttypes/fields.py:20:class GenericForeignKey(FieldCacheMixin):\ndjango/contrib/contenttypes/fields.py:100:                    \"The GenericForeignKey object ID references the \""
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "",
+    "output": "Duplicate action blocked. Use a different query, revise the test, or submit.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

@@ -1,0 +1,15 @@
+instance_id,reason
+django__django-11133,gold_not_repro
+django__django-11964,gold_not_repro
+django__django-12915,gold_not_repro
+django__django-14016,gold_not_repro
+django__django-14534,gold_not_repro
+django__django-14787,gold_not_repro
+django__django-15400,gold_not_repro
+django__django-16595,gold_not_repro
+django__django-16816,gold_not_repro
+matplotlib__matplotlib-23299,gold_not_repro
+matplotlib__matplotlib-23987,gold_flaky
+pylint-dev__pylint-6506,gold_not_repro
+sphinx-doc__sphinx-8435,gold_not_repro
+sphinx-doc__sphinx-8595,gold_not_repro

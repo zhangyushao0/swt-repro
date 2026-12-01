@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "__setstate__ figure dpi backend manager pickle",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_figure_pickle_dpi.py b/lib/matplotlib/tests/test_figure_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_figure_pickle_dpi.py\n@@ -0,0 +1,13 @@\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_figure_dpi_not_doubled_after_unpickling():\n+    fig = plt.figure(dpi=200)\n+    try:\n+        for _ in range(3):\n+            fig = pickle.loads(pickle.dumps(fig))\n+            assert fig.dpi == 200\n+    finally:\n+        plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_figure_pickle_dpi.py b/lib/matplotlib/tests/test_figure_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_figure_pickle_dpi.py\n@@ -0,0 +1,13 @@\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_figure_dpi_not_doubled_after_unpickling():\n+    fig = plt.figure(dpi=200)\n+    try:\n+        for _ in range(3):\n+            fig = pickle.loads(pickle.dumps(fig))\n+            assert fig.dpi == 200\n+    finally:\n+        plt.close(fig)\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_figure_pickle_dpi.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_figure_pickle_dpi.py .                         [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED lib/matplotlib/tests/test_figure_pickle_dpi.py::test_figure_dpi_not_doubled_after_unpickling\n============================== 1 passed in 5.88s ==============================="
+    },
+    "status": "pass"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/lib/matplotlib/tests/test_figure_pickle_dpi.py b/lib/matplotlib/tests/test_figure_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_figure_pickle_dpi.py\n@@ -0,0 +1,13 @@\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_figure_dpi_not_doubled_after_unpickling():\n+    fig = plt.figure(dpi=200)\n+    try:\n+        for _ in range(3):\n+            fig = pickle.loads(pickle.dumps(fig))\n+            assert fig.dpi == 200\n+    finally:\n+        plt.close(fig)\n",
+    "output": ""
+  }
+]

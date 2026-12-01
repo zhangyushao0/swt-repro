@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "get_FIELD_display override choices models tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,19 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class FooBar(models.Model):\n+    foo_bar = models.CharField(max_length=10, choices=[(\"foo\", \"Foo\"), (\"bar\", \"Bar\")])\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+    def get_foo_bar_display(self):\n+        return \"something\"\n+\n+\n+class GetFieldDisplayOverrideTests(SimpleTestCase):\n+    def test_custom_get_field_display_method_is_preserved(self):\n+        obj = FooBar(foo_bar=\"foo\")\n+\n+        self.assertEqual(obj.get_foo_bar_display(), \"something\")\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,19 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class FooBar(models.Model):\n+    foo_bar = models.CharField(max_length=10, choices=[(\"foo\", \"Foo\"), (\"bar\", \"Bar\")])\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+    def get_foo_bar_display(self):\n+        return \"something\"\n+\n+\n+class GetFieldDisplayOverrideTests(SimpleTestCase):\n+    def test_custom_get_field_display_method_is_preserved(self):\n+        obj = FooBar(foo_bar=\"foo\")\n+\n+        self.assertEqual(obj.get_foo_bar_display(), \"something\")\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_custom_get_field_display_method_is_preserved (lookup.test_repro.GetFieldDisplayOverrideTests) ... Testing against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced).\nFAIL\n\n======================================================================\nFAIL: test_custom_get_field_display_method_is_preserved (lookup.test_repro.GetFieldDisplayOverrideTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 19, in test_custom_get_field_display_method_is_preserved\n    self.assertEqual(obj.get_foo_bar_display(), \"something\")\nAssertionError: 'Foo' != 'something'\n- Foo\n+ something\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,19 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class FooBar(models.Model):\n+    foo_bar = models.CharField(max_length=10, choices=[(\"foo\", \"Foo\"), (\"bar\", \"Bar\")])\n+\n+    class Meta:\n+        app_label = \"lookup\"\n+\n+    def get_foo_bar_display(self):\n+        return \"something\"\n+\n+\n+class GetFieldDisplayOverrideTests(SimpleTestCase):\n+    def test_custom_get_field_display_method_is_preserved(self):\n+        obj = FooBar(foo_bar=\"foo\")\n+\n+        self.assertEqual(obj.get_foo_bar_display(), \"something\")\n",
+    "output": ""
+  }
+]

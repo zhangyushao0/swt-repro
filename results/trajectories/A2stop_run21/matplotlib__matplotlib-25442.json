@@ -1,0 +1,52 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "matplotlib 3.7.1",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "cursor selection annotation disconnect",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "test_*.py",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests directory existing test files",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "tests/test_mplcursors.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 7,
+    "action": "view_file",
+    "input": "",
+    "output": "Duplicate action blocked. Use a different query, revise the test, or submit.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

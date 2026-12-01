@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "ASGIStaticFilesHandler",
+    "output": "django/contrib/staticfiles/handlers.py:72:class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,9 @@\n+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler\n+from django.test import SimpleTestCase\n+\n+\n+class ASGIStaticFilesHandlerTests(SimpleTestCase):\n+    async def test_get_response_async_uses_staticfiles_handler(self):\n+        handler = ASGIStaticFilesHandler(None)\n+        response = await handler.get_response_async(None)\n+        self.assertIsNotNone(response)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,9 @@\n+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler\n+from django.test import SimpleTestCase\n+\n+\n+class ASGIStaticFilesHandlerTests(SimpleTestCase):\n+    async def test_get_response_async_uses_staticfiles_handler(self):\n+        handler = ASGIStaticFilesHandler(None)\n+        response = await handler.get_response_async(None)\n+        self.assertIsNotNone(response)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_get_response_async_uses_staticfiles_handler (lookup.test_repro.ASGIStaticFilesHandlerTests) ... ERROR\n\n======================================================================\nERROR: test_get_response_async_uses_staticfiles_handler (lookup.test_repro.ASGIStaticFilesHandlerTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/site-packages/asgiref/sync.py\", line 223, in __call__\n    return call_result.result()\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/concurrent/futures/_base.py\", line 425, in result\n    return self.__get_result()\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/concurrent/futures/_base.py\", line 384, in __get_result\n    raise self._exception\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/site-packages/asgiref/sync.py\", line 292, in main_wrap\n    result = await self.awaitable(*args, **kwargs)\n  File \"/testbed/tests/lookup/test_repro.py\", line 8, in test_get_response_async_uses_staticfiles_handler\n    response = await handler.get_response_async(None)\n  File \"/testbed/django/core/handlers/base.py\", line 148, in get_response_async\n    response = await self._middleware_chain(request)\nTypeError: 'NoneType' object is not callable\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nFAILED (errors=1)\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,9 @@\n+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler\n+from django.test import SimpleTestCase\n+\n+\n+class ASGIStaticFilesHandlerTests(SimpleTestCase):\n+    async def test_get_response_async_uses_staticfiles_handler(self):\n+        handler = ASGIStaticFilesHandler(None)\n+        response = await handler.get_response_async(None)\n+        self.assertIsNotNone(response)\n",
+    "output": ""
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "DeleteView",
+    "output": "django/views/generic/__init__.py:8:    CreateView, DeleteView, FormView, UpdateView,\ndjango/views/generic/__init__.py:16:    'CreateView', 'UpdateView', 'DeleteView', 'ListView', 'GenericViewError',\ndjango/views/generic/edit.py:228:class BaseDeleteView(DeletionMixin, BaseDetailView):\ndjango/views/generic/edit.py:236:class DeleteView(SingleObjectTemplateResponseMixin, BaseDeleteView):\ntests/generic_views/test_edit.py:334:class DeleteViewTests(TestCase):\ntests/generic_views/views.py:173:class NaiveAuthorDelete(generic.DeleteView):\ntests/generic_views/views.py:177:class AuthorDelete(generic.DeleteView):\ntests/generic_views/views.py:182:class SpecializedAuthorDelete(generic.DeleteView):"
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "dependencies",
+    "output": "django/contrib/admin/apps.py:2:from django.contrib.admin.checks import check_admin_app, check_dependencies\ndjango/contrib/admin/apps.py:15:        checks.register(check_dependencies, checks.Tags.admin)\ndjango/contrib/admin/checks.py:57:def check_dependencies(**kwargs):\ndjango/contrib/admin/checks.py:59:    Check that the admin's dependencies are correctly installed.\ndjango/contrib/admin/checks.py:64:    app_dependencies = (\ndjango/contrib/admin/helpers.py:38:            'dependencies': [form[f] for f in dependencies]\ndjango/contrib/admin/helpers.py:39:        } for field_name, dependencies in prepopulated_fields.items()]\ndjango/contrib/admin/migrations/0001_initial.py:8:    dependencies = [\ndjango/contrib/admin/migrations/0002_logentry_remove_auto_add.py:7:    dependencies = [\ndjango/contrib/admin/migrations/0003_logentry_add_action_flag_choices.py:6:    dependencies = [\ndjango/contrib/admin/templatetags/admin_modify.py:30:            \"dependency_ids\": [\"#%s\" % dependency.auto_id for dependency in field[\"dependencies\"]],\ndjango/contrib/admin/templatetags/admin_modify.py:31:            \"dependency_list\": [dependency.name for dependency in field[\"dependencies\"]],\ndjango/contrib/auth/migrations/0001_initial.py:9:    dependencies = [\ndjango/contrib/auth/migrations/0002_alter_permission_name_max_length.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0003_alter_user_email_max_length.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0004_alter_user_username_opts.py:7:    dependencies = [\ndjango/contrib/auth/migrations/0005_alter_user_last_login_null.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0006_require_contenttypes_0002.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0007_alter_validators_add_error_messages.py:7:    dependencies = [\ndjango/contrib/auth/migrations/0008_alter_user_username_max_length.py:7:    dependencies = [\ndjango/contrib/auth/migrations/0009_alter_user_last_name_max_length.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0010_alter_group_name_max_length.py:6:    dependencies = [\ndjango/contrib/auth/migrations/0011_update_proxy_permissions.py:42:    dependencies = [\ndjango/contrib/auth/models.py:78:    natural_key.dependencies = ['contenttypes.contenttype']\ndjango/contrib/contenttypes/migrations/0001_initial.py:7:    dependencies = [\ndjango/contrib/contenttypes/migrations/0002_remove_content_type_name.py:16:    dependencies = [\ndjango/contrib/flatpages/migrations/0001_initial.py:6:    dependencies = [\ndjango/contrib/redirects/migrations/0001_initial.py:6:    dependencies = [\ndjango/contrib/sessions/migrations/0001_initial.py:7:    dependencies = [\ndjango/contrib/sites/migrations/0001_initial.py:8:    dependencies = []"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "deletion Collector tests",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests delete model instance pk None",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "view_file",
+    "input": "django/db/models/deletion.py",
+    "output": "240:         for model, instances in self.data.items():\n241:             for obj in instances:\n242:                 yield model, obj\n243: \n244:     def sort(self):\n245:         sorted_models = []\n246:         concrete_models = set()\n247:         models = list(self.data)\n248:         while len(sorted_models) < len(models):\n249:             found = False\n250:             for model in models:\n251:                 if model in sorted_models:\n252:                     continue\n253:                 dependencies = self.dependencies.get(model._meta.concrete_model)\n254:                 if not (dependencies and dependencies.difference(concrete_models)):\n255:                     sorted_models.append(model)\n256:                     concrete_models.add(model._meta.concrete_model)\n257:                     found = True\n258:             if not found:\n259:                 return\n260:         self.data = {model: self.data[model] for model in sorted_models}\n261: \n262:     def delete(self):\n263:         # sort instance collections\n264:         for model, instances in self.data.items():\n265:             self.data[model] = sorted(instances, key=attrgetter(\"pk\"))\n266: \n267:         # if possible, bring the models in an order suitable for databases that\n268:         # don't support transactions or cannot defer constraint checks until the\n269:         # end of a transaction.\n270:         self.sort()\n271:         # number of objects deleted for each model label\n272:         deleted_counter = Counter()\n273: \n274:         # Optimize for the case with a single obj and no dependencies\n275:         if len(self.data) == 1 and len(instances) == 1:\n276:             instance = list(instances)[0]\n277:             if self.can_fast_delete(instance):\n278:                 with transaction.mark_for_rollback_on_error():\n279:                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)\n280:                 return count, {model._meta.label: count}\n281: \n282:         with transaction.atomic(using=self.using, savepoint=False):\n283:             # send pre_delete signals\n284:             for model, obj in self.instances_with_model():\n285:                 if not model._meta.auto_created:\n286:                     signals.pre_delete.send(\n287:                         sender=model, instance=obj, using=self.using\n288:                     )\n289: \n290:             # fast deletes\n291:             for qs in self.fast_deletes:\n292:                 count = qs._raw_delete(using=self.using)\n293:                 deleted_counter[qs.model._meta.label] += count\n294: \n295:             # update fields\n296:             for model, instances_for_fieldvalues in self.field_updates.items():\n297:                 for (field, value), instances in instances_for_fieldvalues.items():\n298:                     query = sql.UpdateQuery(model)\n299:                     query.update_batch([obj.pk for obj in instances],\n300:                                        {field.name: value}, self.using)\n301: \n302:             # reverse instance collections\n303:             for instances in self.data.values():\n304:                 instances.reverse()\n305: \n306:             # delete instances\n307:             for model, instances in self.data.items():\n308:                 query = sql.DeleteQuery(model)\n309:                 pk_list = [obj.pk for obj in instances]\n310:                 count = query.delete_batch(pk_list, self.using)\n311:                 deleted_counter[model._meta.label] += count\n312: \n313:                 if not model._meta.auto_created:\n314:                     for obj in instances:\n315:                         signals.post_delete.send(\n316:                             sender=model, instance=obj, using=self.using\n317:                         )\n318: \n319:         # update collected instances\n320:         for instances_for_fieldvalues in self.field_updates.values():\n321:             for (field, value), instances in instances_for_fieldvalues.items():\n322:                 for obj in instances:\n323:                     setattr(obj, field.attname, value)\n324:         for model, instances in self.data.items():\n325:             for instance in instances:\n326:                 setattr(instance, model._meta.pk.attname, None)\n327:         return sum(deleted_counter.values()), dict(deleted_counter)"
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/model_inheritance/test_delete.py",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests deletion collector",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/",
+    "output": "tests/apps/tests.py:402:    # isn't possible). In order to avoid cluttering the already-full tests/ dir\ntests/file_storage/models.py:41:    default = models.FileField(storage=temp_storage, upload_to='tests', default='tests/default.txt')\ntests/file_storage/tests.py:626:        self.storage.save('tests/stringio', output)\ntests/file_storage/tests.py:627:        self.assertTrue(self.storage.exists('tests/stringio'))\ntests/file_storage/tests.py:629:        with self.storage.open('tests/stringio') as f:\ntests/fixtures_regress/tests.py:872:    # relative_prefix is something like tests/fixtures_regress or\ntests/forms_tests/tests/test_renderers.py:22:        tpl = renderer.get_template('forms_tests/custom_widget.html')\ntests/forms_tests/tests/test_renderers.py:27:                self.expected_widget_dir + '/forms_tests/custom_widget.html',\ntests/forms_tests/tests/tests.py:159:        self.assertEqual(m.file.name, 'tests/\\u6211\\u96bb\\u6c23\\u588a\\u8239\\u88dd\\u6eff\\u6652\\u9c54.txt')\ntests/i18n/utils.py:38:    which designates the subdir under `tests/i18n/` that will be copied to the\ntests/model_forms/models.py:191:            return 'tests/no_extension'\ntests/model_forms/tests.py:2000:        self.assertEqual(instance.file.name, 'tests/test1.txt')\ntests/model_forms/tests.py:2011:        self.assertEqual(instance.file.name, 'tests/test1.txt')\ntests/model_forms/tests.py:2024:        self.assertEqual(f.cleaned_data['file'].name, 'tests/test1.txt')\ntests/schema/models.py:208:# Based on tests/reserved_names/models.py\ntests/staticfiles_tests/test_liveserver.py:2:A subset of the tests in tests/servers/tests exercising\ntests/template_tests/test_response.py:135:        response = SimpleTemplateResponse('template_tests/using.html').render()\ntests/template_tests/test_response.py:137:        response = SimpleTemplateResponse('template_tests/using.html', using='django').render()\ntests/template_tests/test_response.py:139:        response = SimpleTemplateResponse('template_tests/using.html', using='jinja2').render()\ntests/test_sqlite.py:8:# https://docs.djangoproject.com/en/dev/internals/contributing/writing-code/unit-tests/"
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "tests/deletion",
+    "output": "No matches."
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

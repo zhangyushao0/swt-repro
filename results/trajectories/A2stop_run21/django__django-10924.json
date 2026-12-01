@@ -1,0 +1,84 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "FilePathField",
+    "output": "django/db/backends/mysql/base.py:114:        'FilePathField': 'varchar(%(max_length)s)',\ndjango/db/backends/oracle/base.py:114:        'FilePathField': 'NVARCHAR2(%(max_length)s)',\ndjango/db/backends/postgresql/base.py:82:        'FilePathField': 'varchar(%(max_length)s)',\ndjango/db/backends/sqlite3/base.py:95:        'FilePathField': 'varchar(%(max_length)s)',\ndjango/db/models/fields/__init__.py:38:    'EmailField', 'Empty', 'Field', 'FieldDoesNotExist', 'FilePathField',\ndjango/db/models/fields/__init__.py:1661:class FilePathField(Field):\ndjango/db/models/fields/__init__.py:1681:                    \"FilePathFields must have either 'allow_files' or 'allow_folders' set to True.\",\ndjango/forms/fields.py:41:    'SplitDateTimeField', 'GenericIPAddressField', 'FilePathField',\ndjango/forms/fields.py:1078:class FilePathField(ChoiceField):\ntests/bulk_create/models.py:87:    file_path_field = models.FilePathField(path='/tmp', null=True, default='file.txt')\ntests/expressions_case/models.py:23:    file_path = models.FilePathField(null=True)\ntests/field_deconstruction/tests.py:178:        field = models.FilePathField(match=r\".*\\.txt$\")\ntests/field_deconstruction/tests.py:180:        self.assertEqual(path, \"django.db.models.FilePathField\")\ntests/field_deconstruction/tests.py:183:        field = models.FilePathField(recursive=True, allow_folders=True, max_length=123)\ntests/forms_tests/field_tests/test_filepathfield.py:3:from django.forms import FilePathField, ValidationError\ntests/forms_tests/field_tests/test_filepathfield.py:22:class FilePathFieldTest(SimpleTestCase):\ntests/forms_tests/field_tests/test_filepathfield.py:24:        ('/filepathfield_test_dir/__init__.py', '__init__.py'),\ntests/inspectdb/models.py:56:    file_path_field = models.FilePathField()\ntests/invalid_models_tests/test_ordinary_fields.py:580:class FilePathFieldTests(SimpleTestCase):\ntests/invalid_models_tests/test_ordinary_fields.py:584:            field = models.FilePathField(allow_files=False, allow_folders=False)\ntests/invalid_models_tests/test_ordinary_fields.py:589:                \"FilePathFields must have either 'allow_files' or 'allow_folders' set to True.\",\ntests/max_lengths/models.py:8:    avatar = models.FilePathField()\ntests/max_lengths/models.py:15:    avatar = models.FilePathField(max_length=250)\ntests/model_fields/models.py:174:    field9 = models.FilePathField(\"verbose field9\")\ntests/model_fields/models.py:332:    file_path = models.FilePathField()\ntests/model_fields/test_promises.py:6:    DecimalField, EmailField, FilePathField, FloatField, GenericIPAddressField,\ntests/model_fields/test_promises.py:58:    def test_FilePathField(self):\ntests/model_fields/test_promises.py:60:        self.assertIsInstance(FilePathField().get_prep_value(lazy_func()), str)\ntests/model_forms/models.py:147:    path = models.FilePathField(path=os.path.dirname(__file__), match='models.py', blank=True)\ntests/model_forms/tests.py:2119:        \"\"\"FilePathField(blank=True) includes the empty option.\"\"\""
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/db/models/fields/__init__.py",
+    "output": "1661: class FilePathField(Field):\n1662:     description = _(\"File path\")\n1663: \n1664:     def __init__(self, verbose_name=None, name=None, path='', match=None,\n1665:                  recursive=False, allow_files=True, allow_folders=False, **kwargs):\n1666:         self.path, self.match, self.recursive = path, match, recursive\n1667:         self.allow_files, self.allow_folders = allow_files, allow_folders\n1668:         kwargs.setdefault('max_length', 100)\n1669:         super().__init__(verbose_name, name, **kwargs)\n1670: \n1671:     def check(self, **kwargs):\n1672:         return [\n1673:             *super().check(**kwargs),\n1674:             *self._check_allowing_files_or_folders(**kwargs),\n1675:         ]\n1676: \n1677:     def _check_allowing_files_or_folders(self, **kwargs):\n1678:         if not self.allow_files and not self.allow_folders:\n1679:             return [\n1680:                 checks.Error(\n1681:                     \"FilePathFields must have either 'allow_files' or 'allow_folders' set to True.\",\n1682:                     obj=self,\n1683:                     id='fields.E140',\n1684:                 )\n1685:             ]\n1686:         return []\n1687: \n1688:     def deconstruct(self):\n1689:         name, path, args, kwargs = super().deconstruct()\n1690:         if self.path != '':\n1691:             kwargs['path'] = self.path\n1692:         if self.match is not None:\n1693:             kwargs['match'] = self.match\n1694:         if self.recursive is not False:\n1695:             kwargs['recursive'] = self.recursive\n1696:         if self.allow_files is not True:\n1697:             kwargs['allow_files'] = self.allow_files\n1698:         if self.allow_folders is not False:\n1699:             kwargs['allow_folders'] = self.allow_folders\n1700:         if kwargs.get(\"max_length\") == 100:\n1701:             del kwargs[\"max_length\"]\n1702:         return name, path, args, kwargs\n1703: \n1704:     def get_prep_value(self, value):\n1705:         value = super().get_prep_value(value)\n1706:         if value is None:\n1707:             return None\n1708:         return str(value)\n1709: \n1710:     def formfield(self, **kwargs):\n1711:         return super().formfield(**{\n1712:             'path': self.path,\n1713:             'match': self.match,\n1714:             'recursive': self.recursive,\n1715:             'form_class': forms.FilePathField,\n1716:             'allow_files': self.allow_files,\n1717:             'allow_folders': self.allow_folders,\n1718:             **kwargs,\n1719:         })\n1720: \n1721:     def get_internal_type(self):\n1722:         return \"FilePathField\"\n1723: \n1724: \n1725: class FloatField(Field):\n1726:     empty_strings_allowed = False\n1727:     default_error_messages = {\n1728:         'invalid': _(\"'%(value)s' value must be a float.\"),\n1729:     }\n1730:     description = _(\"Floating point number\")\n1731: \n1732:     def get_prep_value(self, value):\n1733:         value = super().get_prep_value(value)\n1734:         if value is None:\n1735:             return None\n1736:         return float(value)\n1737: \n1738:     def get_internal_type(self):\n1739:         return \"FloatField\"\n1740: \n1741:     def to_python(self, value):\n1742:         if value is None:\n1743:             return value\n1744:         try:\n1745:             return float(value)\n1746:         except (TypeError, ValueError):\n1747:             raise exceptions.ValidationError(\n1748:                 self.error_messages['invalid'],\n1749:                 code='invalid',\n1750:                 params={'value': value},\n1751:             )\n1752: \n1753:     def formfield(self, **kwargs):\n1754:         return super().formfield(**{\n1755:             'form_class': forms.FloatField,\n1756:             **kwargs,\n1757:         })\n1758: \n1759: \n1760: class IntegerField(Field):\n1761:     empty_strings_allowed = False"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  }
+]

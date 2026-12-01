@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "Sum pretty print centering",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy import Sum, symbols, oo\n+from sympy.printing.pretty.pretty import pretty\n+\n+\n+def test_sum_plus_constant_alignment():\n+    x = symbols('x')\n+    result = pretty(Sum(x, (x, 1, oo)) + 3)\n+    lines = result.splitlines()\n+    summand_line = next(i for i, line in enumerate(lines) if 'x' in line)\n+    constant_line = next(i for i, line in enumerate(lines) if '+ 3' in line)\n+    summand_column = lines[summand_line].index('x')\n+    constant_column = lines[constant_line].index('+ 3')\n+    assert summand_column == constant_column\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy import Sum, symbols, oo\n+from sympy.printing.pretty.pretty import pretty\n+\n+\n+def test_sum_plus_constant_alignment():\n+    x = symbols('x')\n+    result = pretty(Sum(x, (x, 1, oo)) + 3)\n+    lines = result.splitlines()\n+    summand_line = next(i for i, line in enumerate(lines) if 'x' in line)\n+    constant_line = next(i for i, line in enumerate(lines) if '+ 3' in line)\n+    summand_column = lines[summand_line].index('x')\n+    constant_column = lines[constant_line].index('+ 3')\n+    assert summand_column == constant_column\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/printing/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        39547389\nhash randomization: on (PYTHONHASHSEED=1177194036)\n\nsympy/printing/tests/test_repro.py[1] \ntest_sum_plus_constant_alignment F                                        [FAIL]\n\n\n________________________________________________________________________________\n_____ sympy/printing/tests/test_repro.py:test_sum_plus_constant_alignment ______\nTraceback (most recent call last):\n  File \"/testbed/sympy/printing/tests/test_repro.py\", line 13, in test_sum_plus_constant_alignment\n    assert summand_column == constant_column\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.31 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy import Sum, symbols, oo\n+from sympy.printing.pretty.pretty import pretty\n+\n+\n+def test_sum_plus_constant_alignment():\n+    x = symbols('x')\n+    result = pretty(Sum(x, (x, 1, oo)) + 3)\n+    lines = result.splitlines()\n+    summand_line = next(i for i, line in enumerate(lines) if 'x' in line)\n+    constant_line = next(i for i, line in enumerate(lines) if '+ 3' in line)\n+    summand_column = lines[summand_line].index('x')\n+    constant_column = lines[constant_line].index('+ 3')\n+    assert summand_column == constant_column\n",
+    "output": ""
+  }
+]

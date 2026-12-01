@@ -1,0 +1,38 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "0**-oo",
+    "output": "sympy/core/power.py:210:    | 0**-oo       | zoo     | This is not strictly true, as 0**oo may be    |"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/sympy/core/tests/test_repro.py b/sympy/core/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/core/tests/test_repro.py\n@@ -0,0 +1,5 @@\n+from sympy import S\n+\n+\n+def test_zero_to_negative_infinity_is_complex_infinity():\n+    assert S.Zero**(-S.Infinity) is S.ComplexInfinity\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "diff --git a/sympy/core/tests/test_repro.py b/sympy/core/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/core/tests/test_repro.py\n@@ -0,0 +1,5 @@\n+from sympy import S\n+\n+\n+def test_zero_to_negative_infinity_is_complex_infinity():\n+    assert S.Zero**(-S.Infinity) is S.ComplexInfinity\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/core/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        48645829\nhash randomization: on (PYTHONHASHSEED=924681801)\n\nsympy/core/tests/test_repro.py[1] \ntest_zero_to_negative_infinity_is_complex_infinity F                      [FAIL]\n\n\n________________________________________________________________________________\n sympy/core/tests/test_repro.py:test_zero_to_negative_infinity_is_complex_infinity \nTraceback (most recent call last):\n  File \"/testbed/sympy/core/tests/test_repro.py\", line 5, in test_zero_to_negative_infinity_is_complex_infinity\n    assert S.Zero**(-S.Infinity) is S.ComplexInfinity\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.00 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/sympy/core/tests/test_repro.py b/sympy/core/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/core/tests/test_repro.py\n@@ -0,0 +1,5 @@\n+from sympy import S\n+\n+\n+def test_zero_to_negative_infinity_is_complex_infinity():\n+    assert S.Zero**(-S.Infinity) is S.ComplexInfinity\n",
+    "output": ""
+  }
+]

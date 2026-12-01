@@ -1,0 +1,82 @@
+[
+  {
+    "step": 1,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting value: line 1 column 1 (char 0)",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "existing test directory mplot3d tests test_axes.py",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "test_axes.py",
+    "output": "lib/matplotlib/tests/test_preprocess_data.py:13:# *   the individual decorated plotting functions are tested in 'test_axes.py'"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,15 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    assert ax1.get_tightbbox(fig.canvas.get_renderer()) is None\n+\n+    plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 7,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,15 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    assert ax1.get_tightbbox(fig.canvas.get_renderer()) is None\n+\n+    plt.close(fig)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_axes3d_visibility.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_axes3d_visibility.py F                         [100%]\n\n=================================== FAILURES ===================================\n_____________________ test_set_visible_false_hides_3d_axes _____________________\nlib/matplotlib/tests/test_axes3d_visibility.py:13: in test_set_visible_false_hides_3d_axes\n    assert ax1.get_tightbbox(fig.canvas.get_renderer()) is None\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/mpl_toolkits/mplot3d/axes3d.py:3113: in get_tightbbox\n    return mtransforms.Bbox.union(batch)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/transforms.py:654: in union\n    x0 = np.min([bbox.xmin for bbox in bboxes])\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/transforms.py:654: in <listcomp>\n    x0 = np.min([bbox.xmin for bbox in bboxes])\n                 ^^^^^^^^^\nE   AttributeError: 'NoneType' object has no attribute 'xmin'\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_axes3d_visibility.py::test_set_visible_false_hides_3d_axes\n============================== 1 failed in 3.24s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,16 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+    fig.canvas.draw()\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    assert all(not artist.get_visible() for artist in ax1.get_children())\n+\n+    plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 9,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,16 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+    fig.canvas.draw()\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    assert all(not artist.get_visible() for artist in ax1.get_children())\n+\n+    plt.close(fig)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_axes3d_visibility.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_axes3d_visibility.py F                         [100%]\n\n=================================== FAILURES ===================================\n_____________________ test_set_visible_false_hides_3d_axes _____________________\nlib/matplotlib/tests/test_axes3d_visibility.py:14: in test_set_visible_false_hides_3d_axes\n    assert all(not artist.get_visible() for artist in ax1.get_children())\nE   assert False\nE    +  where False = all(<generator object test_set_visible_false_hides_3d_axes.<locals>.<genexpr> at 0x775a2ea429b0>)\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_axes3d_visibility.py::test_set_visible_false_hides_3d_axes\n============================== 1 failed in 2.78s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,18 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+    fig.canvas.draw()\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    # A hidden Axes must not paint its collection, even though the collection's\n+    # own visible flag is unchanged by Axes.set_visible().\n+    assert not ax1.collections[0].get_visible()\n+\n+    plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 11,
+    "action": "submit",
+    "input": "diff --git a/lib/matplotlib/tests/test_axes3d_visibility.py b/lib/matplotlib/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_axes3d_visibility.py\n@@ -0,0 +1,16 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+    fig.canvas.draw()\n+\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n+    assert all(not artist.get_visible() for artist in ax1.get_children())\n+\n+    plt.close(fig)\n",
+    "output": "Controller submitted the most recent tested failing candidate.",
+    "source": "stopping_controller"
+  }
+]

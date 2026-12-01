@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "lambdify MatrixSymbol dummify tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "MatrixSymbol lambdify",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,8 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_matrix_symbol_curly_braces():\n+    curlyv = MatrixSymbol(\"{v}\", 2, 1)\n+    f = lambdify(curlyv, curlyv, dummify=True)\n+    value = [[1], [2]]\n+    assert f(value) == value\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,8 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_matrix_symbol_curly_braces():\n+    curlyv = MatrixSymbol(\"{v}\", 2, 1)\n+    f = lambdify(curlyv, curlyv, dummify=True)\n+    value = [[1], [2]]\n+    assert f(value) == value\n",
+    "output": {
+      "status": "error",
+      "failure_kind": "syntax",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/printing/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        34273244\nhash randomization: on (PYTHONHASHSEED=3159802666)\n\nsympy/printing/tests/test_repro.py[1] \ntest_lambdify_matrix_symbol_curly_braces E                                [FAIL]\n\n\n________________________________________________________________________________\n_ sympy/printing/tests/test_repro.py:test_lambdify_matrix_symbol_curly_braces __\nTraceback (most recent call last):\n  File \"/testbed/sympy/printing/tests/test_repro.py\", line 6, in test_lambdify_matrix_symbol_curly_braces\n    f = lambdify(curlyv, curlyv, dummify=True)\n  File \"/testbed/sympy/utilities/lambdify.py\", line 464, in lambdify\n    c = compile(funcstr, filename, 'exec')\n  File \"<lambdifygenerated-1>\", line 1\n    def _lambdifygenerated({v}):\n                           ^\nSyntaxError: invalid syntax\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.00 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "error"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,8 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_matrix_symbol_curly_braces():\n+    curlyv = MatrixSymbol(\"{v}\", 2, 1)\n+    f = lambdify(curlyv, curlyv, dummify=True)\n+    value = [[1], [2]]\n+    assert f(value) == value\n",
+    "output": ""
+  }
+]

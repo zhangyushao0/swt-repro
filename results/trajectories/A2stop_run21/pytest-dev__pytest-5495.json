@@ -1,0 +1,62 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "Right contains more items, first extra item",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "first extra item",
+    "output": "src/_pytest/assertion/util.py:283:                \"%s contains %d more items, first extra item: %s\"\ntesting/test_assertion.py:456:            \"Left contains 2 more items, first extra item: 2\","
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "src/_pytest/assertion/util.py",
+    "output": "230:     keepends = True\n231:     left_lines = repr(left).splitlines(keepends)\n232:     right_lines = repr(right).splitlines(keepends)\n233: \n234:     explanation = []\n235:     explanation += [\"-\" + line for line in left_lines]\n236:     explanation += [\"+\" + line for line in right_lines]\n237: \n238:     return explanation\n239: \n240: \n241: def _compare_eq_iterable(left, right, verbose=0):\n242:     if not verbose:\n243:         return [\"Use -v to get the full diff\"]\n244:     # dynamic import to speedup pytest\n245:     import difflib\n246: \n247:     left_formatting = pprint.pformat(left).splitlines()\n248:     right_formatting = pprint.pformat(right).splitlines()\n249:     explanation = [\"Full diff:\"]\n250:     explanation.extend(\n251:         line.strip() for line in difflib.ndiff(left_formatting, right_formatting)\n252:     )\n253:     return explanation\n254: \n255: \n256: def _compare_eq_sequence(left, right, verbose=0):\n257:     explanation = []\n258:     len_left = len(left)\n259:     len_right = len(right)\n260:     for i in range(min(len_left, len_right)):\n261:         if left[i] != right[i]:\n262:             explanation += [\n263:                 \"At index {} diff: {!r} != {!r}\".format(i, left[i], right[i])\n264:             ]\n265:             break\n266:     len_diff = len_left - len_right\n267: \n268:     if len_diff:\n269:         if len_diff > 0:\n270:             dir_with_more = \"Left\"\n271:             extra = saferepr(left[len_right])\n272:         else:\n273:             len_diff = 0 - len_diff\n274:             dir_with_more = \"Right\"\n275:             extra = saferepr(right[len_left])\n276: \n277:         if len_diff == 1:\n278:             explanation += [\n279:                 \"{} contains one more item: {}\".format(dir_with_more, extra)\n280:             ]\n281:         else:\n282:             explanation += [\n283:                 \"%s contains %d more items, first extra item: %s\"\n284:                 % (dir_with_more, len_diff, extra)\n285:             ]\n286:     return explanation\n287: \n288: \n289: def _compare_eq_set(left, right, verbose=0):\n290:     explanation = []\n291:     diff_left = left - right\n292:     diff_right = right - left\n293:     if diff_left:\n294:         explanation.append(\"Extra items in the left set:\")\n295:         for item in diff_left:\n296:             explanation.append(saferepr(item))\n297:     if diff_right:\n298:         explanation.append(\"Extra items in the right set:\")\n299:         for item in diff_right:\n300:             explanation.append(saferepr(item))\n301:     return explanation\n302: \n303: \n304: def _compare_eq_dict(left, right, verbose=0):\n305:     explanation = []\n306:     set_left = set(left)\n307:     set_right = set(right)\n308:     common = set_left.intersection(set_right)\n309:     same = {k: left[k] for k in common if left[k] == right[k]}\n310:     if same and verbose < 2:\n311:         explanation += [\"Omitting %s identical items, use -vv to show\" % len(same)]\n312:     elif same:\n313:         explanation += [\"Common items:\"]\n314:         explanation += pprint.pformat(same).splitlines()\n315:     diff = {k for k in common if left[k] != right[k]}\n316:     if diff:\n317:         explanation += [\"Differing items:\"]\n318:         for k in diff:\n319:             explanation += [saferepr({k: left[k]}) + \" != \" + saferepr({k: right[k]})]\n320:     extra_left = set_left - set_right\n321:     len_extra_left = len(extra_left)\n322:     if len_extra_left:\n323:         explanation.append(\n324:             \"Left contains %d more item%s:\"\n325:             % (len_extra_left, \"\" if len_extra_left == 1 else \"s\")\n326:         )\n327:         explanation.extend(\n328:             pprint.pformat({k: left[k] for k in extra_left}).splitlines()\n329:         )\n330:     extra_right = set_right - set_left"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "test_assertion.py",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "def test_compare",
+    "output": "doc/en/example/assertion/failure_demo.py:244:    def test_compare(self):\ntesting/test_argcomplete.py:78:    def test_compare_with_compgen(self, tmpdir):"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/testing/test_assertion_bytes.py b/testing/test_assertion_bytes.py\nnew file mode 100644\n--- /dev/null\n+++ b/testing/test_assertion_bytes.py\n@@ -0,0 +1,6 @@\n+def test_byte_string_sequence_diff_shows_bytes_not_ordinals():\n+    from _pytest.assertion.util import _compare_eq_sequence\n+\n+    explanation = _compare_eq_sequence(b\"\", b\"42\", verbose=1)\n+\n+    assert explanation == [\"Right contains 2 more items, first extra item: b'4'\"]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "run_test",
+    "input": "diff --git a/testing/test_assertion_bytes.py b/testing/test_assertion_bytes.py\nnew file mode 100644\n--- /dev/null\n+++ b/testing/test_assertion_bytes.py\n@@ -0,0 +1,6 @@\n+def test_byte_string_sequence_diff_shows_bytes_not_ordinals():\n+    from _pytest.assertion.util import _compare_eq_sequence\n+\n+    explanation = _compare_eq_sequence(b\"\", b\"42\", verbose=1)\n+\n+    assert explanation == [\"Right contains 2 more items, first extra item: b'4'\"]\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ pytest -rA testing/test_assertion_bytes.py\n============================= test session starts ==============================\nplatform linux -- Python 3.9.25, pytest-4.6.1.dev144+g1aefb24b3, py-1.11.0, pluggy-0.13.1\nrootdir: /testbed, inifile: tox.ini\ncollected 1 item\n\ntesting/test_assertion_bytes.py F                                        [100%]\n\n=================================== FAILURES ===================================\n___________ test_byte_string_sequence_diff_shows_bytes_not_ordinals ____________\n\n    def test_byte_string_sequence_diff_shows_bytes_not_ordinals():\n        from _pytest.assertion.util import _compare_eq_sequence\n    \n        explanation = _compare_eq_sequence(b\"\", b\"42\", verbose=1)\n    \n>       assert explanation == [\"Right contains 2 more items, first extra item: b'4'\"]\nE       assert ['Right conta...tra item: 52'] == [\"Right contai...a item: b'4'\"]\nE         At index 0 diff: 'Right contains 2 more items, first extra item: 52' != \"Right contains 2 more items, first extra item: b'4'\"\nE         Use -v to get the full diff\n\ntesting/test_assertion_bytes.py:6: AssertionError\n=========================== short test summary info ============================\nFAILED testing/test_assertion_bytes.py::test_byte_string_sequence_diff_shows_bytes_not_ordinals\n=========================== 1 failed in 0.04 seconds ==========================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 9,
+    "action": "submit",
+    "input": "diff --git a/testing/test_assertion_bytes.py b/testing/test_assertion_bytes.py\nnew file mode 100644\n--- /dev/null\n+++ b/testing/test_assertion_bytes.py\n@@ -0,0 +1,6 @@\n+def test_byte_string_sequence_diff_shows_bytes_not_ordinals():\n+    from _pytest.assertion.util import _compare_eq_sequence\n+\n+    explanation = _compare_eq_sequence(b\"\", b\"42\", verbose=1)\n+\n+    assert explanation == [\"Right contains 2 more items, first extra item: b'4'\"]\n",
+    "output": ""
+  }
+]
