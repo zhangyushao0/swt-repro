@@ -1,6 +1,6 @@
 # Checker interface (checker -> A3, evaluation)
 
-PROPOSED. Follows the A3 contract in [agents/README.md](../agents/README.md); extra fields
+Follows the A3 contract in [agents/README.md](../agents/README.md); extra fields
 are additive.
 
 ## Call
@@ -53,6 +53,24 @@ The checker never sees the developer fix, the fixed-code run, or `hints_text`.
    does not exist yet, crashes inside an installed third-party package, crashes in `setUp`.
 2. **LLM judge** (`checker/judge.py`) for everything else: issue + test + buggy log ->
    `reproduces` / `false_reproduction` with a confidence. Final score = 0.7 judge + 0.3 rules.
+
+## Frozen configuration (final study)
+
+Frozen on 2026-12-01, before the checker saw any test-split data. All held-out numbers and
+final A3 runs use this configuration; record it with every A3 run.
+
+| item | value |
+|---|---|
+| decision code | commit `8b950fc` (`checker/rules.py`, `checker/judge.py` prompt, `checker/integration.py`) |
+| threshold | 0.5 (`accept = score < 0.5`) |
+| score | hard rules alone, else 0.7 judge + 0.3 rules |
+| judge model | `openai/gpt-oss-120b` on Groq, temperature 0, `reasoning_effort` low, JSON mode, 1500 max tokens |
+| judge prompt | `SYSTEM` in `checker/judge.py`, sha256 prefix `e34aa35dffd3` |
+| truncation | issue 6000 chars, test 6000, buggy log tail 5000 |
+| rates | USD 0.15 / 0.60 per M prompt / completion tokens |
+
+Later changes to the evaluation script and to retry waits do not change any verdict.
+Tuned on: the m3 instances (no overlap with the test split).
 
 ## Configuration (`.env`)
 
