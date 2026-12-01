@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "autowrap cython MatrixSymbol test",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "sympy/utilities/tests/test_autowrap.py",
+    "output": "1: # Tests that require installed backends go into\n2: # sympy/test_external/test_autowrap\n3: \n4: import os\n5: import tempfile\n6: import shutil\n7: \n8: from sympy.core import symbols, Eq\n9: from sympy.core.compatibility import StringIO\n10: from sympy.utilities.autowrap import (autowrap, binary_function,\n11:             CythonCodeWrapper, UfuncifyCodeWrapper, CodeWrapper)\n12: from sympy.utilities.codegen import (\n13:     CCodeGen, C99CodeGen, CodeGenArgumentListError, make_routine\n14: )\n15: from sympy.utilities.pytest import raises\n16: from sympy.utilities.tmpfiles import TmpFileManager\n17: \n18: \n19: def get_string(dump_fn, routines, prefix=\"file\", **kwargs):\n20:     \"\"\"Wrapper for dump_fn. dump_fn writes its results to a stream object and\n21:        this wrapper returns the contents of that stream as a string. This\n22:        auxiliary function is used by many tests below.\n23: \n24:        The header and the empty lines are not generator to facilitate the\n25:        testing of the output.\n26:     \"\"\"\n27:     output = StringIO()\n28:     dump_fn(routines, output, prefix, **kwargs)\n29:     source = output.getvalue()\n30:     output.close()\n31:     return source\n32: \n33: \n34: def test_cython_wrapper_scalar_function():\n35:     x, y, z = symbols('x,y,z')\n36:     expr = (x + y)*z\n37:     routine = make_routine(\"test\", expr)\n38:     code_gen = CythonCodeWrapper(CCodeGen())\n39:     source = get_string(code_gen.dump_pyx, [routine])\n40: \n41:     expected = (\n42:         \"cdef extern from 'file.h':\\n\"\n43:         \"    double test(double x, double y, double z)\\n\"\n44:         \"\\n\"\n45:         \"def test_c(double x, double y, double z):\\n\"\n46:         \"\\n\"\n47:         \"    return test(x, y, z)\")\n48:     assert source == expected\n49: \n50: \n51: def test_cython_wrapper_outarg():\n52:     from sympy import Equality\n53:     x, y, z = symbols('x,y,z')\n54:     code_gen = CythonCodeWrapper(C99CodeGen())\n55: \n56:     routine = make_routine(\"test\", Equality(z, x + y))\n57:     source = get_string(code_gen.dump_pyx, [routine])\n58:     expected = (\n59:         \"cdef extern from 'file.h':\\n\"\n60:         \"    void test(double x, double y, double *z)\\n\"\n61:         \"\\n\"\n62:         \"def test_c(double x, double y):\\n\"\n63:         \"\\n\"\n64:         \"    cdef double z = 0\\n\"\n65:         \"    test(x, y, &z)\\n\"\n66:         \"    return z\")\n67:     assert source == expected\n68: \n69: \n70: def test_cython_wrapper_inoutarg():\n71:     from sympy import Equality\n72:     x, y, z = symbols('x,y,z')\n73:     code_gen = CythonCodeWrapper(C99CodeGen())\n74:     routine = make_routine(\"test\", Equality(z, x + y + z))\n75:     source = get_string(code_gen.dump_pyx, [routine])\n76:     expected = (\n77:         \"cdef extern from 'file.h':\\n\"\n78:         \"    void test(double x, double y, double *z)\\n\"\n79:         \"\\n\"\n80:         \"def test_c(double x, double y, double z):\\n\"\n81:         \"\\n\"\n82:         \"    test(x, y, &z)\\n\"\n83:         \"    return z\")\n84:     assert source == expected\n85: \n86: \n87: def test_cython_wrapper_compile_flags():\n88:     from sympy import Equality\n89:     x, y, z = symbols('x,y,z')\n90:     routine = make_routine(\"test\", Equality(z, x + y))\n91: \n92:     code_gen = CythonCodeWrapper(CCodeGen())\n93: \n94:     expected = \"\"\"\\\n95: try:\n96:     from setuptools import setup\n97:     from setuptools import Extension\n98: except ImportError:\n99:     from distutils.core import setup\n100:     from distutils.extension import Extension\n101: from Cython.Build import cythonize"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/sympy/utilities/tests/test_autowrap_unused_array.py b/sympy/utilities/tests/test_autowrap_unused_array.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_autowrap_unused_array.py\n@@ -0,0 +1,9 @@\n+def test_autowrap_cython_unused_matrix_argument():\n+    import numpy as np\n+    from sympy import MatrixSymbol\n+    from sympy.utilities.autowrap import autowrap\n+\n+    x = MatrixSymbol('x', 2, 1)\n+    f = autowrap(1.0, args=(x,), backend='cython')\n+\n+    assert f(np.array([[1.0, 2.0]])) == 1.0\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "diff --git a/sympy/utilities/tests/test_autowrap_unused_array.py b/sympy/utilities/tests/test_autowrap_unused_array.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_autowrap_unused_array.py\n@@ -0,0 +1,9 @@\n+def test_autowrap_cython_unused_matrix_argument():\n+    import numpy as np\n+    from sympy import MatrixSymbol\n+    from sympy.utilities.autowrap import autowrap\n+\n+    x = MatrixSymbol('x', 2, 1)\n+    f = autowrap(1.0, args=(x,), backend='cython')\n+\n+    assert f(np.array([[1.0, 2.0]])) == 1.0\n",
+    "output": {
+      "status": "error",
+      "failure_kind": "import",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/utilities/tests/test_autowrap_unused_array.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        90470801\nhash randomization: on (PYTHONHASHSEED=136779689)\n\nsympy/utilities/tests/test_autowrap_unused_array.py[1] \ntest_autowrap_cython_unused_matrix_argument E                             [FAIL]\n\n\n________________________________________________________________________________\n sympy/utilities/tests/test_autowrap_unused_array.py:test_autowrap_cython_unused_matrix_argument \nTraceback (most recent call last):\n  File \"/testbed/sympy/utilities/tests/test_autowrap_unused_array.py\", line 2, in test_autowrap_cython_unused_matrix_argument\n    import numpy as np\nModuleNotFoundError: No module named 'numpy'\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.00 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "error"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/sympy/utilities/tests/test_autowrap_unused_array.py b/sympy/utilities/tests/test_autowrap_unused_array.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_autowrap_unused_array.py\n@@ -0,0 +1,9 @@\n+def test_autowrap_cython_unused_matrix_argument():\n+    import numpy as np\n+    from sympy import MatrixSymbol\n+    from sympy.utilities.autowrap import autowrap\n+\n+    x = MatrixSymbol('x', 2, 1)\n+    f = autowrap(1.0, args=(x,), backend='cython')\n+\n+    assert f(np.array([[1.0, 2.0]])) == 1.0\n",
+    "output": ""
+  }
+]

@@ -1,0 +1,73 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "HttpResponse",
+    "output": "django/conf/global_settings.py:167:# Default charset to use for all HttpResponse objects, if a MIME type isn't\ndjango/contrib/admin/options.py:40:from django.http import HttpResponseRedirect\ndjango/contrib/admin/options.py:41:from django.http.response import HttpResponseBase\ndjango/contrib/admin/options.py:1157:        Determine the HttpResponse for the add_view stage.\ndjango/contrib/admin/sites.py:10:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/admin/sites.py:223:                    return HttpResponseRedirect(index_path)\ndjango/contrib/admin/sites.py:383:            return HttpResponseRedirect(index_path)\ndjango/contrib/admindocs/middleware.py:2:from django.http import HttpResponse\ndjango/contrib/admindocs/middleware.py:28:            response = HttpResponse()\ndjango/contrib/auth/admin.py:12:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/auth/admin.py:147:                return HttpResponseRedirect(\ndjango/contrib/auth/admin.py:193:        Determine the HttpResponse for the add_view stage. It mostly defers to\ndjango/contrib/auth/views.py:16:from django.http import HttpResponseRedirect, QueryDict\ndjango/contrib/auth/views.py:60:            return HttpResponseRedirect(redirect_to)\ndjango/contrib/auth/views.py:91:        return HttpResponseRedirect(self.get_success_url())\ndjango/contrib/contenttypes/views.py:5:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/contenttypes/views.py:42:        return HttpResponseRedirect(absurl)\ndjango/contrib/contenttypes/views.py:86:        return HttpResponseRedirect('%s://%s%s' % (protocol, object_domain, absurl))\ndjango/contrib/flatpages/views.py:4:from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect\ndjango/contrib/flatpages/views.py:42:            return HttpResponsePermanentRedirect('%s/' % request.path)\ndjango/contrib/flatpages/views.py:69:    response = HttpResponse(template.render({'flatpage': f}, request))\ndjango/contrib/gis/shortcuts.py:5:from django.http import HttpResponse\ndjango/contrib/gis/shortcuts.py:26:    return HttpResponse(\ndjango/contrib/gis/shortcuts.py:37:    return HttpResponse(\ndjango/contrib/redirects/middleware.py:6:from django.http import HttpResponseGone, HttpResponsePermanentRedirect\ndjango/contrib/redirects/middleware.py:12:    response_gone_class = HttpResponseGone\ndjango/contrib/redirects/middleware.py:13:    response_redirect_class = HttpResponsePermanentRedirect\ndjango/contrib/syndication/views.py:6:from django.http import Http404, HttpResponse\ndjango/contrib/syndication/views.py:40:        response = HttpResponse(content_type=feedgen.content_type)\ndjango/core/handlers/base.py:72:        \"\"\"Return an HttpResponse object for the given HttpRequest.\"\"\""
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "tests/http",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "tests",
+    "output": "django/apps/registry.py:340:        Primarily used as a receiver of the setting_changed signal in tests.\ndjango/apps/registry.py:366:        This is mostly used in tests.\ndjango/contrib/admin/tests.py:15:@modify_settings(MIDDLEWARE={'append': 'django.contrib.admin.tests.CSPMiddleware'})\ndjango/contrib/admin/tests.py:28:        Block the execution of the tests until the specified callback returns a\ndjango/contrib/auth/tokens.py:89:        # Used for mocking in tests\ndjango/contrib/gis/db/models/lookups.py:165:    The \"~=\" operator is the \"same as\" operator. It tests actual geometric\ndjango/contrib/sites/management.py:21:        # The default settings set SITE_ID = 1, and some tests in Django's test\ndjango/contrib/sites/management.py:25:        # can also crop up outside of tests - see #15346.\ndjango/contrib/staticfiles/testing.py:9:    means you don't need to run collectstatic before or as a part of your tests\ndjango/core/management/commands/test.py:10:    help = 'Discover and run tests in the specified modules or the current directory.'\ndjango/core/management/commands/test.py:53:        failures = test_runner.run_tests(test_labels)\ndjango/core/servers/basehttp.py:89:        This fix applies only for testserver/runserver.\ndjango/db/backends/base/base.py:654:        For tests that require two connections to the same database.\ndjango/db/backends/base/creation.py:194:                    self.log('Tests cancelled.')\ndjango/db/backends/base/creation.py:234:            \"Disable the option to run tests in parallel processes.\")\ndjango/db/backends/base/features.py:108:    # Does the backend reset sequences between tests?\ndjango/db/backends/mysql/creation.py:25:                # All errors except \"database exists\" (1007) cancel tests.\ndjango/db/backends/mysql/features.py:61:        \"Internal method used in Django tests. Don't rely on this from your code\"\ndjango/db/backends/oracle/creation.py:38:                        # All errors except \"tablespace already exists\" cancel tests\ndjango/db/backends/oracle/creation.py:67:                        self.log('Tests cancelled.')\ndjango/db/backends/oracle/creation.py:77:                        # All errors except \"user already exists\" cancel tests\ndjango/db/backends/postgresql/base.py:267:                \"database when it's not needed (for example, when running tests). \"\ndjango/db/backends/postgresql/creation.py:45:                # All errors except \"database already exists\" cancel tests.\ndjango/db/backends/sqlite3/creation.py:44:                    self.log('Tests cancelled.')\ndjango/db/migrations/autodetector.py:355:            # we use a stable sort for deterministic tests & general behavior\ndjango/db/migrations/loader.py:96:                # Force a reload if it's already loaded (tests need this)\ndjango/db/models/query_utils.py:213:        Remove given lookup from cls lookups. For use in tests only as it's\ndjango/test/client.py:134:        # required for backwards compatibility with external tests against\ndjango/test/client.py:292:            'SERVER_NAME': 'testserver',\ndjango/test/runner.py:76:    Record information about which tests have succeeded and which have failed."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "django/http/response.py",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "def make_bytes",
+    "output": "django/http/response.py:223:    def make_bytes(self, value):"
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "django/http/response.py",
+    "output": "180:                 max_age = max(0, delta.days * 86400 + delta.seconds)\n181:             else:\n182:                 self.cookies[key]['expires'] = expires\n183:         else:\n184:             self.cookies[key]['expires'] = ''\n185:         if max_age is not None:\n186:             self.cookies[key]['max-age'] = max_age\n187:             # IE requires expires, so set it if hasn't been already.\n188:             if not expires:\n189:                 self.cookies[key]['expires'] = http_date(time.time() + max_age)\n190:         if path is not None:\n191:             self.cookies[key]['path'] = path\n192:         if domain is not None:\n193:             self.cookies[key]['domain'] = domain\n194:         if secure:\n195:             self.cookies[key]['secure'] = True\n196:         if httponly:\n197:             self.cookies[key]['httponly'] = True\n198:         if samesite:\n199:             if samesite.lower() not in ('lax', 'strict'):\n200:                 raise ValueError('samesite must be \"lax\" or \"strict\".')\n201:             self.cookies[key]['samesite'] = samesite\n202: \n203:     def setdefault(self, key, value):\n204:         \"\"\"Set a header unless it has already been set.\"\"\"\n205:         if key not in self:\n206:             self[key] = value\n207: \n208:     def set_signed_cookie(self, key, value, salt='', **kwargs):\n209:         value = signing.get_cookie_signer(salt=key + salt).sign(value)\n210:         return self.set_cookie(key, value, **kwargs)\n211: \n212:     def delete_cookie(self, key, path='/', domain=None):\n213:         # Most browsers ignore the Set-Cookie header if the cookie name starts\n214:         # with __Host- or __Secure- and the cookie doesn't use the secure flag.\n215:         secure = key.startswith(('__Secure-', '__Host-'))\n216:         self.set_cookie(\n217:             key, max_age=0, path=path, domain=domain, secure=secure,\n218:             expires='Thu, 01 Jan 1970 00:00:00 GMT',\n219:         )\n220: \n221:     # Common methods used by subclasses\n222: \n223:     def make_bytes(self, value):\n224:         \"\"\"Turn a value into a bytestring encoded in the output charset.\"\"\"\n225:         # Per PEP 3333, this response body must be bytes. To avoid returning\n226:         # an instance of a subclass, this function returns `bytes(value)`.\n227:         # This doesn't make a copy when `value` already contains bytes.\n228: \n229:         # Handle string types -- we can't rely on force_bytes here because:\n230:         # - Python attempts str conversion first\n231:         # - when self._charset != 'utf-8' it re-encodes the content\n232:         if isinstance(value, bytes):\n233:             return bytes(value)\n234:         if isinstance(value, str):\n235:             return bytes(value.encode(self.charset))\n236:         # Handle non-string types.\n237:         return str(value).encode(self.charset)\n238: \n239:     # These methods partially implement the file-like object interface.\n240:     # See https://docs.python.org/library/io.html#io.IOBase\n241: \n242:     # The WSGI server must call this method upon completion of the request.\n243:     # See http://blog.dscpl.com.au/2012/10/obligations-for-calling-close-on.html\n244:     def close(self):\n245:         for closable in self._closable_objects:\n246:             try:\n247:                 closable.close()\n248:             except Exception:\n249:                 pass\n250:         self.closed = True\n251:         signals.request_finished.send(sender=self._handler_class)\n252: \n253:     def write(self, content):\n254:         raise OSError('This %s instance is not writable' % self.__class__.__name__)\n255: \n256:     def flush(self):\n257:         pass\n258: \n259:     def tell(self):\n260:         raise OSError('This %s instance cannot tell its position' % self.__class__.__name__)\n261: \n262:     # These methods partially implement a stream-like object interface.\n263:     # See https://docs.python.org/library/io.html#io.IOBase\n264: \n265:     def readable(self):\n266:         return False\n267: \n268:     def seekable(self):\n269:         return False\n270: \n271:     def writable(self):\n272:         return False\n273: \n274:     def writelines(self, lines):\n275:         raise OSError('This %s instance is not writable' % self.__class__.__name__)\n276: \n277: \n278: class HttpResponse(HttpResponseBase):\n279:     \"\"\"\n280:     An HTTP response class with a string as content."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "class SimpleTestCase",
+    "output": "django/test/testcases.py:166:class SimpleTestCase(unittest.TestCase):\ntests/settings_tests/tests.py:204:        class SimpleTestCaseSubclass(SimpleTestCase):"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,10 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content(self):\n+        content = b'My Content'\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 10,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,10 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content(self):\n+        content = b'My Content'\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_memoryview_content (lookup.test_repro.HttpResponseMemoryviewTests) ... Testing against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced).\nFAIL\n\n======================================================================\nFAIL: test_memoryview_content (lookup.test_repro.HttpResponseMemoryviewTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 10, in test_memoryview_content\n    self.assertEqual(response.content, content)\nAssertionError: b'<memory at 0x7744a2df61c8>' != b'My Content'\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 11,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,10 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content(self):\n+        content = b'My Content'\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": ""
+  }
+]

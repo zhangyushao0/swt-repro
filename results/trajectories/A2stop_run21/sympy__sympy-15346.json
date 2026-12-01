@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "trig simplify cos(x - y)",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,12 @@\n+from sympy import Matrix, Rational, acos, cos, sin\n+\n+\n+def test_simplify_trigonometric_identity_with_rational_arguments():\n+    a = Rational(1, 50)\n+    b = Rational(1, 25)\n+    expected = cos(a - b)\n+\n+    expression = Matrix([sin(a), cos(a), 0]).dot(Matrix([sin(b), cos(b), 0]))\n+\n+    assert expression.simplify() == expected\n+    assert acos(expression).simplify() == a - b\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,12 @@\n+from sympy import Matrix, Rational, acos, cos, sin\n+\n+\n+def test_simplify_trigonometric_identity_with_rational_arguments():\n+    a = Rational(1, 50)\n+    b = Rational(1, 25)\n+    expected = cos(a - b)\n+\n+    expression = Matrix([sin(a), cos(a), 0]).dot(Matrix([sin(b), cos(b), 0]))\n+\n+    assert expression.simplify() == expected\n+    assert acos(expression).simplify() == a - b\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/printing/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        67301001\nhash randomization: on (PYTHONHASHSEED=2897460316)\n\nsympy/printing/tests/test_repro.py[1] \ntest_simplify_trigonometric_identity_with_rational_arguments F            [FAIL]\n\n\n________________________________________________________________________________\n sympy/printing/tests/test_repro.py:test_simplify_trigonometric_identity_with_rational_arguments \nTraceback (most recent call last):\n  File \"/testbed/sympy/printing/tests/test_repro.py\", line 11, in test_simplify_trigonometric_identity_with_rational_arguments\n    assert expression.simplify() == expected\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.71 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,12 @@\n+from sympy import Matrix, Rational, acos, cos, sin\n+\n+\n+def test_simplify_trigonometric_identity_with_rational_arguments():\n+    a = Rational(1, 50)\n+    b = Rational(1, 25)\n+    expected = cos(a - b)\n+\n+    expression = Matrix([sin(a), cos(a), 0]).dot(Matrix([sin(b), cos(b), 0]))\n+\n+    assert expression.simplify() == expected\n+    assert acos(expression).simplify() == a - b\n",
+    "output": ""
+  }
+]

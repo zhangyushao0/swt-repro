@@ -1,0 +1,83 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "TextChoices",
+    "output": "django/db/models/enums.py:5:__all__ = ['Choices', 'IntegerChoices', 'TextChoices']\ndjango/db/models/enums.py:71:class TextChoices(str, Choices):\ntests/migrations/test_writer.py:345:        class TextChoices(models.TextChoices):\ntests/migrations/test_writer.py:357:        self.assertSerializedResultEqual(TextChoices.A, (\"'A'\", set()))\ntests/migrations/test_writer.py:363:        field = models.CharField(default=TextChoices.B, choices=TextChoices.choices)\ntests/model_enums/tests.py:19:class YearInSchool(models.TextChoices):\ntests/model_enums/tests.py:35:class Gender(models.TextChoices):\ntests/model_enums/tests.py:83:    def test_textchoices(self):\ntests/model_fields/test_charfield.py:32:        class Event(models.TextChoices):\ntests/model_fields/test_charfield.py:49:    class Choices(models.TextChoices):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "tests/model_enums/tests.py",
+    "output": "1: import datetime\n2: import decimal\n3: import ipaddress\n4: import uuid\n5: \n6: from django.db import models\n7: from django.test import SimpleTestCase\n8: from django.utils.functional import Promise\n9: from django.utils.translation import gettext_lazy as _\n10: \n11: \n12: class Suit(models.IntegerChoices):\n13:     DIAMOND = 1, _('Diamond')\n14:     SPADE = 2, _('Spade')\n15:     HEART = 3, _('Heart')\n16:     CLUB = 4, _('Club')\n17: \n18: \n19: class YearInSchool(models.TextChoices):\n20:     FRESHMAN = 'FR', _('Freshman')\n21:     SOPHOMORE = 'SO', _('Sophomore')\n22:     JUNIOR = 'JR', _('Junior')\n23:     SENIOR = 'SR', _('Senior')\n24:     GRADUATE = 'GR', _('Graduate')\n25: \n26: \n27: class Vehicle(models.IntegerChoices):\n28:     CAR = 1, 'Carriage'\n29:     TRUCK = 2\n30:     JET_SKI = 3\n31: \n32:     __empty__ = _('(Unknown)')\n33: \n34: \n35: class Gender(models.TextChoices):\n36:     MALE = 'M'\n37:     FEMALE = 'F'\n38:     NOT_SPECIFIED = 'X'\n39: \n40:     __empty__ = '(Undeclared)'\n41: \n42: \n43: class ChoicesTests(SimpleTestCase):\n44:     def test_integerchoices(self):\n45:         self.assertEqual(Suit.choices, [(1, 'Diamond'), (2, 'Spade'), (3, 'Heart'), (4, 'Club')])\n46:         self.assertEqual(Suit.labels, ['Diamond', 'Spade', 'Heart', 'Club'])\n47:         self.assertEqual(Suit.values, [1, 2, 3, 4])\n48:         self.assertEqual(Suit.names, ['DIAMOND', 'SPADE', 'HEART', 'CLUB'])\n49: \n50:         self.assertEqual(repr(Suit.DIAMOND), '<Suit.DIAMOND: 1>')\n51:         self.assertEqual(Suit.DIAMOND.label, 'Diamond')\n52:         self.assertEqual(Suit.DIAMOND.value, 1)\n53:         self.assertEqual(Suit['DIAMOND'], Suit.DIAMOND)\n54:         self.assertEqual(Suit(1), Suit.DIAMOND)\n55: \n56:         self.assertIsInstance(Suit, type(models.Choices))\n57:         self.assertIsInstance(Suit.DIAMOND, Suit)\n58:         self.assertIsInstance(Suit.DIAMOND.label, Promise)\n59:         self.assertIsInstance(Suit.DIAMOND.value, int)\n60: \n61:     def test_integerchoices_auto_label(self):\n62:         self.assertEqual(Vehicle.CAR.label, 'Carriage')\n63:         self.assertEqual(Vehicle.TRUCK.label, 'Truck')\n64:         self.assertEqual(Vehicle.JET_SKI.label, 'Jet Ski')\n65: \n66:     def test_integerchoices_empty_label(self):\n67:         self.assertEqual(Vehicle.choices[0], (None, '(Unknown)'))\n68:         self.assertEqual(Vehicle.labels[0], '(Unknown)')\n69:         self.assertEqual(Vehicle.values[0], None)\n70:         self.assertEqual(Vehicle.names[0], '__empty__')\n71: \n72:     def test_integerchoices_functional_api(self):\n73:         Place = models.IntegerChoices('Place', 'FIRST SECOND THIRD')\n74:         self.assertEqual(Place.labels, ['First', 'Second', 'Third'])\n75:         self.assertEqual(Place.values, [1, 2, 3])\n76:         self.assertEqual(Place.names, ['FIRST', 'SECOND', 'THIRD'])\n77: \n78:     def test_integerchoices_containment(self):\n79:         self.assertIn(Suit.DIAMOND, Suit)\n80:         self.assertIn(1, Suit)\n81:         self.assertNotIn(0, Suit)\n82: \n83:     def test_textchoices(self):\n84:         self.assertEqual(YearInSchool.choices, [\n85:             ('FR', 'Freshman'), ('SO', 'Sophomore'), ('JR', 'Junior'), ('SR', 'Senior'), ('GR', 'Graduate'),\n86:         ])\n87:         self.assertEqual(YearInSchool.labels, ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Graduate'])\n88:         self.assertEqual(YearInSchool.values, ['FR', 'SO', 'JR', 'SR', 'GR'])\n89:         self.assertEqual(YearInSchool.names, ['FRESHMAN', 'SOPHOMORE', 'JUNIOR', 'SENIOR', 'GRADUATE'])\n90: \n91:         self.assertEqual(repr(YearInSchool.FRESHMAN), \"<YearInSchool.FRESHMAN: 'FR'>\")\n92:         self.assertEqual(YearInSchool.FRESHMAN.label, 'Freshman')\n93:         self.assertEqual(YearInSchool.FRESHMAN.value, 'FR')\n94:         self.assertEqual(YearInSchool['FRESHMAN'], YearInSchool.FRESHMAN)\n95:         self.assertEqual(YearInSchool('FR'), YearInSchool.FRESHMAN)\n96: \n97:         self.assertIsInstance(YearInSchool, type(models.Choices))\n98:         self.assertIsInstance(YearInSchool.FRESHMAN, YearInSchool)\n99:         self.assertIsInstance(YearInSchool.FRESHMAN.label, Promise)\n100:         self.assertIsInstance(YearInSchool.FRESHMAN.value, str)\n101: "
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "tests/model_fields/test_charfield.py",
+    "output": "1: from unittest import skipIf\n2: \n3: from django.core.exceptions import ValidationError\n4: from django.db import connection, models\n5: from django.test import SimpleTestCase, TestCase\n6: \n7: from .models import Post\n8: \n9: \n10: class TestCharField(TestCase):\n11: \n12:     def test_max_length_passed_to_formfield(self):\n13:         \"\"\"\n14:         CharField passes its max_length attribute to form fields created using\n15:         the formfield() method.\n16:         \"\"\"\n17:         cf1 = models.CharField()\n18:         cf2 = models.CharField(max_length=1234)\n19:         self.assertIsNone(cf1.formfield().max_length)\n20:         self.assertEqual(1234, cf2.formfield().max_length)\n21: \n22:     def test_lookup_integer_in_charfield(self):\n23:         self.assertEqual(Post.objects.filter(title=9).count(), 0)\n24: \n25:     @skipIf(connection.vendor == 'mysql', 'Running on MySQL requires utf8mb4 encoding (#18392)')\n26:     def test_emoji(self):\n27:         p = Post.objects.create(title='Smile \ud83d\ude00', body='Whatever.')\n28:         p.refresh_from_db()\n29:         self.assertEqual(p.title, 'Smile \ud83d\ude00')\n30: \n31:     def test_assignment_from_choice_enum(self):\n32:         class Event(models.TextChoices):\n33:             C = 'Carnival!'\n34:             F = 'Festival!'\n35: \n36:         p1 = Post.objects.create(title=Event.C, body=Event.F)\n37:         p1.refresh_from_db()\n38:         self.assertEqual(p1.title, 'Carnival!')\n39:         self.assertEqual(p1.body, 'Festival!')\n40:         self.assertEqual(p1.title, Event.C)\n41:         self.assertEqual(p1.body, Event.F)\n42:         p2 = Post.objects.get(title='Carnival!')\n43:         self.assertEqual(p1, p2)\n44:         self.assertEqual(p2.title, Event.C)\n45: \n46: \n47: class ValidationTests(SimpleTestCase):\n48: \n49:     class Choices(models.TextChoices):\n50:         C = 'c', 'C'\n51: \n52:     def test_charfield_raises_error_on_empty_string(self):\n53:         f = models.CharField()\n54:         with self.assertRaises(ValidationError):\n55:             f.clean('', None)\n56: \n57:     def test_charfield_cleans_empty_string_when_blank_true(self):\n58:         f = models.CharField(blank=True)\n59:         self.assertEqual('', f.clean('', None))\n60: \n61:     def test_charfield_with_choices_cleans_valid_choice(self):\n62:         f = models.CharField(max_length=1, choices=[('a', 'A'), ('b', 'B')])\n63:         self.assertEqual('a', f.clean('a', None))\n64: \n65:     def test_charfield_with_choices_raises_error_on_invalid_choice(self):\n66:         f = models.CharField(choices=[('a', 'A'), ('b', 'B')])\n67:         with self.assertRaises(ValidationError):\n68:             f.clean('not a', None)\n69: \n70:     def test_enum_choices_cleans_valid_string(self):\n71:         f = models.CharField(choices=self.Choices.choices, max_length=1)\n72:         self.assertEqual(f.clean('c', None), 'c')\n73: \n74:     def test_enum_choices_invalid_input(self):\n75:         f = models.CharField(choices=self.Choices.choices, max_length=1)\n76:         with self.assertRaises(ValidationError):\n77:             f.clean('a', None)\n78: \n79:     def test_charfield_raises_error_on_empty_input(self):\n80:         f = models.CharField(null=False)\n81:         with self.assertRaises(ValidationError):\n82:             f.clean(None, None)"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "",
+    "output": "Write a candidate test before submitting, or explicitly discard.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  }
+]

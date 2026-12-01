@@ -1,0 +1,83 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "BoundWidget",
+    "output": "django/forms/boundfield.py:49:            BoundWidget(self.field.widget, widget, self.form.renderer)\ndjango/forms/boundfield.py:247:class BoundWidget:"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/forms/boundfield.py",
+    "output": "220:         Wrapper around the field widget's `id_for_label` method.\n221:         Useful, for example, for focusing on this field regardless of whether\n222:         it has a single widget or a MultiWidget.\n223:         \"\"\"\n224:         widget = self.field.widget\n225:         id_ = widget.attrs.get('id') or self.auto_id\n226:         return widget.id_for_label(id_)\n227: \n228:     @cached_property\n229:     def initial(self):\n230:         return self.form.get_initial_for_field(self.field, self.name)\n231: \n232:     def build_widget_attrs(self, attrs, widget=None):\n233:         widget = widget or self.field.widget\n234:         attrs = dict(attrs)  # Copy attrs to avoid modifying the argument.\n235:         if widget.use_required_attribute(self.initial) and self.field.required and self.form.use_required_attribute:\n236:             attrs['required'] = True\n237:         if self.field.disabled:\n238:             attrs['disabled'] = True\n239:         return attrs\n240: \n241:     @property\n242:     def widget_type(self):\n243:         return re.sub(r'widget$|input$', '', self.field.widget.__class__.__name__.lower())\n244: \n245: \n246: @html_safe\n247: class BoundWidget:\n248:     \"\"\"\n249:     A container class used for iterating over widgets. This is useful for\n250:     widgets that have choices. For example, the following can be used in a\n251:     template:\n252: \n253:     {% for radio in myform.beatles %}\n254:       <label for=\"{{ radio.id_for_label }}\">\n255:         {{ radio.choice_label }}\n256:         <span class=\"radio\">{{ radio.tag }}</span>\n257:       </label>\n258:     {% endfor %}\n259:     \"\"\"\n260:     def __init__(self, parent_widget, data, renderer):\n261:         self.parent_widget = parent_widget\n262:         self.data = data\n263:         self.renderer = renderer\n264: \n265:     def __str__(self):\n266:         return self.tag(wrap_label=True)\n267: \n268:     def tag(self, wrap_label=False):\n269:         context = {'widget': {**self.data, 'wrap_label': wrap_label}}\n270:         return self.parent_widget._render(self.template_name, context, self.renderer)\n271: \n272:     @property\n273:     def template_name(self):\n274:         if 'template_name' in self.data:\n275:             return self.data['template_name']\n276:         return self.parent_widget.template_name\n277: \n278:     @property\n279:     def id_for_label(self):\n280:         return 'id_%s_%s' % (self.data['name'], self.data['index'])\n281: \n282:     @property\n283:     def choice_label(self):\n284:         return self.data['label']"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "CheckboxSelectMultiple",
+    "output": "django/contrib/admin/options.py:37:from django.forms.widgets import CheckboxSelectMultiple, SelectMultiple\ndjango/contrib/admin/options.py:279:                not isinstance(form_field.widget, (CheckboxSelectMultiple, AutocompleteSelectMultiple))):\ndjango/forms/boundfield.py:40:        CheckboxSelectMultiple produce one subwidget for each choice.\ndjango/forms/widgets.py:33:    'CheckboxSelectMultiple', 'MultiWidget', 'SplitDateTimeWidget',\ndjango/forms/widgets.py:776:class CheckboxSelectMultiple(RadioSelect):\ntests/admin_widgets/tests.py:153:                ManyToManyField: {'widget': forms.CheckboxSelectMultiple},\ntests/admin_widgets/tests.py:157:        self.assertIsInstance(field.widget.widget, forms.CheckboxSelectMultiple)\ntests/forms_tests/tests/test_forms.py:10:    BooleanField, CharField, CheckboxSelectMultiple, ChoiceField, DateField,\ntests/forms_tests/tests/test_forms.py:863:        # MultipleChoiceField can also be used with the CheckboxSelectMultiple widget.\ntests/forms_tests/tests/test_forms.py:868:                widget=CheckboxSelectMultiple,\ntests/forms_tests/widget_tests/test_checkboxselectmultiple.py:4:from django.forms import CheckboxSelectMultiple\ntests/forms_tests/widget_tests/test_checkboxselectmultiple.py:10:class CheckboxSelectMultipleTest(WidgetTest):\ntests/forms_tests/widget_tests/test_checkboxselectmultiple.py:11:    widget = CheckboxSelectMultiple\ntests/model_forms/test_modelchoicefield.py:6:from django.forms.widgets import CheckboxSelectMultiple\ntests/model_forms/test_modelchoicefield.py:283:        class CustomCheckboxSelectMultiple(CheckboxSelectMultiple):\ntests/model_forms/test_modelchoicefield.py:292:            widget = CustomCheckboxSelectMultiple\ntests/model_forms/tests.py:671:    def test_default_not_populated_on_checkboxselectmultiple(self):\ntests/model_forms/tests.py:673:            mode = forms.CharField(required=False, widget=forms.CheckboxSelectMultiple)\ntests/model_forms/tests.py:680:        # CheckboxSelectMultiple doesn't have a value in HTML form submission."
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  }
+]

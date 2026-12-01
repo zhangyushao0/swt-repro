@@ -1,0 +1,50 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "class BaseFormSet non_form_errors",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "invalid",
+    "input": "",
+    "output": "Extra data: line 2 column 1 (char 38)",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "nonform",
+    "output": "tests/test_client_regress/tests.py:661:        self.response_nonform_errors = self.getResponse({\ntests/test_client_regress/tests.py:749:    def test_no_nonform_error(self):\ntests/test_client_regress/tests.py:756:    def test_unknown_nonform_error(self):"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "django/forms/formsets.py",
+    "output": "1: from django.core.exceptions import ValidationError\n2: from django.forms import Form\n3: from django.forms.fields import BooleanField, IntegerField\n4: from django.forms.utils import ErrorList\n5: from django.forms.widgets import HiddenInput, NumberInput\n6: from django.utils.functional import cached_property\n7: from django.utils.html import html_safe\n8: from django.utils.safestring import mark_safe\n9: from django.utils.translation import gettext_lazy as _, ngettext\n10: \n11: __all__ = ('BaseFormSet', 'formset_factory', 'all_valid')\n12: \n13: # special field names\n14: TOTAL_FORM_COUNT = 'TOTAL_FORMS'\n15: INITIAL_FORM_COUNT = 'INITIAL_FORMS'\n16: MIN_NUM_FORM_COUNT = 'MIN_NUM_FORMS'\n17: MAX_NUM_FORM_COUNT = 'MAX_NUM_FORMS'\n18: ORDERING_FIELD_NAME = 'ORDER'\n19: DELETION_FIELD_NAME = 'DELETE'\n20: \n21: # default minimum number of forms in a formset\n22: DEFAULT_MIN_NUM = 0\n23: \n24: # default maximum number of forms in a formset, to prevent memory exhaustion\n25: DEFAULT_MAX_NUM = 1000\n26: \n27: \n28: class ManagementForm(Form):\n29:     \"\"\"\n30:     Keep track of how many form instances are displayed on the page. If adding\n31:     new forms via JavaScript, you should increment the count field of this form\n32:     as well.\n33:     \"\"\"\n34:     def __init__(self, *args, **kwargs):\n35:         self.base_fields[TOTAL_FORM_COUNT] = IntegerField(widget=HiddenInput)\n36:         self.base_fields[INITIAL_FORM_COUNT] = IntegerField(widget=HiddenInput)\n37:         # MIN_NUM_FORM_COUNT and MAX_NUM_FORM_COUNT are output with the rest of\n38:         # the management form, but only for the convenience of client-side\n39:         # code. The POST value of them returned from the client is not checked.\n40:         self.base_fields[MIN_NUM_FORM_COUNT] = IntegerField(required=False, widget=HiddenInput)\n41:         self.base_fields[MAX_NUM_FORM_COUNT] = IntegerField(required=False, widget=HiddenInput)\n42:         super().__init__(*args, **kwargs)\n43: \n44:     def clean(self):\n45:         cleaned_data = super().clean()\n46:         # When the management form is invalid, we don't know how many forms\n47:         # were submitted.\n48:         cleaned_data.setdefault(TOTAL_FORM_COUNT, 0)\n49:         cleaned_data.setdefault(INITIAL_FORM_COUNT, 0)\n50:         return cleaned_data\n51: \n52: \n53: @html_safe\n54: class BaseFormSet:\n55:     \"\"\"\n56:     A collection of instances of the same Form class.\n57:     \"\"\"\n58:     ordering_widget = NumberInput\n59:     default_error_messages = {\n60:         'missing_management_form': _(\n61:             'ManagementForm data is missing or has been tampered with. Missing fields: '\n62:             '%(field_names)s. You may need to file a bug report if the issue persists.'\n63:         ),\n64:     }\n65: \n66:     def __init__(self, data=None, files=None, auto_id='id_%s', prefix=None,\n67:                  initial=None, error_class=ErrorList, form_kwargs=None,\n68:                  error_messages=None):\n69:         self.is_bound = data is not None or files is not None\n70:         self.prefix = prefix or self.get_default_prefix()\n71:         self.auto_id = auto_id\n72:         self.data = data or {}\n73:         self.files = files or {}\n74:         self.initial = initial\n75:         self.form_kwargs = form_kwargs or {}\n76:         self.error_class = error_class\n77:         self._errors = None\n78:         self._non_form_errors = None\n79: \n80:         messages = {}\n81:         for cls in reversed(type(self).__mro__):\n82:             messages.update(getattr(cls, 'default_error_messages', {}))\n83:         if error_messages is not None:\n84:             messages.update(error_messages)\n85:         self.error_messages = messages\n86: \n87:     def __str__(self):\n88:         return self.as_table()\n89: \n90:     def __iter__(self):\n91:         \"\"\"Yield the forms in the order they should be rendered.\"\"\"\n92:         return iter(self.forms)\n93: \n94:     def __getitem__(self, index):\n95:         \"\"\"Return the form at the given index, based on the rendering order.\"\"\"\n96:         return self.forms[index]\n97: \n98:     def __len__(self):\n99:         return len(self.forms)\n100: \n101:     def __bool__(self):"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.forms import Form, formset_factory\n+from django.test import SimpleTestCase\n+\n+\n+class NonFormErrorsCSSClassTests(SimpleTestCase):\n+    def test_non_form_errors_have_nonform_error_class(self):\n+        class TestForm(Form):\n+            pass\n+\n+        FormSet = formset_factory(TestForm, extra=0)\n+        formset = FormSet(data={\"form-TOTAL_FORMS\": \"0\", \"form-INITIAL_FORMS\": \"0\"})\n+        formset.clean = lambda: (_ for _ in ()).throw(\n+            __import__(\"django\").core.exceptions.ValidationError(\"Formset error\")\n+        )\n+\n+        self.assertFalse(formset.is_valid())\n+        self.assertEqual(formset.non_form_errors().error_class, \"nonform\")\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.forms import Form, formset_factory\n+from django.test import SimpleTestCase\n+\n+\n+class NonFormErrorsCSSClassTests(SimpleTestCase):\n+    def test_non_form_errors_have_nonform_error_class(self):\n+        class TestForm(Form):\n+            pass\n+\n+        FormSet = formset_factory(TestForm, extra=0)\n+        formset = FormSet(data={\"form-TOTAL_FORMS\": \"0\", \"form-INITIAL_FORMS\": \"0\"})\n+        formset.clean = lambda: (_ for _ in ()).throw(\n+            __import__(\"django\").core.exceptions.ValidationError(\"Formset error\")\n+        )\n+\n+        self.assertFalse(formset.is_valid())\n+        self.assertEqual(formset.non_form_errors().error_class, \"nonform\")\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_non_form_errors_have_nonform_error_class (lookup.test_repro.NonFormErrorsCSSClassTests) ... Testing against Django installed in '/testbed/django'\nImporting application lookup\nFound 1 test(s).\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced).\nFAIL\n\n======================================================================\nFAIL: test_non_form_errors_have_nonform_error_class (lookup.test_repro.NonFormErrorsCSSClassTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 17, in test_non_form_errors_have_nonform_error_class\n    self.assertEqual(formset.non_form_errors().error_class, \"nonform\")\nAssertionError: 'errorlist' != 'nonform'\n- errorlist\n+ nonform\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nFAILED (failures=1)"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,17 @@\n+from django.forms import Form, formset_factory\n+from django.test import SimpleTestCase\n+\n+\n+class NonFormErrorsCSSClassTests(SimpleTestCase):\n+    def test_non_form_errors_have_nonform_error_class(self):\n+        class TestForm(Form):\n+            pass\n+\n+        FormSet = formset_factory(TestForm, extra=0)\n+        formset = FormSet(data={\"form-TOTAL_FORMS\": \"0\", \"form-INITIAL_FORMS\": \"0\"})\n+        formset.clean = lambda: (_ for _ in ()).throw(\n+            __import__(\"django\").core.exceptions.ValidationError(\"Formset error\")\n+        )\n+\n+        self.assertFalse(formset.is_valid())\n+        self.assertEqual(formset.non_form_errors().error_class, \"nonform\")\n",
+    "output": ""
+  }
+]

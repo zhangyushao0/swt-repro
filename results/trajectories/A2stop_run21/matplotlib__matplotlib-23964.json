@@ -1,0 +1,50 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "backend_ps test print_eps empty multiline text tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "test_backend_ps.py",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "backend_ps",
+    "output": "lib/matplotlib/backend_bases.py:75:    'eps': 'matplotlib.backends.backend_ps',\nlib/matplotlib/backend_bases.py:81:    'ps': 'matplotlib.backends.backend_ps',"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_backend_ps_regression.py b/lib/matplotlib/tests/test_backend_ps_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_backend_ps_regression.py\n@@ -0,0 +1,8 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_empty_line_in_text_saved_as_eps(tmp_path):\n+    fig, ax = plt.subplots()\n+    ax.annotate('\\nLower label', xy=(0, 0))\n+\n+    fig.savefig(tmp_path / 'figure.eps', format='eps')\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_backend_ps_regression.py b/lib/matplotlib/tests/test_backend_ps_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_backend_ps_regression.py\n@@ -0,0 +1,8 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_empty_line_in_text_saved_as_eps(tmp_path):\n+    fig, ax = plt.subplots()\n+    ax.annotate('\\nLower label', xy=(0, 0))\n+\n+    fig.savefig(tmp_path / 'figure.eps', format='eps')\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_backend_ps_regression.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_backend_ps_regression.py F                     [100%]\n\n=================================== FAILURES ===================================\n_____________________ test_empty_line_in_text_saved_as_eps _____________________\nlib/matplotlib/tests/test_backend_ps_regression.py:8: in test_empty_line_in_text_saved_as_eps\n    fig.savefig(tmp_path / 'figure.eps', format='eps')\nlib/matplotlib/figure.py:3275: in savefig\n    self.canvas.print_figure(fname, **kwargs)\nlib/matplotlib/backend_bases.py:2339: in print_figure\n    result = print_method(\nlib/matplotlib/backend_bases.py:2205: in <lambda>\n    print_method = functools.wraps(meth)(lambda *args, **kwargs: meth(\nlib/matplotlib/_api/deprecation.py:410: in wrapper\n    return func(*inner_args, **inner_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/backends/backend_ps.py:869: in _print_ps\n    printer(fmt, outfile, dpi=dpi, dsc_comments=dsc_comments,\nlib/matplotlib/backends/backend_ps.py:927: in _print_figure\n    self.figure.draw(renderer)\nlib/matplotlib/artist.py:74: in draw_wrapper\n    result = draw(artist, renderer, *args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/figure.py:3072: in draw\n    mimage._draw_list_compositing_images(\nlib/matplotlib/image.py:131: in _draw_list_compositing_images\n    a.draw(renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/axes/_base.py:3107: in draw\n    mimage._draw_list_compositing_images(\nlib/matplotlib/image.py:131: in _draw_list_compositing_images\n    a.draw(renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/text.py:2027: in draw\n    Text.draw(self, renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/text.py:768: in draw\n    textrenderer.draw_text(gc, x, y, clean_line,\nlib/matplotlib/backends/backend_ps.py:248: in wrapper\n    return meth(self, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/backends/backend_ps.py:673: in draw_text\n    for ps_name, xs_names in stream:\n        ^^^^^^^^^^^^^^^^^\nE   TypeError: cannot unpack non-iterable NoneType object\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_backend_ps_regression.py::test_empty_line_in_text_saved_as_eps\n============================== 1 failed in 6.36s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "diff --git a/lib/matplotlib/tests/test_backend_ps_regression.py b/lib/matplotlib/tests/test_backend_ps_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_backend_ps_regression.py\n@@ -0,0 +1,8 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_empty_line_in_text_saved_as_eps(tmp_path):\n+    fig, ax = plt.subplots()\n+    ax.annotate('\\nLower label', xy=(0, 0))\n+\n+    fig.savefig(tmp_path / 'figure.eps', format='eps')\n",
+    "output": ""
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "def hstack",
+    "output": "sympy/matrices/common.py:364:    def hstack(cls, *args):"
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "hstack",
+    "output": "sympy/holonomic/linearsolver.py:52:        aug = self.hstack(self.copy(), b.copy())\nsympy/matrices/common.py:364:    def hstack(cls, *args):\nsympy/matrices/common.py:372:        >>> Matrix.hstack(eye(2), 2*eye(2))\nsympy/matrices/matrices.py:1092:        return self.hstack(*p_cols), self.diag(*diag)\nsympy/matrices/matrices.py:1384:                _, pivots = self.hstack(*(small_basis + [v])).echelon_form(with_pivots=True)\nsympy/matrices/matrices.py:1409:            basis_mat = mat.hstack(*jordan_basis)\nsympy/matrices/sparse.py:248:        rv = M.hstack(*[solve(I[:, i]) for i in range(I.cols)])\nsympy/matrices/tests/test_commonmatrix.py:212:def test_hstack():\nsympy/matrices/tests/test_commonmatrix.py:215:    assert m == m.hstack(m)\nsympy/matrices/tests/test_commonmatrix.py:216:    assert m.hstack(m, m, m) == ShapingOnlyMatrix.hstack(m, m, m) == Matrix([\nsympy/matrices/tests/test_matrices.py:2441:    assert Matrix.hstack(eye(2), 2*eye(2)) == Matrix([\nsympy/matrices/tests/test_matrices.py:2452:    assert cls.hstack(cls(eye(2)), cls(2*eye(2))) == Matrix([\nsympy/matrices/tests/test_matrices.py:2460:    assert Matrix.hstack(AIm, A) == Matrix([[1, 1]])"
+  },
+  {
+    "step": 3,
+    "action": "write_test",
+    "input": "diff --git a/sympy/matrices/tests/test_repro.py b/sympy/matrices/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/matrices/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Matrix\n+\n+\n+def test_hstack_empty_matrices_preserves_all_columns():\n+    matrices = [Matrix.zeros(0, n) for n in range(4)]\n+    assert Matrix.hstack(*matrices).shape == (0, 6)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 4,
+    "action": "run_test",
+    "input": "diff --git a/sympy/matrices/tests/test_repro.py b/sympy/matrices/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/matrices/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Matrix\n+\n+\n+def test_hstack_empty_matrices_preserves_all_columns():\n+    matrices = [Matrix.zeros(0, n) for n in range(4)]\n+    assert Matrix.hstack(*matrices).shape == (0, 6)\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/matrices/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nrandom seed:        95257795\nhash randomization: on (PYTHONHASHSEED=2820218235)\n\nsympy/matrices/tests/test_repro.py[1] \ntest_hstack_empty_matrices_preserves_all_columns ok                         [OK]\n\n\n================== tests finished: 1 passed, in 0.00 seconds ==================="
+    },
+    "status": "pass"
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/sympy/matrices/tests/test_repro.py b/sympy/matrices/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/matrices/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Matrix\n+\n+\n+def test_hstack_empty_matrices_preserves_all_columns():\n+    matrices = [Matrix.zeros(0, n) for n in range(4)]\n+    assert Matrix.hstack(*matrices).shape == (0, 6)\n",
+    "output": ""
+  }
+]

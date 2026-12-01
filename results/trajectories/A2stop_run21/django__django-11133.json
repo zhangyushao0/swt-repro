@@ -1,0 +1,43 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "HttpResponse content tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "HttpResponse",
+    "output": "django/conf/global_settings.py:167:# Default charset to use for all HttpResponse objects, if a MIME type isn't\ndjango/contrib/admin/options.py:40:from django.http import HttpResponseRedirect\ndjango/contrib/admin/options.py:41:from django.http.response import HttpResponseBase\ndjango/contrib/admin/options.py:1157:        Determine the HttpResponse for the add_view stage.\ndjango/contrib/admin/sites.py:10:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/admin/sites.py:223:                    return HttpResponseRedirect(index_path)\ndjango/contrib/admin/sites.py:383:            return HttpResponseRedirect(index_path)\ndjango/contrib/admindocs/middleware.py:2:from django.http import HttpResponse\ndjango/contrib/admindocs/middleware.py:28:            response = HttpResponse()\ndjango/contrib/auth/admin.py:12:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/auth/admin.py:147:                return HttpResponseRedirect(\ndjango/contrib/auth/admin.py:193:        Determine the HttpResponse for the add_view stage. It mostly defers to\ndjango/contrib/auth/views.py:16:from django.http import HttpResponseRedirect, QueryDict\ndjango/contrib/auth/views.py:60:            return HttpResponseRedirect(redirect_to)\ndjango/contrib/auth/views.py:91:        return HttpResponseRedirect(self.get_success_url())\ndjango/contrib/contenttypes/views.py:5:from django.http import Http404, HttpResponseRedirect\ndjango/contrib/contenttypes/views.py:42:        return HttpResponseRedirect(absurl)\ndjango/contrib/contenttypes/views.py:86:        return HttpResponseRedirect('%s://%s%s' % (protocol, object_domain, absurl))\ndjango/contrib/flatpages/views.py:4:from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect\ndjango/contrib/flatpages/views.py:42:            return HttpResponsePermanentRedirect('%s/' % request.path)\ndjango/contrib/flatpages/views.py:69:    response = HttpResponse(template.render({'flatpage': f}, request))\ndjango/contrib/gis/shortcuts.py:5:from django.http import HttpResponse\ndjango/contrib/gis/shortcuts.py:26:    return HttpResponse(\ndjango/contrib/gis/shortcuts.py:37:    return HttpResponse(\ndjango/contrib/redirects/middleware.py:6:from django.http import HttpResponseGone, HttpResponsePermanentRedirect\ndjango/contrib/redirects/middleware.py:12:    response_gone_class = HttpResponseGone\ndjango/contrib/redirects/middleware.py:13:    response_redirect_class = HttpResponsePermanentRedirect\ndjango/contrib/syndication/views.py:6:from django.http import Http404, HttpResponse\ndjango/contrib/syndication/views.py:40:        response = HttpResponse(content_type=feedgen.content_type)\ndjango/core/handlers/base.py:72:        \"\"\"Return an HttpResponse object for the given HttpRequest.\"\"\""
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "response.py",
+    "output": "tests/responses/test_fileresponse.py:43:        self.assertEqual(response['Content-Disposition'], 'attachment; filename=\"test_fileresponse.py\"')"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,11 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content_is_preserved_as_bytes(self):\n+        content = b'My Content'\n+\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 5,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,11 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content_is_preserved_as_bytes(self):\n+        content = b'My Content'\n+\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_memoryview_content_is_preserved_as_bytes (lookup.test_repro.HttpResponseMemoryviewTests) ... FAIL\n\n======================================================================\nFAIL: test_memoryview_content_is_preserved_as_bytes (lookup.test_repro.HttpResponseMemoryviewTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 11, in test_memoryview_content_is_preserved_as_bytes\n    self.assertEqual(response.content, content)\nAssertionError: b'<memory at 0x7f4bd42ae108>' != b'My Content'\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "fail"
+  },
+  {
+    "step": 6,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,11 @@\n+from django.http import HttpResponse\n+from django.test import SimpleTestCase\n+\n+\n+class HttpResponseMemoryviewTests(SimpleTestCase):\n+    def test_memoryview_content_is_preserved_as_bytes(self):\n+        content = b'My Content'\n+\n+        response = HttpResponse(memoryview(content))\n+\n+        self.assertEqual(response.content, content)\n",
+    "output": ""
+  }
+]

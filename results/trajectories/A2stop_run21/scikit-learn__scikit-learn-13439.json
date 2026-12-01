@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "Pipeline slicing test",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sklearn/tests/test_pipeline_len_regression.py b/sklearn/tests/test_pipeline_len_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/sklearn/tests/test_pipeline_len_regression.py\n@@ -0,0 +1,16 @@\n+import numpy as np\n+from numpy.testing import assert_equal\n+\n+from sklearn.decomposition import PCA\n+from sklearn.linear_model import LogisticRegression\n+from sklearn.pipeline import Pipeline\n+\n+\n+def test_pipeline_len_and_full_slice():\n+    pipe = Pipeline([\n+        (\"pca\", PCA(n_components=1)),\n+        (\"classifier\", LogisticRegression()),\n+    ])\n+\n+    assert len(pipe) == 2\n+    assert_equal(pipe[:len(pipe)], pipe.steps)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/sklearn/tests/test_pipeline_len_regression.py b/sklearn/tests/test_pipeline_len_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/sklearn/tests/test_pipeline_len_regression.py\n@@ -0,0 +1,16 @@\n+import numpy as np\n+from numpy.testing import assert_equal\n+\n+from sklearn.decomposition import PCA\n+from sklearn.linear_model import LogisticRegression\n+from sklearn.pipeline import Pipeline\n+\n+\n+def test_pipeline_len_and_full_slice():\n+    pipe = Pipeline([\n+        (\"pca\", PCA(n_components=1)),\n+        (\"classifier\", LogisticRegression()),\n+    ])\n+\n+    assert len(pipe) == 2\n+    assert_equal(pipe[:len(pipe)], pipe.steps)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider sklearn/tests/test_pipeline_len_regression.py\n============================= test session starts ==============================\ncollected 1 item\n\nsklearn/tests/test_pipeline_len_regression.py F                          [100%]\n\n=================================== FAILURES ===================================\n_______________________ test_pipeline_len_and_full_slice _______________________\nsklearn/tests/test_pipeline_len_regression.py:15: in test_pipeline_len_and_full_slice\n    assert len(pipe) == 2\nE   TypeError: object of type 'Pipeline' has no len()\n=========================== short test summary info ============================\nFAILED sklearn/tests/test_pipeline_len_regression.py::test_pipeline_len_and_full_slice\n============================== 1 failed in 0.63s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/sklearn/tests/test_pipeline_len_regression.py b/sklearn/tests/test_pipeline_len_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/sklearn/tests/test_pipeline_len_regression.py\n@@ -0,0 +1,16 @@\n+import numpy as np\n+from numpy.testing import assert_equal\n+\n+from sklearn.decomposition import PCA\n+from sklearn.linear_model import LogisticRegression\n+from sklearn.pipeline import Pipeline\n+\n+\n+def test_pipeline_len_and_full_slice():\n+    pipe = Pipeline([\n+        (\"pca\", PCA(n_components=1)),\n+        (\"classifier\", LogisticRegression()),\n+    ])\n+\n+    assert len(pipe) == 2\n+    assert_equal(pipe[:len(pipe)], pipe.steps)\n",
+    "output": ""
+  }
+]

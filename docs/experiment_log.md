@@ -456,3 +456,75 @@ The A1 download cache reused immutable baseline objects with independent Git
 locks; B0 finished from the completed A1 cache. Both prediction files retain
 identical model/settings per run. Scoring still requires the Docker host.
 Agent tests now total 25 passed after the view-window metric regression check.
+
+
+## 2026-12-01: Final test scoring of B0, A1, A2 and A2stop (Zunyu)
+
+### A2 and A2stop generation through OpenRouter
+
+A2_run21 and A2stop_run21 were generated on the 70 test IDs with
+openai/gpt-6-luna through OpenRouter, pinned to the OpenAI provider with no
+fallback (snapshot openai/gpt-6-luna-20260922). Reasoning stays disabled and
+the caps match B0/A1: 12 calls and 6,000 completion tokens per issue. B0/A1
+were generated directly against api.openai.com.
+
+Through OpenRouter, luna with reasoning disabled often answers with two or
+three JSON actions in a row, or with a short note before the JSON. Direct
+OpenAI runs showed neither. The runner now keeps the first JSON object on the
+OpenRouter path only (`first_json_object`, recorded in settings as
+`first_json_action`); the direct OpenAI path is unchanged. Dev smoke runs
+20 (before the fix) and 23 (after) on django-14608, matplotlib-23314 and
+sympy-13031 were used only to check the protocol (results/predictions/
+A2*_run20.jsonl and A2*_run23.jsonl); they are not final results. Turning reasoning on would also avoid the problem but would
+change the model setting relative to B0/A1, so it was not used.
+
+OpenAI's moderation rejected a prompt four times during these runs
+(HTTP 400 "prompt was flagged as potentially violating our usage policy"),
+twice in each condition. The launch script resumed the run with --resume and
+the same case completed on the next attempt; no case was skipped. The first
+A2 attempt also crashed on a git fetch race because A2 and A2stop shared
+.venv/agent-repos; each condition then used its own --cache copy.
+
+Generation (unscored), from scoring/generation_summary.py
+(results/tables/final_generation_all_run21.json):
+
+| Run | Submissions | No submission | Model calls | Issues with loops | Repeated invalid actions | Repaired / opportunities | Estimated USD |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A2_run21 | 43 | 27 | 739 | 22 | 7 | 7 / 13 | 0.2605 |
+| A2stop_run21 | 59 | 11 | 476 | 0 | 38 | 1 / 11 | 0.1326 |
+
+Both files pass check_predictions.py --split test with 0 errors.
+
+### Gold check on the test split and exclusions
+
+sanity_gold_run2 ran the developer tests on all 70 test IDs, 3 reps. The
+matplotlib env image exec.env.x86_64.bc7872d535a60a6ea04d27 (unpinned
+environment.yml with gtk4) hung in the conda solve for over two hours and held
+the build lock that the gold run and both generators waited on. The image was
+rebuilt under the same tag with `python=3.11` added to the environment.yml;
+the original setup script installs python=3.11 right after the solve anyway,
+and the later pip step pins numpy and the other core packages, so the
+resulting environment matches (Python 3.11.18, numpy 1.25.2). The same image
+is used by every condition. Gold rep1 of matplotlib-23964 and -23987 had
+failed on the hung build and was rerun for those two IDs only.
+
+Final gold: 69/70 fail on the buggy code, 56/70 reproduce, 1 flaky
+(matplotlib-23987: test_compressed1 failed after the fix in one of three reps),
+0 harness errors. `harness.update_excluded sanity_gold_run2` writes 14 test
+exclusions to data/splits/excluded.csv: 13 gold_not_repro and 1 gold_flaky.
+
+### Results (56 test instances after exclusions)
+
+Full tables: results/tables/final_all_run21.md (and final_B0_vs_A1.md).
+
+| Condition | Empty | Fails | Reproduces | False-repro rate | USD | USD per reproduction |
+|---|---:|---:|---:|---:|---:|---:|
+| B0_run21 | 11 | 39 (69.6%) | 15 (26.8%) | 61.5% | 0.0093 | 0.0006 |
+| A1_run21 | 10 | 42 (75.0%) | 24 (42.9%) | 42.9% | 0.1223 | 0.0051 |
+| A2_run21 | 20 | 28 (50.0%) | 21 (37.5%) | 25.0% | 0.2078 | 0.0099 |
+| A2stop_run21 | 8 | 44 (78.6%) | 26 (46.4%) | 40.9% | 0.1028 | 0.0040 |
+
+Exact McNemar on reproduces: B0 vs A1 p=0.035 (3 vs 12 discordant),
+B0 vs A2stop p=0.007 (2 vs 13), B0 vs A2 p=0.210, and no significant
+difference among A1, A2 and A2stop (p >= 0.33). No error, flaky or harness
+error remains in any condition. A3 waits on a checker adapter for luna.

@@ -1,0 +1,74 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "_build_app_dict",
+    "output": "django/contrib/admin/sites.py:433:    def _build_app_dict(self, request, label=None):\ndjango/contrib/admin/sites.py:506:        app_dict = self._build_app_dict(request)\ndjango/contrib/admin/sites.py:537:        app_dict = self._build_app_dict(request, app_label)"
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "app_list",
+    "output": "django/contrib/admin/sites.py:290:                re_path(regex, wrap(self.app_index), name='app_list'),\ndjango/contrib/admin/sites.py:317:            'available_apps': self.get_app_list(request),\ndjango/contrib/admin/sites.py:489:                        'admin:app_list',\ndjango/core/management/commands/dumpdata.py:103:            app_list = dict.fromkeys(\ndjango/core/management/commands/dumpdata.py:110:            app_list = {}\ndjango/core/management/commands/dumpdata.py:125:                    app_list_value = app_list.setdefault(app_config, [])\ndjango/core/serializers/__init__.py:160:def sort_dependencies(app_list, allow_cycles=False):\ndjango/core/serializers/__init__.py:173:    for app_config, model_list in app_list:\ndjango/urls/base.py:54:                app_list = resolver.app_dict[ns]\ndjango/urls/base.py:56:                if current_ns and current_ns in app_list:\ndjango/urls/base.py:60:                elif ns not in app_list:\ntests/admin_views/test_nav_sidebar.py:82:    def test_included_app_list_template_context_fully_set(self):\ntests/admin_views/tests.py:982:        confirm_good_url = reverse('admin:app_list',\ntests/admin_views/tests.py:987:            reverse('admin:app_list', kwargs={'app_label': 'this_should_fail'})\ntests/admin_views/tests.py:989:            reverse('admin:app_list', args=('admin_views2',))"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "django/contrib/admin/sites.py",
+    "output": "420:     def catch_all_view(self, request, url):\n421:         if settings.APPEND_SLASH and not url.endswith('/'):\n422:             urlconf = getattr(request, 'urlconf', None)\n423:             path = '%s/' % request.path_info\n424:             try:\n425:                 match = resolve(path, urlconf)\n426:             except Resolver404:\n427:                 pass\n428:             else:\n429:                 if getattr(match.func, 'should_append_slash', True):\n430:                     return HttpResponsePermanentRedirect(path)\n431:         raise Http404\n432: \n433:     def _build_app_dict(self, request, label=None):\n434:         \"\"\"\n435:         Build the app dictionary. The optional `label` parameter filters models\n436:         of a specific app.\n437:         \"\"\"\n438:         app_dict = {}\n439: \n440:         if label:\n441:             models = {\n442:                 m: m_a for m, m_a in self._registry.items()\n443:                 if m._meta.app_label == label\n444:             }\n445:         else:\n446:             models = self._registry\n447: \n448:         for model, model_admin in models.items():\n449:             app_label = model._meta.app_label\n450: \n451:             has_module_perms = model_admin.has_module_permission(request)\n452:             if not has_module_perms:\n453:                 continue\n454: \n455:             perms = model_admin.get_model_perms(request)\n456: \n457:             # Check whether user has any perm for this module.\n458:             # If so, add the module to the model_list.\n459:             if True not in perms.values():\n460:                 continue\n461: \n462:             info = (app_label, model._meta.model_name)\n463:             model_dict = {\n464:                 'name': capfirst(model._meta.verbose_name_plural),\n465:                 'object_name': model._meta.object_name,\n466:                 'perms': perms,\n467:                 'admin_url': None,\n468:                 'add_url': None,\n469:             }\n470:             if perms.get('change') or perms.get('view'):\n471:                 model_dict['view_only'] = not perms.get('change')\n472:                 try:\n473:                     model_dict['admin_url'] = reverse('admin:%s_%s_changelist' % info, current_app=self.name)\n474:                 except NoReverseMatch:\n475:                     pass\n476:             if perms.get('add'):\n477:                 try:\n478:                     model_dict['add_url'] = reverse('admin:%s_%s_add' % info, current_app=self.name)\n479:                 except NoReverseMatch:\n480:                     pass\n481: \n482:             if app_label in app_dict:\n483:                 app_dict[app_label]['models'].append(model_dict)\n484:             else:\n485:                 app_dict[app_label] = {\n486:                     'name': apps.get_app_config(app_label).verbose_name,\n487:                     'app_label': app_label,\n488:                     'app_url': reverse(\n489:                         'admin:app_list',\n490:                         kwargs={'app_label': app_label},\n491:                         current_app=self.name,\n492:                     ),\n493:                     'has_module_perms': has_module_perms,\n494:                     'models': [model_dict],\n495:                 }\n496: \n497:         if label:\n498:             return app_dict.get(label)\n499:         return app_dict\n500: \n501:     def get_app_list(self, request):\n502:         \"\"\"\n503:         Return a sorted list of all the installed apps that have been\n504:         registered in this site.\n505:         \"\"\"\n506:         app_dict = self._build_app_dict(request)\n507: \n508:         # Sort the apps alphabetically.\n509:         app_list = sorted(app_dict.values(), key=lambda x: x['name'].lower())\n510: \n511:         # Sort the models alphabetically within each app.\n512:         for app in app_list:\n513:             app['models'].sort(key=lambda x: x['name'])\n514: \n515:         return app_list\n516: \n517:     def index(self, request, extra_context=None):\n518:         \"\"\"\n519:         Display the main admin index page, which lists all of the installed\n520:         apps that have been registered in this site."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "AdminSite get_app_list tests",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "AdminSiteTestCase",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "class AdminSite",
+    "output": "django/contrib/admin/decorators.py:95:            raise ValueError('site must subclass AdminSite')\ndjango/contrib/admin/sites.py:38:class AdminSite:\ntests/admin_registration/tests.py:132:        with self.assertRaisesMessage(ValueError, 'site must subclass AdminSite'):\ntests/admin_views/test_nav_sidebar.py:8:class AdminSiteWithSidebar(admin.AdminSite):\ntests/admin_views/test_nav_sidebar.py:12:class AdminSiteWithoutSidebar(admin.AdminSite):\ntests/admin_views/tests.py:6526:class AdminSiteFinalCatchAllPatternTests(TestCase):"
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/admin_views/tests.py imports",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "view_file",
+    "input": "tests/admin_views/tests.py",
+    "output": "1: import datetime\n2: import os\n3: import re\n4: import unittest\n5: from unittest import mock\n6: from urllib.parse import parse_qsl, urljoin, urlparse\n7: \n8: import pytz\n9: \n10: try:\n11:     import zoneinfo\n12: except ImportError:\n13:     try:\n14:         from backports import zoneinfo\n15:     except ImportError:\n16:         zoneinfo = None\n17: \n18: from django.contrib import admin\n19: from django.contrib.admin import AdminSite, ModelAdmin\n20: from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME\n21: from django.contrib.admin.models import ADDITION, DELETION, LogEntry\n22: from django.contrib.admin.options import TO_FIELD_VAR\n23: from django.contrib.admin.templatetags.admin_urls import add_preserved_filters\n24: from django.contrib.admin.tests import AdminSeleniumTestCase\n25: from django.contrib.admin.utils import quote\n26: from django.contrib.admin.views.main import IS_POPUP_VAR\n27: from django.contrib.auth import REDIRECT_FIELD_NAME, get_permission_codename\n28: from django.contrib.auth.models import Group, Permission, User\n29: from django.contrib.contenttypes.models import ContentType\n30: from django.core import mail\n31: from django.core.checks import Error\n32: from django.core.files import temp as tempfile\n33: from django.forms.utils import ErrorList\n34: from django.template.response import TemplateResponse\n35: from django.test import (\n36:     TestCase, modify_settings, override_settings, skipUnlessDBFeature,\n37: )\n38: from django.test.utils import override_script_prefix\n39: from django.urls import NoReverseMatch, resolve, reverse\n40: from django.utils import formats, translation\n41: from django.utils.cache import get_max_age\n42: from django.utils.encoding import iri_to_uri\n43: from django.utils.html import escape\n44: from django.utils.http import urlencode\n45: \n46: from . import customadmin\n47: from .admin import CityAdmin, site, site2\n48: from .models import (\n49:     Actor, AdminOrderedAdminMethod, AdminOrderedCallable, AdminOrderedField,\n50:     AdminOrderedModelMethod, Album, Answer, Answer2, Article, BarAccount, Book,\n51:     Bookmark, Category, Chapter, ChapterXtra1, ChapterXtra2, Character, Child,\n52:     Choice, City, Collector, Color, ComplexSortedPerson, CoverLetter,\n53:     CustomArticle, CyclicOne, CyclicTwo, DooHickey, Employee, EmptyModel,\n54:     Fabric, FancyDoodad, FieldOverridePost, FilteredManager, FooAccount,\n55:     FoodDelivery, FunkyTag, Gallery, Grommet, Inquisition, Language, Link,\n56:     MainPrepopulated, Media, ModelWithStringPrimaryKey, OtherStory, Paper,\n57:     Parent, ParentWithDependentChildren, ParentWithUUIDPK, Person, Persona,\n58:     Picture, Pizza, Plot, PlotDetails, PluggableSearchPerson, Podcast, Post,\n59:     PrePopulatedPost, Promo, Question, ReadablePizza, ReadOnlyPizza,\n60:     ReadOnlyRelatedField, Recommendation, Recommender, RelatedPrepopulated,\n61:     RelatedWithUUIDPKModel, Report, Restaurant, RowLevelChangePermissionModel,\n62:     SecretHideout, Section, ShortMessage, Simple, Song, State, Story,\n63:     SuperSecretHideout, SuperVillain, Telegram, TitleTranslation, Topping,\n64:     UnchangeableObject, UndeletableObject, UnorderedObject, UserProxy, Villain,\n65:     Vodcast, Whatsit, Widget, Worker, WorkHour,\n66: )\n67: \n68: ERROR_MESSAGE = \"Please enter the correct username and password \\\n69: for a staff account. Note that both fields may be case-sensitive.\"\n70: \n71: MULTIPART_ENCTYPE = 'enctype=\"multipart/form-data\"'\n72: \n73: \n74: def make_aware_datetimes(dt, iana_key):\n75:     \"\"\"Makes one aware datetime for each supported time zone provider.\"\"\"\n76:     yield pytz.timezone(iana_key).localize(dt, is_dst=None)\n77: \n78:     if zoneinfo is not None:\n79:         yield dt.replace(tzinfo=zoneinfo.ZoneInfo(iana_key))\n80: \n81: \n82: class AdminFieldExtractionMixin:\n83:     \"\"\"\n84:     Helper methods for extracting data from AdminForm.\n85:     \"\"\"\n86:     def get_admin_form_fields(self, response):\n87:         \"\"\"\n88:         Return a list of AdminFields for the AdminForm in the response.\n89:         \"\"\"\n90:         fields = []\n91:         for fieldset in response.context['adminform']:\n92:             for field_line in fieldset:\n93:                 fields.extend(field_line)\n94:         return fields\n95: \n96:     def get_admin_readonly_fields(self, response):\n97:         \"\"\"\n98:         Return the readonly fields for the response's AdminForm.\n99:         \"\"\"\n100:         return [f for f in self.get_admin_form_fields(response) if f.is_readonly]\n101: "
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "test_app_list",
+    "output": "tests/admin_views/tests.py:2393:    def test_app_list_permissions(self):"
+  },
+  {
+    "step": 10,
+    "action": "search",
+    "input": "app_list context model class model_dict",
+    "output": "No matches."
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "class AdminSite get_app_list test app_list model permissions tests/admin_views/tests.py",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "diff --git a/tests/admin_views/test_app_list_model_class.py b/tests/admin_views/test_app_list_model_class.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/admin_views/test_app_list_model_class.py\n@@ -0,0 +1,21 @@\n+from django.contrib.admin import AdminSite\n+from django.contrib.auth.models import User\n+from django.test import RequestFactory, SimpleTestCase\n+\n+from .models import Actor\n+\n+\n+class AppListModelClassTests(SimpleTestCase):\n+    def test_get_app_list_includes_model_class(self):\n+        site = AdminSite()\n+        site.register(Actor)\n+        request = RequestFactory().get('/admin/')\n+        request.user = User(is_staff=True, is_active=True, is_superuser=True)\n+\n+        app_list = site.get_app_list(request)\n+        actor_info = next(\n+            model for app in app_list for model in app['models']\n+            if model['object_name'] == Actor._meta.object_name\n+        )\n+\n+        self.assertIs(actor_info['model'], Actor)\n",
+    "output": "Candidate saved."
+  }
+]

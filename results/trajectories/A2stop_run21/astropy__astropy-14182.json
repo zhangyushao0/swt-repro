@@ -1,0 +1,66 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "class RST",
+    "output": "astropy/io/ascii/rst.py:35:class RST(FixedWidth):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "astropy/io/ascii/rst.py",
+    "output": "1: # Licensed under a 3-clause BSD style license\n2: \"\"\"\n3: :Author: Simon Gibbons (simongibbons@gmail.com)\n4: \"\"\"\n5: \n6: \n7: from .core import DefaultSplitter\n8: from .fixedwidth import (\n9:     FixedWidth,\n10:     FixedWidthData,\n11:     FixedWidthHeader,\n12:     FixedWidthTwoLineDataSplitter,\n13: )\n14: \n15: \n16: class SimpleRSTHeader(FixedWidthHeader):\n17:     position_line = 0\n18:     start_line = 1\n19:     splitter_class = DefaultSplitter\n20:     position_char = \"=\"\n21: \n22:     def get_fixedwidth_params(self, line):\n23:         vals, starts, ends = super().get_fixedwidth_params(line)\n24:         # The right hand column can be unbounded\n25:         ends[-1] = None\n26:         return vals, starts, ends\n27: \n28: \n29: class SimpleRSTData(FixedWidthData):\n30:     start_line = 3\n31:     end_line = -1\n32:     splitter_class = FixedWidthTwoLineDataSplitter\n33: \n34: \n35: class RST(FixedWidth):\n36:     \"\"\"reStructuredText simple format table.\n37: \n38:     See: https://docutils.sourceforge.io/docs/ref/rst/restructuredtext.html#simple-tables\n39: \n40:     Example::\n41: \n42:         ==== ===== ======\n43:         Col1  Col2  Col3\n44:         ==== ===== ======\n45:           1    2.3  Hello\n46:           2    4.5  Worlds\n47:         ==== ===== ======\n48: \n49:     Currently there is no support for reading tables which utilize continuation lines,\n50:     or for ones which define column spans through the use of an additional\n51:     line of dashes in the header.\n52: \n53:     \"\"\"\n54: \n55:     _format_name = \"rst\"\n56:     _description = \"reStructuredText simple table\"\n57:     data_class = SimpleRSTData\n58:     header_class = SimpleRSTHeader\n59: \n60:     def __init__(self):\n61:         super().__init__(delimiter_pad=None, bookend=False)\n62: \n63:     def write(self, lines):\n64:         lines = super().write(lines)\n65:         lines = [lines[1]] + lines + [lines[1]]\n66:         return lines"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "header_rows",
+    "output": "astropy/io/ascii/fixedwidth.py:97:        header_rows = getattr(self, \"header_rows\", [\"name\"])\nastropy/io/ascii/fixedwidth.py:163:            line = self.get_line(lines, start_line + header_rows.index(\"name\"))\nastropy/io/ascii/fixedwidth.py:168:        for ii, attr in enumerate(header_rows):\nastropy/io/ascii/tests/test_fixedwidth.py:564:def test_fixed_width_header_rows():\nastropy/io/ascii/tests/test_fixedwidth.py:575:    header_rows = [\"dtype\", \"name\", \"unit\", \"format\", \"description\"]\nastropy/io/ascii/tests/test_fixedwidth.py:576:    dat = ascii.read(tbl, format=\"fixed_width\", delimiter=\"|\", header_rows=header_rows)"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "astropy/io/ascii/fixedwidth.py",
+    "output": "1: # Licensed under a 3-clause BSD style license - see LICENSE.rst\n2: \"\"\"An extensible ASCII table reader and writer.\n3: \n4: fixedwidth.py:\n5:   Read or write a table with fixed width columns.\n6: \n7: :Copyright: Smithsonian Astrophysical Observatory (2011)\n8: :Author: Tom Aldcroft (aldcroft@head.cfa.harvard.edu)\n9: \"\"\"\n10: \n11: \n12: from . import basic, core\n13: from .core import DefaultSplitter, InconsistentTableError\n14: \n15: \n16: class FixedWidthSplitter(core.BaseSplitter):\n17:     \"\"\"\n18:     Split line based on fixed start and end positions for each ``col`` in\n19:     ``self.cols``.\n20: \n21:     This class requires that the Header class will have defined ``col.start``\n22:     and ``col.end`` for each column.  The reference to the ``header.cols`` gets\n23:     put in the splitter object by the base Reader.read() function just in time\n24:     for splitting data lines by a ``data`` object.\n25: \n26:     Note that the ``start`` and ``end`` positions are defined in the pythonic\n27:     style so line[start:end] is the desired substring for a column.  This splitter\n28:     class does not have a hook for ``process_lines`` since that is generally not\n29:     useful for fixed-width input.\n30: \n31:     \"\"\"\n32: \n33:     delimiter_pad = \"\"\n34:     bookend = False\n35:     delimiter = \"|\"\n36: \n37:     def __call__(self, lines):\n38:         for line in lines:\n39:             vals = [line[x.start : x.end] for x in self.cols]\n40:             if self.process_val:\n41:                 yield [self.process_val(x) for x in vals]\n42:             else:\n43:                 yield vals\n44: \n45:     def join(self, vals, widths):\n46:         pad = self.delimiter_pad or \"\"\n47:         delimiter = self.delimiter or \"\"\n48:         padded_delim = pad + delimiter + pad\n49:         if self.bookend:\n50:             bookend_left = delimiter + pad\n51:             bookend_right = pad + delimiter\n52:         else:\n53:             bookend_left = \"\"\n54:             bookend_right = \"\"\n55:         vals = [\" \" * (width - len(val)) + val for val, width in zip(vals, widths)]\n56:         return bookend_left + padded_delim.join(vals) + bookend_right\n57: \n58: \n59: class FixedWidthHeaderSplitter(DefaultSplitter):\n60:     \"\"\"Splitter class that splits on ``|``.\"\"\"\n61: \n62:     delimiter = \"|\"\n63: \n64: \n65: class FixedWidthHeader(basic.BasicHeader):\n66:     \"\"\"\n67:     Fixed width table header reader.\n68:     \"\"\"\n69: \n70:     splitter_class = FixedWidthHeaderSplitter\n71:     \"\"\" Splitter class for splitting data lines into columns \"\"\"\n72:     position_line = None  # secondary header line position\n73:     \"\"\" row index of line that specifies position (default = 1) \"\"\"\n74:     set_of_position_line_characters = set(r'`~!#$%^&*-_+=\\|\":' + \"'\")\n75: \n76:     def get_line(self, lines, index):\n77:         for i, line in enumerate(self.process_lines(lines)):\n78:             if i == index:\n79:                 break\n80:         else:  # No header line matching\n81:             raise InconsistentTableError(\"No header line found in table\")\n82:         return line\n83: \n84:     def get_cols(self, lines):\n85:         \"\"\"\n86:         Initialize the header Column objects from the table ``lines``.\n87: \n88:         Based on the previously set Header attributes find or create the column names.\n89:         Sets ``self.cols`` with the list of Columns.\n90: \n91:         Parameters\n92:         ----------\n93:         lines : list\n94:             List of table lines\n95: \n96:         \"\"\"\n97:         header_rows = getattr(self, \"header_rows\", [\"name\"])\n98: \n99:         # See \"else\" clause below for explanation of start_line and position_line\n100:         start_line = core._get_line_index(self.start_line, self.process_lines(lines))\n101:         position_line = core._get_line_index("
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "RST(",
+    "output": "astropy/coordinates/tests/test_sky_coord.py:2068:    class MockHeliographicStonyhurst(BaseCoordinateFrame):\nastropy/coordinates/tests/test_sky_coord.py:2085:    fr = MockHeliographicStonyhurst(lon=1 * u.deg, lat=2 * u.deg, radius=10 * u.au)\nastropy/extern/ply/yacc.py:1498:        self.First        = {}      # A dictionary of precomputed FIRST(x) symbols\nastropy/extern/ply/yacc.py:1796:    # _first()\nastropy/extern/ply/yacc.py:1803:    def _first(self, beta):\nastropy/io/ascii/rst.py:35:class RST(FixedWidth):\nastropy/io/fits/connect.py:201:                    f\" table (hdu={first(tables)})\",\nastropy/io/fits/connect.py:204:                hdu = first(tables)\nastropy/io/fits/connect.py:230:                        f\"(hdu={first(tables)}) instead. This will\"\nastropy/io/fits/hdu/base.py:970:        return first(header.keys()) not in (\"SIMPLE\", \"XTENSION\")\nastropy/io/fits/util.py:150:def first(iterable):\nastropy/io/fits/util.py:157:    >>> first(a)\nastropy/stats/sigma_clipping.py:22:def _move_tuple_axes_first(array, axis):\nastropy/stats/sigma_clipping.py:52:        array = _move_tuple_axes_first(array, axis=axis)\nastropy/stats/sigma_clipping.py:65:        array = _move_tuple_axes_first(array, axis=axis)\nastropy/units/tests/test_units.py:455:def test_compose_best_unit_first():\nastropy/wcs/wcs.py:3241:    def reorient_celestial_first(self):"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "run_test",
+    "input": "",
+    "output": "Duplicate action blocked. Use a different query, revise the test, or submit.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

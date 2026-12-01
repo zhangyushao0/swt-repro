@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "def vel",
+    "output": "sympy/physics/vector/point.py:499:    def vel(self, frame):"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sympy/physics/vector/tests/test_repro.py b/sympy/physics/vector/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.mechanics import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_velocity_from_position_and_frame():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/sympy/physics/vector/tests/test_repro.py b/sympy/physics/vector/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.mechanics import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_velocity_from_position_and_frame():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/physics/vector/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        19293640\nhash randomization: on (PYTHONHASHSEED=1659827265)\n\nsympy/physics/vector/tests/test_repro.py[1] \ntest_velocity_from_position_and_frame E                                   [FAIL]\n\n\n________________________________________________________________________________\n sympy/physics/vector/tests/test_repro.py:test_velocity_from_position_and_frame \nTraceback (most recent call last):\n  File \"/testbed/sympy/physics/vector/tests/test_repro.py\", line 13, in test_velocity_from_position_and_frame\n    assert Q.vel(A) == r.dt(A)\n  File \"/testbed/sympy/physics/vector/point.py\", line 522, in vel\n    raise ValueError('Velocity of point ' + self.name + ' has not been'\nValueError: Velocity of point Q has not been defined in ReferenceFrame A\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.39 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/sympy/physics/vector/tests/test_repro.py b/sympy/physics/vector/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_repro.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.mechanics import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_velocity_from_position_and_frame():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": ""
+  }
+]

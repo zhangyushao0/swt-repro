@@ -1,0 +1,89 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "range lookup",
+    "output": "tests/expressions/tests.py:861:        # Range lookups can use F() expressions for integers."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "resolve_lookup_value",
+    "output": "django/db/models/sql/query.py:1072:    def resolve_lookup_value(self, value, can_reuse, allow_joins):\ndjango/db/models/sql/query.py:1081:                self.resolve_lookup_value(sub_value, can_reuse, allow_joins)\ndjango/db/models/sql/query.py:1278:        value = self.resolve_lookup_value(value, can_reuse, allow_joins)"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "class .*TestCase.*lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "lookup tests directory",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "NamedTuple __range",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,13 @@\n+from collections import namedtuple\n+\n+from django.db.models import IntegerField, Value\n+from django.test import SimpleTestCase\n+\n+\n+class RangeLookupNamedTupleTests(SimpleTestCase):\n+    def test_named_tuple_range_lookup(self):\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(Value(1, output_field=IntegerField()), Value(3, output_field=IntegerField()))\n+\n+        query = IntegerField().get_lookup('range')\n+        self.assertIsNotNone(query)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,13 @@\n+from collections import namedtuple\n+\n+from django.db.models import IntegerField, Value\n+from django.test import SimpleTestCase\n+\n+\n+class RangeLookupNamedTupleTests(SimpleTestCase):\n+    def test_named_tuple_range_lookup(self):\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(Value(1, output_field=IntegerField()), Value(3, output_field=IntegerField()))\n+\n+        query = IntegerField().get_lookup('range')\n+        self.assertIsNotNone(query)\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_named_tuple_range_lookup (lookup.test_repro.RangeLookupNamedTupleTests) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "pass"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,22 @@\n+from collections import namedtuple\n+\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class RangeLookupNamedTupleTests(TestCase):\n+    def test_named_tuple_range_lookup(self):\n+        class Item(models.Model):\n+            value = models.IntegerField()\n+\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(1, 3)\n+\n+        # Resolving the range lookup must preserve the two named-tuple values.\n+        query = Item.objects.all().query\n+        resolved = query.resolve_lookup_value(bounds, set(), True)\n+        self.assertEqual(resolved, bounds)\n+        self.assertIsInstance(resolved, Bounds)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 10,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,22 @@\n+from collections import namedtuple\n+\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class RangeLookupNamedTupleTests(TestCase):\n+    def test_named_tuple_range_lookup(self):\n+        class Item(models.Model):\n+            value = models.IntegerField()\n+\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(1, 3)\n+\n+        # Resolving the range lookup must preserve the two named-tuple values.\n+        query = Item.objects.all().query\n+        resolved = query.resolve_lookup_value(bounds, set(), True)\n+        self.assertEqual(resolved, bounds)\n+        self.assertIsInstance(resolved, Bounds)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): other.\nOperations to perform:\n  Synchronize unmigrated apps: auth, contenttypes, lookup, messages, sessions, staticfiles\n  Apply all migrations: admin, sites\nSynchronizing apps without migrations:\n  Creating tables...\n    Creating table django_content_type\n    Creating table auth_permission\n    Creating table auth_group\n    Creating table auth_user\n    Creating table django_session\n    Creating table lookup_alarm\n    Creating table lookup_author\n    Creating table lookup_article\n    Creating table lookup_tag\n    Creating table lookup_season\n    Creating table lookup_game\n    Creating table lookup_player\n    Creating table lookup_product\n    Creating table lookup_stock\n    Creating table lookup_freebie\n    Running deferred SQL...\nRunning migrations:\n  Applying admin.0001_initial... OK\n  Applying admin.0002_logentry_remove_auto_add... OK\n  Applying admin.0003_logentry_add_action_flag_choices... OK\n  Applying sites.0001_initial... OK\n  Applying sites.0002_alter_domain_unique...Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...\n OK\ntest_named_tuple_range_lookup (lookup.test_repro.RangeLookupNamedTupleTests) ... ERROR\n\n======================================================================\nERROR: test_named_tuple_range_lookup (lookup.test_repro.RangeLookupNamedTupleTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 20, in test_named_tuple_range_lookup\n    resolved = query.resolve_lookup_value(bounds, set(), True)\n  File \"/testbed/django/db/models/sql/query.py\", line 1082, in resolve_lookup_value\n    for sub_value in value\nTypeError: __new__() missing 1 required positional argument: 'far'\n\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nFAILED (errors=1)\nDestroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "fail"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,20 @@\n+from collections import namedtuple\n+\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class RangeLookupNamedTupleTests(TestCase):\n+    def test_named_tuple_range_lookup(self):\n+        class Item(models.Model):\n+            value = models.IntegerField()\n+\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(1, 3)\n+\n+        resolved = Item.objects.all().query.resolve_lookup_value(bounds, set(), True)\n+        self.assertEqual(resolved, bounds)\n+        self.assertIsInstance(resolved, Bounds)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 12,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,20 @@\n+from collections import namedtuple\n+\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class RangeLookupNamedTupleTests(TestCase):\n+    def test_named_tuple_range_lookup(self):\n+        class Item(models.Model):\n+            value = models.IntegerField()\n+\n+            class Meta:\n+                app_label = 'lookup'\n+\n+        Bounds = namedtuple('Bounds', ('near', 'far'))\n+        bounds = Bounds(1, 3)\n+\n+        resolved = Item.objects.all().query.resolve_lookup_value(bounds, set(), True)\n+        self.assertEqual(resolved, bounds)\n+        self.assertIsInstance(resolved, Bounds)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): other.\nOperations to perform:\n  Synchronize unmigrated apps: auth, contenttypes, lookup, messages, sessions, staticfiles\n  Apply all migrations: admin, sites\nSynchronizing apps without migrations:\n  Creating tables...\n    Creating table django_content_type\n    Creating table auth_permission\n    Creating table auth_group\n    Creating table auth_user\n    Creating table django_session\n    Creating table lookup_alarm\n    Creating table lookup_author\n    Creating table lookup_article\n    Creating table lookup_tag\n    Creating table lookup_season\n    Creating table lookup_game\n    Creating table lookup_player\n    Creating table lookup_product\n    Creating table lookup_stock\n    Creating table lookup_freebie\n    Running deferred SQL...\nRunning migrations:\n  Applying admin.0001_initial... OK\n  Applying admin.0002_logentry_remove_auto_add... OK\n  Applying admin.0003_logentry_add_action_flag_choices... OK\n  Applying sites.0001_initial... OK\n  Applying sites.0002_alter_domain_unique... OK\nCreating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...\ntest_named_tuple_range_lookup (lookup.test_repro.RangeLookupNamedTupleTests) ... ERROR\n\n======================================================================\nERROR: test_named_tuple_range_lookup (lookup.test_repro.RangeLookupNamedTupleTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 18, in test_named_tuple_range_lookup\n    resolved = Item.objects.all().query.resolve_lookup_value(bounds, set(), True)\n  File \"/testbed/django/db/models/sql/query.py\", line 1082, in resolve_lookup_value\n    for sub_value in value\nTypeError: __new__() missing 1 required positional argument: 'far'\n\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nFAILED (errors=1)\nDestroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "fail"
+  }
+]

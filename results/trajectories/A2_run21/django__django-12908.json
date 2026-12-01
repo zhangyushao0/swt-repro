@@ -1,0 +1,32 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "union distinct TestCase tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "Sample.objects.filter",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "union(",
+    "output": "django/contrib/gis/db/models/aggregates.py:81:class Union(GeoAggregate):\ndjango/contrib/gis/db/models/functions.py:484:class Union(OracleToleranceMixin, GeomOutputGeoFunc):\ndjango/contrib/gis/gdal/geometries.py:163:        return self.union(other)\ndjango/contrib/gis/gdal/geometries.py:493:    def union(self, other):\ndjango/contrib/gis/geos/geometry.py:162:        return self.union(other)\ndjango/contrib/gis/geos/geometry.py:587:    def unary_union(self):\ndjango/contrib/gis/geos/geometry.py:589:        return self._topology(capi.geos_unary_union(self.ptr))\ndjango/core/files/locks.py:53:    class _OFFSET_UNION(Union):\ndjango/core/management/__init__.py:152:    valid_options = (dest_parameters | stealth_options).union(opt_mapping)\ndjango/db/migrations/autodetector.py:1132:        models_to_check = self.kept_model_keys.union(self.kept_proxy_keys, self.kept_unmanaged_keys)\ndjango/db/migrations/autodetector.py:1154:        models_to_check = self.kept_model_keys.union(\ndjango/db/models/query.py:999:    def union(self, *other_qs, all=False):\ndjango/db/models/sql/query.py:908:        self.subq_aliases = self.subq_aliases.union([self.alias_prefix])\ndjango/db/models/sql/query.py:909:        outer_query.subq_aliases = outer_query.subq_aliases.union(self.subq_aliases)\ndjango/db/models/sql/query.py:2049:            self.deferred_loading = existing.union(field_names), True\ndjango/test/runner.py:804:            all_tags = test_tags.union(test_fn_tags)\ndjango/test/utils.py:848:            obj.tags = obj.tags.union(tags)\ntests/defer/models.py:45:                fields = fields.union(deferred_fields)\ntests/filtered_relation/tests.py:221:    def test_union(self):\ntests/filtered_relation/tests.py:228:        self.assertSequenceEqual(qs1.union(qs2), [self.author1, self.author2])\ntests/gis_tests/distapp/tests.py:79:        self.assertFalse(SouthTexasCity.objects.exclude(point__dwithin=(Union('point', 'point'), 0)))\ntests/gis_tests/distapp/tests.py:215:        self.assertFalse(SouthTexasCity.objects.filter(point__distance_gt=(Union('point', 'point'), 0)))\ntests/gis_tests/distapp/tests.py:217:            SouthTexasCity.objects.filter(point__distance_lte=(Union('point', 'point'), 0)).count(),\ntests/gis_tests/gdal_tests/test_geom.py:301:            union = a.union(b)\ntests/gis_tests/gdal_tests/test_geom.py:407:    def test_union(self):\ntests/gis_tests/gdal_tests/test_geom.py:408:        \"Testing union().\"\ntests/gis_tests/geo3d/tests.py:172:    def test_union(self):\ntests/gis_tests/geo3d/tests.py:177:        #  `SELECT ST_AsText(ST_Union(point)) FROM geo3d_city3d;`\ntests/gis_tests/geo3d/tests.py:185:        union = City3D.objects.aggregate(Union('point'))['point__union']\ntests/gis_tests/geoapp/test_functions.py:552:    def test_diff_intersection_union(self):"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

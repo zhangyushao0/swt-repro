@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "mathematica_code",
+    "output": "sympy/printing/__init__.py:41:from .mathematica import mathematica_code\nsympy/printing/__init__.py:42:__all__ += ['mathematica_code']\nsympy/printing/mathematica.py:120:def mathematica_code(expr, **settings):\nsympy/printing/mathematica.py:126:    >>> from sympy import mathematica_code as mcode, symbols, sin\nsympy/printing/tests/test_mathematica.py:7:from sympy import mathematica_code as mcode"
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, mathematica_code, symbols\n+\n+\n+def test_max_mathematica_code_uses_square_brackets():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[2, x]'\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, mathematica_code, symbols\n+\n+\n+def test_max_mathematica_code_uses_square_brackets():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[2, x]'\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/printing/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        37094641\nhash randomization: on (PYTHONHASHSEED=332108125)\n\nsympy/printing/tests/test_repro.py[1] \ntest_max_mathematica_code_uses_square_brackets F                          [FAIL]\n\n\n________________________________________________________________________________\n sympy/printing/tests/test_repro.py:test_max_mathematica_code_uses_square_brackets \nTraceback (most recent call last):\n  File \"/testbed/sympy/printing/tests/test_repro.py\", line 6, in test_max_mathematica_code_uses_square_brackets\n    assert mathematica_code(Max(x, 2)) == 'Max[2, x]'\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.01 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, mathematica_code, symbols\n+\n+\n+def test_max_mathematica_code_uses_square_brackets():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[2, x]'\n",
+    "output": ""
+  }
+]

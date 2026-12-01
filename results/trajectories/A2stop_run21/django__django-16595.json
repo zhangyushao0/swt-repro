@@ -1,0 +1,31 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "MigrationOptimizer optimize AlterField reduce",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,33 @@\n+from django.db import migrations, models\n+from django.db.migrations.optimizer import MigrationOptimizer\n+from django.test import SimpleTestCase\n+\n+\n+class AlterFieldOptimizationTests(SimpleTestCase):\n+    def test_consecutive_alter_fields_reduce_to_last_alter(self):\n+        operations = [\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(max_length=128, null=True),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\"\n+                ),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\", default=None\n+                ),\n+            ),\n+        ]\n+\n+        optimized = MigrationOptimizer().optimize(operations, \"books\")\n+\n+        self.assertEqual(len(optimized), 1)\n+        self.assertEqual(optimized[0], operations[-1])\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 3,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,33 @@\n+from django.db import migrations, models\n+from django.db.migrations.optimizer import MigrationOptimizer\n+from django.test import SimpleTestCase\n+\n+\n+class AlterFieldOptimizationTests(SimpleTestCase):\n+    def test_consecutive_alter_fields_reduce_to_last_alter(self):\n+        operations = [\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(max_length=128, null=True),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\"\n+                ),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\", default=None\n+                ),\n+            ),\n+        ]\n+\n+        optimized = MigrationOptimizer().optimize(operations, \"books\")\n+\n+        self.assertEqual(len(optimized), 1)\n+        self.assertEqual(optimized[0], operations[-1])\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nFound 1 test(s).\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced).\ntest_consecutive_alter_fields_reduce_to_last_alter (lookup.test_repro.AlterFieldOptimizationTests.test_consecutive_alter_fields_reduce_to_last_alter) ... FAIL\n\n======================================================================\nFAIL: test_consecutive_alter_fields_reduce_to_last_alter (lookup.test_repro.AlterFieldOptimizationTests.test_consecutive_alter_fields_reduce_to_last_alter)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 32, in test_consecutive_alter_fields_reduce_to_last_alter\n    self.assertEqual(len(optimized), 1)\nAssertionError: 3 != 1\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nFAILED (failures=1)"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 4,
+    "action": "submit",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,33 @@\n+from django.db import migrations, models\n+from django.db.migrations.optimizer import MigrationOptimizer\n+from django.test import SimpleTestCase\n+\n+\n+class AlterFieldOptimizationTests(SimpleTestCase):\n+    def test_consecutive_alter_fields_reduce_to_last_alter(self):\n+        operations = [\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(max_length=128, null=True),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\"\n+                ),\n+            ),\n+            migrations.AlterField(\n+                model_name=\"book\",\n+                name=\"title\",\n+                field=models.CharField(\n+                    max_length=128, null=True, help_text=\"help\", default=None\n+                ),\n+            ),\n+        ]\n+\n+        optimized = MigrationOptimizer().optimize(operations, \"books\")\n+\n+        self.assertEqual(len(optimized), 1)\n+        self.assertEqual(optimized[0], operations[-1])\n",
+    "output": ""
+  }
+]

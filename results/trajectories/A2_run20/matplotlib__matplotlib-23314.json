@@ -1,0 +1,63 @@
+[
+  {
+    "step": 1,
+    "action": "invalid",
+    "input": "",
+    "output": "Extra data: line 3 column 1 (char 50)",
+    "status": "invalid"
+  },
+  {
+    "step": 2,
+    "action": "invalid",
+    "input": "",
+    "output": "Expecting value: line 1 column 1 (char 0)",
+    "status": "invalid"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "Axes3D set_visible",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "set_visible",
+    "output": "examples/axes_grid1/parasite_simple2.py:37:ax_pm.axis[\"top\"].label.set_visible(True)\nexamples/axes_grid1/parasite_simple2.py:38:ax_pm.axis[\"right\"].major_ticklabels.set_visible(False)\nexamples/axes_grid1/simple_axisline4.py:20:ax2.axis[\"right\"].major_ticklabels.set_visible(False)\nexamples/axes_grid1/simple_axisline4.py:21:ax2.axis[\"top\"].major_ticklabels.set_visible(True)\nexamples/axisartist/axis_direction.py:17:    ax.axis[:].set_visible(False)\nexamples/axisartist/demo_axis_direction.py:59:    axis.label.set_visible(True)\nexamples/axisartist/demo_axis_direction.py:67:    axis.label.set_visible(True)\nexamples/axisartist/demo_axisline_style.py:27:    ax.axis[direction].set_visible(True)\nexamples/axisartist/demo_axisline_style.py:31:    ax.axis[direction].set_visible(False)\nexamples/axisartist/demo_curvelinear_grid.py:81:    ax1.axis[\"right\"].major_ticklabels.set_visible(True)\nexamples/axisartist/demo_curvelinear_grid.py:82:    ax1.axis[\"top\"].major_ticklabels.set_visible(True)\nexamples/axisartist/demo_floating_axes.py:124:    ax1.axis[\"bottom\"].set_visible(False)\nexamples/axisartist/demo_floating_axis.py:52:    axis.label.set_visible(True)\nexamples/axisartist/demo_parasite_axes.py:32:host.axis[\"right\"].set_visible(False)\nexamples/axisartist/demo_parasite_axes.py:34:par1.axis[\"right\"].set_visible(True)\nexamples/axisartist/demo_parasite_axes.py:35:par1.axis[\"right\"].major_ticklabels.set_visible(True)\nexamples/axisartist/demo_ticklabel_direction.py:40:ax.axis[\"right\"].label.set_visible(True)\nexamples/axisartist/simple_axis_direction01.py:17:ax1.axis[\"right\"].label.set_visible(True)\nexamples/axisartist/simple_axis_pad.py:48:    ax1.axis[:].set_visible(False)\nexamples/axisartist/simple_axis_pad.py:59:    axis.label.set_visible(True)\nexamples/axisartist/simple_axis_pad.py:67:    axis.label.set_visible(True)\nexamples/axisartist/simple_axisartist1.py:34:ax0.axis[\"bottom\", \"top\", \"right\"].set_visible(False)\nexamples/axisartist/simple_axisartist1.py:41:ax1.axis[\"xzero\"].set_visible(True)\nexamples/axisartist/simple_axisartist1.py:44:ax1.axis[\"bottom\", \"top\", \"right\"].set_visible(False)\nexamples/axisartist/simple_axisline.py:17:ax.axis[\"right\"].set_visible(False)\nexamples/axisartist/simple_axisline.py:18:ax.axis[\"top\"].set_visible(False)\nexamples/axisartist/simple_axisline.py:21:ax.axis[\"xzero\"].set_visible(True)\nexamples/axisartist/simple_axisline3.py:14:ax.axis[\"right\"].set_visible(False)\nexamples/axisartist/simple_axisline3.py:15:ax.axis[\"top\"].set_visible(False)\nexamples/color/named_colors.py:54:    ax.yaxis.set_visible(False)"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "test_axes3d",
+    "output": "lib/mpl_toolkits/tests/test_mplot3d.py:819:def test_axes3d_labelpad():\nlib/mpl_toolkits/tests/test_mplot3d.py:839:def test_axes3d_cla():\nlib/mpl_toolkits/tests/test_mplot3d.py:848:def test_axes3d_rotated():"
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "lib/mpl_toolkits/tests/test_mplot3d.py",
+    "output": "1: import functools\n2: import itertools\n3: \n4: import pytest\n5: \n6: from mpl_toolkits.mplot3d import Axes3D, axes3d, proj3d, art3d\n7: import matplotlib as mpl\n8: from matplotlib.backend_bases import MouseButton\n9: from matplotlib import cm\n10: from matplotlib import colors as mcolors\n11: from matplotlib.testing.decorators import image_comparison, check_figures_equal\n12: from matplotlib.testing.widgets import mock_event\n13: from matplotlib.collections import LineCollection, PolyCollection\n14: from matplotlib.patches import Circle\n15: \n16: import matplotlib.pyplot as plt\n17: import numpy as np\n18: \n19: \n20: mpl3d_image_comparison = functools.partial(\n21:     image_comparison, remove_text=True, style='default')\n22: \n23: \n24: def test_aspect_equal_error():\n25:     fig = plt.figure()\n26:     ax = fig.add_subplot(projection='3d')\n27:     with pytest.raises(NotImplementedError):\n28:         ax.set_aspect('equal')\n29: \n30: \n31: @mpl3d_image_comparison(['bar3d.png'])\n32: def test_bar3d():\n33:     fig = plt.figure()\n34:     ax = fig.add_subplot(projection='3d')\n35:     for c, z in zip(['r', 'g', 'b', 'y'], [30, 20, 10, 0]):\n36:         xs = np.arange(20)\n37:         ys = np.arange(20)\n38:         cs = [c] * len(xs)\n39:         cs[0] = 'c'\n40:         ax.bar(xs, ys, zs=z, zdir='y', align='edge', color=cs, alpha=0.8)\n41: \n42: \n43: def test_bar3d_colors():\n44:     fig = plt.figure()\n45:     ax = fig.add_subplot(projection='3d')\n46:     for c in ['red', 'green', 'blue', 'yellow']:\n47:         xs = np.arange(len(c))\n48:         ys = np.zeros_like(xs)\n49:         zs = np.zeros_like(ys)\n50:         # Color names with same length as xs/ys/zs should not be split into\n51:         # individual letters.\n52:         ax.bar3d(xs, ys, zs, 1, 1, 1, color=c)\n53: \n54: \n55: @mpl3d_image_comparison(['bar3d_shaded.png'])\n56: def test_bar3d_shaded():\n57:     x = np.arange(4)\n58:     y = np.arange(5)\n59:     x2d, y2d = np.meshgrid(x, y)\n60:     x2d, y2d = x2d.ravel(), y2d.ravel()\n61:     z = x2d + y2d + 1  # Avoid triggering bug with zero-depth boxes.\n62: \n63:     views = [(30, -60, 0), (30, 30, 30), (-30, 30, -90), (300, -30, 0)]\n64:     fig = plt.figure(figsize=plt.figaspect(1 / len(views)))\n65:     axs = fig.subplots(\n66:         1, len(views),\n67:         subplot_kw=dict(projection='3d')\n68:     )\n69:     for ax, (elev, azim, roll) in zip(axs, views):\n70:         ax.bar3d(x2d, y2d, x2d * 0, 1, 1, z, shade=True)\n71:         ax.view_init(elev=elev, azim=azim, roll=roll)\n72:     fig.canvas.draw()\n73: \n74: \n75: @mpl3d_image_comparison(['bar3d_notshaded.png'])\n76: def test_bar3d_notshaded():\n77:     fig = plt.figure()\n78:     ax = fig.add_subplot(projection='3d')\n79:     x = np.arange(4)\n80:     y = np.arange(5)\n81:     x2d, y2d = np.meshgrid(x, y)\n82:     x2d, y2d = x2d.ravel(), y2d.ravel()\n83:     z = x2d + y2d\n84:     ax.bar3d(x2d, y2d, x2d * 0, 1, 1, z, shade=False)\n85:     fig.canvas.draw()\n86: \n87: \n88: def test_bar3d_lightsource():\n89:     fig = plt.figure()\n90:     ax = fig.add_subplot(1, 1, 1, projection=\"3d\")\n91: \n92:     ls = mcolors.LightSource(azdeg=0, altdeg=90)\n93: \n94:     length, width = 3, 4\n95:     area = length * width\n96: \n97:     x, y = np.meshgrid(np.arange(length), np.arange(width))\n98:     x = x.ravel()\n99:     y = y.ravel()\n100:     dz = x + y\n101: "
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/lib/mpl_toolkits/tests/test_axes3d_visibility.py b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\n@@ -0,0 +1,14 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(\n+        1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+\n+    fig.canvas.draw()\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "run_test",
+    "input": "diff --git a/lib/mpl_toolkits/tests/test_axes3d_visibility.py b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\n@@ -0,0 +1,14 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(\n+        1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+\n+    fig.canvas.draw()\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/mpl_toolkits/tests/test_axes3d_visibility.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/mpl_toolkits/tests/test_axes3d_visibility.py .                       [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED lib/mpl_toolkits/tests/test_axes3d_visibility.py::test_set_visible_false_hides_3d_axes\n============================== 1 passed in 2.56s ==============================="
+    },
+    "status": "pass"
+  },
+  {
+    "step": 9,
+    "action": "submit",
+    "input": "diff --git a/lib/mpl_toolkits/tests/test_axes3d_visibility.py b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/mpl_toolkits/tests/test_axes3d_visibility.py\n@@ -0,0 +1,14 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_set_visible_false_hides_3d_axes():\n+    fig, (ax1, ax2) = plt.subplots(\n+        1, 2, subplot_kw={\"projection\": \"3d\"})\n+    ax1.scatter(1, 1, 1)\n+    ax2.scatter(1, 1, 1, c=\"r\")\n+\n+    ax1.set_visible(False)\n+\n+    fig.canvas.draw()\n+    assert not ax1.get_visible()\n+    assert ax2.get_visible()\n",
+    "output": ""
+  }
+]

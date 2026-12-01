@@ -1,0 +1,50 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "limit_choices_to",
+    "output": "django/contrib/admin/filters.py:431:        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs}, ordering=ordering)\ndjango/contrib/admin/options.py:382:        # ForeignKeyRawIdWidget, on the basis of ForeignKey.limit_choices_to,\ndjango/contrib/admin/options.py:385:            # As ``limit_choices_to`` can be a callable, invoke it here.\ndjango/contrib/admin/widgets.py:102:    Convert the type of lookups specified in a ForeignKey limit_choices_to\ndjango/contrib/admin/widgets.py:162:        limit_choices_to = self.rel.limit_choices_to\ndjango/contrib/admin/widgets.py:163:        if callable(limit_choices_to):\ndjango/contrib/contenttypes/fields.py:265:    def __init__(self, field, to, related_name=None, related_query_name=None, limit_choices_to=None):\ndjango/contrib/contenttypes/fields.py:269:            limit_choices_to=limit_choices_to, on_delete=DO_NOTHING,\ndjango/contrib/contenttypes/fields.py:292:                 for_concrete_model=True, related_query_name=None, limit_choices_to=None, **kwargs):\ndjango/db/backends/base/schema.py:1074:            'limit_choices_to',\ndjango/db/models/fields/__init__.py:864:    def get_choices(self, include_blank=True, blank_choice=BLANK_CHOICE_DASH, limit_choices_to=None, ordering=()):\ndjango/db/models/fields/__init__.py:877:        limit_choices_to = limit_choices_to or self.get_limit_choices_to()\ndjango/db/models/fields/__init__.py:883:        qs = rel_model._default_manager.complex_filter(limit_choices_to)\ndjango/db/models/fields/related.py:322:        if self.remote_field.limit_choices_to:\ndjango/db/models/fields/related.py:323:            kwargs['limit_choices_to'] = self.remote_field.limit_choices_to\ndjango/db/models/fields/related.py:390:    def get_limit_choices_to(self):\ndjango/db/models/fields/reverse_related.py:40:                 limit_choices_to=None, parent_link=False, on_delete=None):\ndjango/db/models/fields/reverse_related.py:45:        self.limit_choices_to = {} if limit_choices_to is None else limit_choices_to\ndjango/db/models/fields/reverse_related.py:126:            make_hashable(self.limit_choices_to),\ndjango/db/models/options.py:121:        # List of all lookups defined in ForeignKey 'limit_choices_to' options\ndjango/db/models/query.py:975:        This exists to support framework features such as 'limit_choices_to',\ndjango/forms/models.py:98:def apply_limit_choices_to_to_formfield(formfield):\ndjango/forms/models.py:99:    \"\"\"Apply limit_choices_to to the formfield's queryset if needed.\"\"\"\ndjango/forms/models.py:100:    if hasattr(formfield, 'queryset') and hasattr(formfield, 'get_limit_choices_to'):\ntests/admin_views/models.py:152:    color = models.ForeignKey(Color, models.CASCADE, limit_choices_to={'warm': True})\ntests/admin_views/models.py:182:        limit_choices_to={\ntests/admin_views/models.py:191:        limit_choices_to={'title__isnull': False},\ntests/admin_views/tests.py:617:        \"\"\"Ensure admin changelist filters do not contain objects excluded via limit_choices_to.\ntests/admin_views/tests.py:627:            msg_prefix=\"Changelist filter not correctly limited by limit_choices_to\"\ntests/admin_views/tests.py:878:        ForeignKey 'limit_choices_to' should be allowed, otherwise raw_id_fields"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/forms/models.py",
+    "output": "85:     opts = instance._meta\n86:     data = {}\n87:     for f in chain(opts.concrete_fields, opts.private_fields, opts.many_to_many):\n88:         if not getattr(f, 'editable', False):\n89:             continue\n90:         if fields is not None and f.name not in fields:\n91:             continue\n92:         if exclude and f.name in exclude:\n93:             continue\n94:         data[f.name] = f.value_from_object(instance)\n95:     return data\n96: \n97: \n98: def apply_limit_choices_to_to_formfield(formfield):\n99:     \"\"\"Apply limit_choices_to to the formfield's queryset if needed.\"\"\"\n100:     if hasattr(formfield, 'queryset') and hasattr(formfield, 'get_limit_choices_to'):\n101:         limit_choices_to = formfield.get_limit_choices_to()\n102:         if limit_choices_to is not None:\n103:             formfield.queryset = formfield.queryset.complex_filter(limit_choices_to)\n104: \n105: \n106: def fields_for_model(model, fields=None, exclude=None, widgets=None,\n107:                      formfield_callback=None, localized_fields=None,\n108:                      labels=None, help_texts=None, error_messages=None,\n109:                      field_classes=None, *, apply_limit_choices_to=True):\n110:     \"\"\"\n111:     Return a dictionary containing form fields for the given model.\n112: \n113:     ``fields`` is an optional list of field names. If provided, return only the\n114:     named fields.\n115: \n116:     ``exclude`` is an optional list of field names. If provided, exclude the\n117:     named fields from the returned fields, even if they are listed in the\n118:     ``fields`` argument.\n119: \n120:     ``widgets`` is a dictionary of model field names mapped to a widget.\n121: \n122:     ``formfield_callback`` is a callable that takes a model field and returns\n123:     a form field.\n124: \n125:     ``localized_fields`` is a list of names of fields which should be localized.\n126: \n127:     ``labels`` is a dictionary of model field names mapped to a label.\n128: \n129:     ``help_texts`` is a dictionary of model field names mapped to a help text.\n130: \n131:     ``error_messages`` is a dictionary of model field names mapped to a\n132:     dictionary of error messages.\n133: \n134:     ``field_classes`` is a dictionary of model field names mapped to a form\n135:     field class.\n136: \n137:     ``apply_limit_choices_to`` is a boolean indicating if limit_choices_to\n138:     should be applied to a field's queryset.\n139:     \"\"\"\n140:     field_dict = {}\n141:     ignored = []\n142:     opts = model._meta\n143:     # Avoid circular import\n144:     from django.db.models import Field as ModelField\n145:     sortable_private_fields = [f for f in opts.private_fields if isinstance(f, ModelField)]\n146:     for f in sorted(chain(opts.concrete_fields, sortable_private_fields, opts.many_to_many)):\n147:         if not getattr(f, 'editable', False):\n148:             if (fields is not None and f.name in fields and\n149:                     (exclude is None or f.name not in exclude)):\n150:                 raise FieldError(\n151:                     \"'%s' cannot be specified for %s model form as it is a non-editable field\" % (\n152:                         f.name, model.__name__)\n153:                 )\n154:             continue\n155:         if fields is not None and f.name not in fields:\n156:             continue\n157:         if exclude and f.name in exclude:\n158:             continue\n159: \n160:         kwargs = {}\n161:         if widgets and f.name in widgets:\n162:             kwargs['widget'] = widgets[f.name]\n163:         if localized_fields == ALL_FIELDS or (localized_fields and f.name in localized_fields):\n164:             kwargs['localize'] = True\n165:         if labels and f.name in labels:\n166:             kwargs['label'] = labels[f.name]\n167:         if help_texts and f.name in help_texts:\n168:             kwargs['help_text'] = help_texts[f.name]\n169:         if error_messages and f.name in error_messages:\n170:             kwargs['error_messages'] = error_messages[f.name]\n171:         if field_classes and f.name in field_classes:\n172:             kwargs['form_class'] = field_classes[f.name]\n173: \n174:         if formfield_callback is None:\n175:             formfield = f.formfield(**kwargs)\n176:         elif not callable(formfield_callback):\n177:             raise TypeError('formfield_callback must be a function or callable')\n178:         else:\n179:             formfield = formfield_callback(f, **kwargs)\n180: \n181:         if formfield:\n182:             if apply_limit_choices_to:\n183:                 apply_limit_choices_to_to_formfield(formfield)\n184:             field_dict[f.name] = formfield\n185:         else:"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "class ModelForm tests ForeignKey limit_choices_to Q duplicate",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests/model_forms",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests/model_forms",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/*",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

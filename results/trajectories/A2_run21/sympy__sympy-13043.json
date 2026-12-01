@@ -1,0 +1,90 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "def decompose",
+    "output": "sympy/core/exprtools.py:206:def decompose_power(expr):\nsympy/core/exprtools.py:255:def decompose_power_rat(expr):\nsympy/integrals/intpoly.py:538:def decompose(expr, separate=False):\nsympy/physics/quantum/gate.py:394:    def decompose(self, **options):\nsympy/physics/quantum/gate.py:981:    def decompose(self, **options):\nsympy/physics/quantum/qft.py:164:    def decompose(self):\nsympy/physics/quantum/qft.py:194:    def decompose(self):\nsympy/polys/polyclasses.py:711:    def decompose(f):\nsympy/polys/polytools.py:2956:    def decompose(f):\nsympy/polys/polytools.py:5554:def decompose(f, *gens, **args):\nsympy/polys/rings.py:2424:    def decompose(f):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "sympy/integrals/intpoly.py",
+    "output": "500:                                 power_gens[univariate.args[0]] +=\\\n501:                                            univariate.args[1]\n502:             elif expr.is_Mul:\n503:                 for term in expr.args:\n504:                     term_type = len(term.args)\n505:                     if term_type == 0 and term in gens:\n506:                         power_gens[term] += 1\n507:                     elif term_type == 2 and term.args[0] in gens:\n508:                         power_gens[term.args[0]] += term.args[1]\n509:             elif expr.is_Pow:\n510:                 power_gens[expr.args[0]] = expr.args[1]\n511:             elif expr.is_Symbol:\n512:                 power_gens[expr] += 1\n513:         else:  # If `expr` is a constant take first vertex of the line segment.\n514:             return a1, b1\n515: \n516:         #  TODO : This part is quite hacky. Should be made more robust with\n517:         #  TODO : respect to symbol names and scalable w.r.t higher dimensions.\n518:         power_gens = sorted(power_gens.items(), key=lambda k: str(k[0]))\n519:         if power_gens[0][1] >= power_gens[1][1]:\n520:             if y_axis_cut(lineseg):\n521:                 x0 = (S.Zero, b / a[1])\n522:             elif x_axis_cut(lineseg):\n523:                 x0 = (b / a[0], S.Zero)\n524:             else:\n525:                 x0 = (a1, b1)\n526:         else:\n527:             if x_axis_cut(lineseg):\n528:                 x0 = (b/a[0], S.Zero)\n529:             elif y_axis_cut(lineseg):\n530:                 x0 = (S.Zero, b/a[1])\n531:             else:\n532:                 x0 = (a1, b1)\n533:     else:\n534:         x0 = (b/a[0])\n535:     return x0\n536: \n537: \n538: def decompose(expr, separate=False):\n539:     \"\"\"Decomposes an input polynomial into homogeneous ones of\n540:     smaller or equal degree.\n541:     Returns a dictionary with keys as the degree of the smaller\n542:     constituting polynomials. Values are the constituting polynomials.\n543:     Parameters\n544:     ==========\n545:     expr : Polynomial(SymPy expression)\n546: \n547:     Optional Parameters :\n548: \n549:     separate : If True then simply return a list of the constituent monomials\n550:                If not then break up the polynomial into constituent homogeneous\n551:                polynomials.\n552:     Examples\n553:     ========\n554:     >>> from sympy.abc import x, y\n555:     >>> from sympy.integrals.intpoly import decompose\n556:     >>> decompose(x**2 + x*y + x + y + x**3*y**2 + y**5)\n557:     {1: x + y, 2: x**2 + x*y, 5: x**3*y**2 + y**5}\n558:     >>> decompose(x**2 + x*y + x + y + x**3*y**2 + y**5, True)\n559:     [x, y, x**2, y**5, x*y, x**3*y**2]\n560:     \"\"\"\n561:     expr = S(expr)\n562:     poly_dict = {}\n563: \n564:     if isinstance(expr, Expr) and not expr.is_number:\n565:         if expr.is_Symbol:\n566:             poly_dict[1] = expr\n567:         elif expr.is_Add:\n568:             symbols = expr.atoms(Symbol)\n569:             degrees = [(sum(degree_list(monom, *symbols)), monom)\n570:                        for monom in expr.args]\n571:             if separate:\n572:                 return [monom[1] for monom in degrees]\n573:             else:\n574:                 for monom in degrees:\n575:                     degree, term = monom\n576:                     if poly_dict.get(degree):\n577:                         poly_dict[degree] += term\n578:                     else:\n579:                         poly_dict[degree] = term\n580:         elif expr.is_Pow:\n581:             _, degree = expr.args\n582:             poly_dict[degree] = expr\n583:         else:  # Now expr can only be of `Mul` type\n584:             degree = 0\n585:             for term in expr.args:\n586:                 term_type = len(term.args)\n587:                 if term_type == 0 and term.is_Symbol:\n588:                     degree += 1\n589:                 elif term_type == 2:\n590:                     degree += term.args[1]\n591:             poly_dict[degree] = expr\n592:     else:\n593:         poly_dict[0] = expr\n594: \n595:     if separate:\n596:         return list(poly_dict.values())\n597:     return poly_dict\n598: \n599: \n600: def clockwise_sort(poly):"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "decompose separate=True",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "intpoly tests",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    # The separated monomials should follow increasing total degree, with\n+    # same-degree terms kept in deterministic expression order.\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "run_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    # The separated monomials should follow increasing total degree, with\n+    # same-degree terms kept in deterministic expression order.\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/integrals/tests/test_repro.py\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nrandom seed:        80261654\nhash randomization: on (PYTHONHASHSEED=207471480)\n\nsympy/integrals/tests/test_repro.py[1] \ntest_decompose_separate_order F                                           [FAIL]\n\n\n________________________________________________________________________________\n______ sympy/integrals/tests/test_repro.py:test_decompose_separate_order _______\n  File \"/testbed/sympy/integrals/tests/test_repro.py\", line 10, in test_decompose_separate_order\n    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.01 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    # Separate terms in increasing total degree; retain SymPy's expression\n+    # ordering for terms of the same degree.\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, x**3*y**2, y**5]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "run_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    # Separate terms in increasing total degree; retain SymPy's expression\n+    # ordering for terms of the same degree.\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, x**3*y**2, y**5]\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/integrals/tests/test_repro.py\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nrandom seed:        63990895\nhash randomization: on (PYTHONHASHSEED=423150867)\n\nsympy/integrals/tests/test_repro.py[1] \ntest_decompose_separate_order F                                           [FAIL]\n\n\n________________________________________________________________________________\n______ sympy/integrals/tests/test_repro.py:test_decompose_separate_order _______\n  File \"/testbed/sympy/integrals/tests/test_repro.py\", line 10, in test_decompose_separate_order\n    assert decompose(expr, separate=True) == [x, y, x**2, x*y, x**3*y**2, y**5]\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.01 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    # Separate terms in increasing total degree. Within each degree the\n+    # output follows the ordering used by SymPy's expression arguments.\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "",
+    "output": "Run the current candidate before submitting.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "run_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,10 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+\n+    # Separate terms in increasing total degree. Within each degree the\n+    # output follows the ordering used by SymPy's expression arguments.\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/integrals/tests/test_repro.py\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nrandom seed:        36275549\nhash randomization: on (PYTHONHASHSEED=3381842786)\n\nsympy/integrals/tests/test_repro.py[1] \ntest_decompose_separate_order F                                           [FAIL]\n\n\n________________________________________________________________________________\n______ sympy/integrals/tests/test_repro.py:test_decompose_separate_order _______\n  File \"/testbed/sympy/integrals/tests/test_repro.py\", line 10, in test_decompose_separate_order\n    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.01 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 12,
+    "action": "write_test",
+    "input": "diff --git a/sympy/integrals/tests/test_repro.py b/sympy/integrals/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/integrals/tests/test_repro.py\n@@ -0,0 +1,9 @@\n+from sympy.abc import x, y\n+from sympy.integrals.intpoly import decompose\n+\n+\n+def test_decompose_separate_order():\n+    # Use an expression whose canonical argument order differs from increasing\n+    # degree order, exposing the arbitrary ordering of the separated results.\n+    expr = x**2 + x*y + x + y + x**3*y**2 + y**5\n+    assert decompose(expr, separate=True) == [x, y, x**2, x*y, y**5, x**3*y**2]\n",
+    "output": "Candidate saved."
+  }
+]
