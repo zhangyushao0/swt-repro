@@ -100,6 +100,9 @@ def judge(case, chat, notes=()):
     return result
 
 
+ATTEMPTS = 6  # retries only change how long a call waits, not the verdict
+
+
 class ChatClient:
     """Minimal OpenAI-compatible Chat Completions client.
 
@@ -125,7 +128,7 @@ class ChatClient:
         if self.json_mode:
             payload["response_format"] = {"type": "json_object"}
         headers = f"Authorization: Bearer {self.key}\nContent-Type: application/json\n"
-        for attempt in range(3):
+        for attempt in range(ATTEMPTS):
             out = subprocess.run(
                 ["curl", "--silent", "--show-error", "--max-time", "120", "--header", "@-",
                  "--data-binary", json.dumps(payload),
@@ -139,9 +142,10 @@ class ChatClient:
                 return (result["choices"][0]["message"].get("content") or "",
                         usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
             retry = out.returncode != 0 or status in ("408", "429", "500", "502", "503", "504")
-            if not retry or attempt == 2:
+            if not retry or attempt == ATTEMPTS - 1:
                 raise JudgeError(f"model endpoint failed (HTTP {status or out.returncode})")
-            time.sleep(20 * (attempt + 1) if status == "429" else 2 ** attempt)
+            # Groq's free tier allows a few thousand tokens per minute; wait out the window.
+            time.sleep(min(15 * (attempt + 1), 60) if status == "429" else 2 ** attempt)
 
 
 def chat_from_env():

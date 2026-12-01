@@ -220,6 +220,15 @@ class EvaluationTests(unittest.TestCase):
                           out.stdout)
             self.assertEqual(len(preds.read_text().splitlines()), 2)  # the passing test is skipped
 
+            excluded = Path(tmp) / "excluded.csv"
+            excluded.write_text("instance_id,reason\nastropy__astropy-1,gold_not_repro\n")
+            out = subprocess.run(
+                [sys.executable, "-m", "checker.evaluate", str(data), "--mode", "rules",
+                 "--exclude", str(excluded), "--predictions_out", str(preds)],
+                capture_output=True, text=True, check=True)
+            self.assertIn("Excluded dropped: 1.", out.stdout)
+            self.assertEqual(len(preds.read_text().splitlines()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,47 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-12-01  Held-out checker evaluation on the test split  (Jayant)
+- Question: what are the frozen checker's real precision and recall, on data it was never tuned on?
+- Setup: checker frozen at `8b950fc` before seeing any test data (config in `schemas/checker.md`).
+  Test split, B0_run21, A1_run21, A2_run21, A2stop_run21, 14 excluded issues dropped
+  (`data/splits/excluded.csv`). No overlap with the m3 issues used for tuning. 153 failing tests
+  from 53 issues: 67 false reproductions, 86 real. No flaky cases. Evaluation-only changes:
+  `--exclude`, per-run rows, resumable output, longer waits on Groq 429s (no verdict changes).
+- Result (positive = false reproduction; 95% CIs from a bootstrap over issues, since one issue
+  contributes up to four tests). Tables `results/tables/checker_test_{rules,llm}.md`, per-case
+  verdicts `results/checker_eval/test_{rules,llm}.jsonl`:
+
+  | Mode | TP | FP | FN | TN | Precision | Recall | AUROC | Accepted that reproduce |
+  |---|---|---|---|---|---|---|---|---|
+  | rules | 19 | 19 | 48 | 67 | 0.50 [0.28, 0.77] | 0.28 [0.16, 0.42] | 0.53 [0.40, 0.66] | 0.58 |
+  | rules + LLM judge | 35 | 16 | 32 | 70 | 0.69 [0.50, 0.89] | 0.52 [0.37, 0.68] | 0.63 [0.48, 0.77] | 0.69 [0.55, 0.81] |
+
+  Base rate: 56% of failing tests are real reproductions; 69% of the tests the checker accepts
+  are. A3 setting (test-body failures only, n = 130): precision 0.75, recall 0.40, 7 of 77 real
+  reproductions rejected, accepted precision 0.69 vs base 0.59. Judge: 126 cases,
+  181,121 prompt + 12,721 completion tokens (about USD 0.035), no failed calls.
+- The m3 numbers (P 1.00, R 0.86, AUROC 0.93) did not hold. They came from 7 real reproductions
+  on 10 issues the rules were written for.
+- Hard rules are the main source of wrong rejections: 27 hard rejections, only 14 correct. 13 of
+  the 16 wrongly rejected tests come from 4 issues where the bug itself raises the error the rule
+  blames on the test: sympy-13480 (`NameError` inside sympy's `hyperbolic.py`), sympy-15011 and
+  sympy-14817 (sympy raises `SyntaxError` on the issue's input), django-15213 (the bug produces
+  invalid SQL, labeled `setup` by the harness). The rules never check whether the error comes
+  from the test file or the project. sklearn-13496 (feature request: "unexpected keyword
+  `warm_start`" is the right reproduction) was pushed toward rejection by the API-mismatch
+  signal, but the judge accepted it.
+- The judge alone, on the 126 cases it decided: precision 0.88, recall 0.40. Against rules only
+  it changed 27 decisions, 23 correctly. Most misses (32 tests, 17 issues, 18 tests on sympy)
+  are tests that hit the right code but assert a wrong value, which a fix-free checker cannot
+  see (the "right bug, wrong oracle" case from m3).
+- A2 false reproductions (7) were all missed: tests that survived A2's own execution loop look
+  like real reproductions to both rules and judge.
+- What we learned: a fix-free checker helps modestly (accepted precision 0.56 -> 0.69) and the
+  judge is worth its cost, but hard rules tuned on 10 issues do not generalize. Not changed after
+  seeing these results; a version that only fires when the error is raised in the test file
+  would be the next thing to try, on dev.
+
 ## 2026-11-30 Final agent preparation and A2 diagnosis (Krinal)
 
 - Synced main at 1b568317. Added split selection and optional A2stop without
