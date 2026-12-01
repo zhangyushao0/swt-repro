@@ -1,0 +1,20 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "def hstack",
+    "output": "sympy/matrices/common.py:364:    def hstack(cls, *args):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "sympy/matrices/common.py",
+    "output": "330: \n331:         # ensure everything is in range\n332:         rowsList = [a2idx(k, self.rows) for k in rowsList]\n333:         colsList = [a2idx(k, self.cols) for k in colsList]\n334: \n335:         return self._eval_extract(rowsList, colsList)\n336: \n337:     def get_diag_blocks(self):\n338:         \"\"\"Obtains the square sub-matrices on the main diagonal of a square matrix.\n339: \n340:         Useful for inverting symbolic matrices or solving systems of\n341:         linear equations which may be decoupled by having a block diagonal\n342:         structure.\n343: \n344:         Examples\n345:         ========\n346: \n347:         >>> from sympy import Matrix\n348:         >>> from sympy.abc import x, y, z\n349:         >>> A = Matrix([[1, 3, 0, 0], [y, z*z, 0, 0], [0, 0, x, 0], [0, 0, 0, 0]])\n350:         >>> a1, a2, a3 = A.get_diag_blocks()\n351:         >>> a1\n352:         Matrix([\n353:         [1,    3],\n354:         [y, z**2]])\n355:         >>> a2\n356:         Matrix([[x]])\n357:         >>> a3\n358:         Matrix([[0]])\n359: \n360:         \"\"\"\n361:         return self._eval_get_diag_blocks()\n362: \n363:     @classmethod\n364:     def hstack(cls, *args):\n365:         \"\"\"Return a matrix formed by joining args horizontally (i.e.\n366:         by repeated application of row_join).\n367: \n368:         Examples\n369:         ========\n370: \n371:         >>> from sympy.matrices import Matrix, eye\n372:         >>> Matrix.hstack(eye(2), 2*eye(2))\n373:         Matrix([\n374:         [1, 0, 2, 0],\n375:         [0, 1, 0, 2]])\n376:         \"\"\"\n377:         if len(args) == 0:\n378:             return cls._new()\n379: \n380:         kls = type(args[0])\n381:         return reduce(kls.row_join, args)\n382: \n383:     def reshape(self, rows, cols):\n384:         \"\"\"Reshape the matrix. Total number of elements must remain the same.\n385: \n386:         Examples\n387:         ========\n388: \n389:         >>> from sympy import Matrix\n390:         >>> m = Matrix(2, 3, lambda i, j: 1)\n391:         >>> m\n392:         Matrix([\n393:         [1, 1, 1],\n394:         [1, 1, 1]])\n395:         >>> m.reshape(1, 6)\n396:         Matrix([[1, 1, 1, 1, 1, 1]])\n397:         >>> m.reshape(3, 2)\n398:         Matrix([\n399:         [1, 1],\n400:         [1, 1],\n401:         [1, 1]])\n402: \n403:         \"\"\"\n404:         if self.rows * self.cols != rows * cols:\n405:             raise ValueError(\"Invalid reshape parameters %d %d\" % (rows, cols))\n406:         return self._new(rows, cols, lambda i, j: self[i * cols + j])\n407: \n408:     def row_del(self, row):\n409:         \"\"\"Delete the specified row.\"\"\"\n410:         if row < 0:\n411:             row += self.rows\n412:         if not 0 <= row < self.rows:\n413:             raise ValueError(\"Row {} out of range.\".format(row))\n414: \n415:         return self._eval_row_del(row)\n416: \n417:     def row_insert(self, pos, other):\n418:         \"\"\"Insert one or more rows at the given row position.\n419: \n420:         Examples\n421:         ========\n422: \n423:         >>> from sympy import zeros, ones\n424:         >>> M = zeros(3)\n425:         >>> V = ones(1, 3)\n426:         >>> M.row_insert(1, V)\n427:         Matrix([\n428:         [0, 0, 0],\n429:         [1, 1, 1],\n430:         [0, 0, 0],"
+  },
+  {
+    "step": 3,
+    "action": "model_error",
+    "input": "",
+    "output": "Model request failed after 3 attempts. Last error: curl exited with status 6"
+  }
+]

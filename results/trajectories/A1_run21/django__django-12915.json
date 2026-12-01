@@ -1,0 +1,74 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "ASGIStaticFilesHandler",
+    "output": "django/contrib/staticfiles/handlers.py:72:class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/contrib/staticfiles/handlers.py",
+    "output": "1: from urllib.parse import urlparse\n2: from urllib.request import url2pathname\n3: \n4: from django.conf import settings\n5: from django.contrib.staticfiles import utils\n6: from django.contrib.staticfiles.views import serve\n7: from django.core.handlers.asgi import ASGIHandler\n8: from django.core.handlers.exception import response_for_exception\n9: from django.core.handlers.wsgi import WSGIHandler, get_path_info\n10: from django.http import Http404\n11: \n12: \n13: class StaticFilesHandlerMixin:\n14:     \"\"\"\n15:     Common methods used by WSGI and ASGI handlers.\n16:     \"\"\"\n17:     # May be used to differentiate between handler types (e.g. in a\n18:     # request_finished signal)\n19:     handles_files = True\n20: \n21:     def load_middleware(self):\n22:         # Middleware are already loaded for self.application; no need to reload\n23:         # them for self.\n24:         pass\n25: \n26:     def get_base_url(self):\n27:         utils.check_settings()\n28:         return settings.STATIC_URL\n29: \n30:     def _should_handle(self, path):\n31:         \"\"\"\n32:         Check if the path should be handled. Ignore the path if:\n33:         * the host is provided as part of the base_url\n34:         * the request's path isn't under the media path (or equal)\n35:         \"\"\"\n36:         return path.startswith(self.base_url[2]) and not self.base_url[1]\n37: \n38:     def file_path(self, url):\n39:         \"\"\"\n40:         Return the relative path to the media file on disk for the given URL.\n41:         \"\"\"\n42:         relative_url = url[len(self.base_url[2]):]\n43:         return url2pathname(relative_url)\n44: \n45:     def serve(self, request):\n46:         \"\"\"Serve the request path.\"\"\"\n47:         return serve(request, self.file_path(request.path), insecure=True)\n48: \n49:     def get_response(self, request):\n50:         try:\n51:             return self.serve(request)\n52:         except Http404 as e:\n53:             return response_for_exception(request, e)\n54: \n55: \n56: class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):\n57:     \"\"\"\n58:     WSGI middleware that intercepts calls to the static files directory, as\n59:     defined by the STATIC_URL setting, and serves those files.\n60:     \"\"\"\n61:     def __init__(self, application):\n62:         self.application = application\n63:         self.base_url = urlparse(self.get_base_url())\n64:         super().__init__()\n65: \n66:     def __call__(self, environ, start_response):\n67:         if not self._should_handle(get_path_info(environ)):\n68:             return self.application(environ, start_response)\n69:         return super().__call__(environ, start_response)\n70: \n71: \n72: class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):\n73:     \"\"\"\n74:     ASGI application which wraps another and intercepts requests for static\n75:     files, passing them off to Django's static file serving.\n76:     \"\"\"\n77:     def __init__(self, application):\n78:         self.application = application\n79:         self.base_url = urlparse(self.get_base_url())\n80: \n81:     async def __call__(self, scope, receive, send):\n82:         # Only even look at HTTP requests\n83:         if scope['type'] == 'http' and self._should_handle(scope['path']):\n84:             # Serve static content\n85:             # (the one thing super() doesn't do is __call__, apparently)\n86:             return await super().__call__(scope, receive, send)\n87:         # Hand off to the main app\n88:         return await self.application(scope, receive, send)"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "StaticFilesHandlerTest",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "ASGIHandler get_response_async tests",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests/staticfiles",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "StaticFilesHandlerMixin get_response staticfiles tests",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/contrib/staticfiles",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "StaticFilesHandler",
+    "output": "django/contrib/staticfiles/handlers.py:13:class StaticFilesHandlerMixin:\ndjango/contrib/staticfiles/handlers.py:56:class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):\ndjango/contrib/staticfiles/handlers.py:72:class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):\ndjango/contrib/staticfiles/management/commands/runserver.py:2:from django.contrib.staticfiles.handlers import StaticFilesHandler\ndjango/contrib/staticfiles/management/commands/runserver.py:31:            return StaticFilesHandler(handler)\ndjango/contrib/staticfiles/testing.py:1:from django.contrib.staticfiles.handlers import StaticFilesHandler\ndjango/contrib/staticfiles/testing.py:13:    static_handler = StaticFilesHandler\ndjango/test/testcases.py:1384:class _StaticFilesHandler(FSFilesHandler):\ndjango/test/testcases.py:1471:    static_handler = _StaticFilesHandler"
+  },
+  {
+    "step": 10,
+    "action": "view_file",
+    "input": "django/contrib/staticfiles/tests.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "tests/staticfiles",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "search",
+    "input": "STATIC_URL staticfiles test",
+    "output": "No matches."
+  }
+]

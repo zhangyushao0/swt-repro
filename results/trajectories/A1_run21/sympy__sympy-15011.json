@@ -1,0 +1,32 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "MatrixSymbol dummify lambdify curly braces",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "lambdify MatrixSymbol",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "sympy/printing/tests/test_lambdarepr.py",
+    "output": "1: from sympy import symbols, sin, Matrix, Interval, Piecewise, Sum, lambdify,Expr\n2: from sympy.utilities.pytest import raises\n3: \n4: from sympy.printing.lambdarepr import lambdarepr, LambdaPrinter, TensorflowPrinter, NumExprPrinter\n5: \n6: \n7: x, y, z = symbols(\"x,y,z\")\n8: i, a, b = symbols(\"i,a,b\")\n9: j, c, d = symbols(\"j,c,d\")\n10: \n11: \n12: def test_basic():\n13:     assert lambdarepr(x*y) == \"x*y\"\n14:     assert lambdarepr(x + y) in [\"y + x\", \"x + y\"]\n15:     assert lambdarepr(x**y) == \"x**y\"\n16: \n17: \n18: def test_matrix():\n19:     A = Matrix([[x, y], [y*x, z**2]])\n20:     # assert lambdarepr(A) == \"ImmutableDenseMatrix([[x, y], [x*y, z**2]])\"\n21:     # Test printing a Matrix that has an element that is printed differently\n22:     # with the LambdaPrinter than in the StrPrinter.\n23:     p = Piecewise((x, True), evaluate=False)\n24:     A = Matrix([p])\n25:     assert lambdarepr(A) == \"ImmutableDenseMatrix([[((x))]])\"\n26: \n27: \n28: def test_piecewise():\n29:     # In each case, test eval() the lambdarepr() to make sure there are a\n30:     # correct number of parentheses. It will give a SyntaxError if there aren't.\n31: \n32:     h = \"lambda x: \"\n33: \n34:     p = Piecewise((x, True), evaluate=False)\n35:     l = lambdarepr(p)\n36:     eval(h + l)\n37:     assert l == \"((x))\"\n38: \n39:     p = Piecewise((x, x < 0))\n40:     l = lambdarepr(p)\n41:     eval(h + l)\n42:     assert l == \"((x) if (x < 0) else None)\"\n43: \n44:     p = Piecewise(\n45:         (1, x < 1),\n46:         (2, x < 2),\n47:         (0, True)\n48:     )\n49:     l = lambdarepr(p)\n50:     eval(h + l)\n51:     assert l == \"((1) if (x < 1) else (2) if (x < 2) else (0))\"\n52: \n53:     p = Piecewise(\n54:         (1, x < 1),\n55:         (2, x < 2),\n56:     )\n57:     l = lambdarepr(p)\n58:     eval(h + l)\n59:     assert l == \"((1) if (x < 1) else (2) if (x < 2) else None)\"\n60: \n61:     p = Piecewise(\n62:         (x, x < 1),\n63:         (x**2, Interval(3, 4, True, False).contains(x)),\n64:         (0, True),\n65:     )\n66:     l = lambdarepr(p)\n67:     eval(h + l)\n68:     assert l == \"((x) if (x < 1) else (x**2) if (((x <= 4)) and ((x > 3))) else (0))\"\n69: \n70:     p = Piecewise(\n71:         (x**2, x < 0),\n72:         (x, x < 1),\n73:         (2 - x, x >= 1),\n74:         (0, True), evaluate=False\n75:     )\n76:     l = lambdarepr(p)\n77:     eval(h + l)\n78:     assert l == \"((x**2) if (x < 0) else (x) if (x < 1)\"\\\n79:                                 \" else (-x + 2) if (x >= 1) else (0))\"\n80: \n81:     p = Piecewise(\n82:         (x**2, x < 0),\n83:         (x, x < 1),\n84:         (2 - x, x >= 1), evaluate=False\n85:     )\n86:     l = lambdarepr(p)\n87:     eval(h + l)\n88:     assert l == \"((x**2) if (x < 0) else (x) if (x < 1)\"\\\n89:                     \" else (-x + 2) if (x >= 1) else None)\"\n90: \n91:     p = Piecewise(\n92:         (1, x >= 1),\n93:         (2, x >= 2),\n94:         (3, x >= 3),\n95:         (4, x >= 4),\n96:         (5, x >= 5),\n97:         (6, True)\n98:     )\n99:     l = lambdarepr(p)\n100:     eval(h + l)\n101:     assert l == \"((1) if (x >= 1) else (2) if (x >= 2) else (3) if (x >= 3)\"\\"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_matrix_symbol_with_curly_braces_and_dummify():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    identity = lambdify(vector, vector, dummify=True)\n+\n+    assert identity([[1], [2]]) == [[1], [2]]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 5,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_matrix_symbol_with_curly_braces_and_dummify():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    identity = lambdify(vector, vector, dummify=True)\n+\n+    assert identity([[1], [2]]) == [[1], [2]]\n",
+    "output": ""
+  }
+]

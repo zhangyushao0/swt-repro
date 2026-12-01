@@ -1,0 +1,11 @@
+instance_id,model_calls,duplicate_actions,duplicate_runs,invalid_actions,run_before_write,writes,tested_candidates,final_candidate_unrun,tested_failing_candidate_available,nonempty_output,explicit_submit,call_cap_reached,generation_error
+astropy__astropy-14995,8,0,0,2,2,1,1,False,True,True,True,False,False
+django__django-11797,12,5,2,0,0,2,1,True,True,False,False,True,False
+django__django-12470,9,3,2,0,0,1,1,False,True,True,True,False,False
+django__django-13033,12,3,2,1,1,3,2,False,True,True,False,True,False
+django__django-13448,12,1,1,1,1,4,4,False,True,False,True,True,False
+django__django-14155,12,3,0,6,6,0,0,False,False,False,False,True,False
+mwaskom__seaborn-2848,12,4,4,0,0,3,2,True,True,False,False,True,False
+pallets__flask-5063,12,3,1,1,1,1,1,False,True,True,False,True,False
+psf__requests-3362,12,3,0,8,8,0,0,False,False,False,False,True,False
+sympy__sympy-14774,12,9,9,1,1,1,1,False,True,True,False,True,False

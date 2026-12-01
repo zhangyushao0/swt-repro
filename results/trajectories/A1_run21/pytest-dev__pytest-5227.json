@@ -1,0 +1,74 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "DEFAULT_LOG_FORMAT",
+    "output": "src/_pytest/logging.py:18:DEFAULT_LOG_FORMAT = \"%(filename)-25s %(lineno)4d %(levelname)-8s %(message)s\"\nsrc/_pytest/logging.py:111:        default=DEFAULT_LOG_FORMAT,\nsrc/_pytest/logging.py:156:        default=DEFAULT_LOG_FORMAT,"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "src/_pytest/logging.py",
+    "output": "1: \"\"\" Access and control log capturing. \"\"\"\n2: from __future__ import absolute_import\n3: from __future__ import division\n4: from __future__ import print_function\n5: \n6: import logging\n7: import re\n8: from contextlib import contextmanager\n9: \n10: import py\n11: import six\n12: \n13: import pytest\n14: from _pytest.compat import dummy_context_manager\n15: from _pytest.config import create_terminal_writer\n16: from _pytest.pathlib import Path\n17: \n18: DEFAULT_LOG_FORMAT = \"%(filename)-25s %(lineno)4d %(levelname)-8s %(message)s\"\n19: DEFAULT_LOG_DATE_FORMAT = \"%H:%M:%S\"\n20: \n21: \n22: class ColoredLevelFormatter(logging.Formatter):\n23:     \"\"\"\n24:     Colorize the %(levelname)..s part of the log format passed to __init__.\n25:     \"\"\"\n26: \n27:     LOGLEVEL_COLOROPTS = {\n28:         logging.CRITICAL: {\"red\"},\n29:         logging.ERROR: {\"red\", \"bold\"},\n30:         logging.WARNING: {\"yellow\"},\n31:         logging.WARN: {\"yellow\"},\n32:         logging.INFO: {\"green\"},\n33:         logging.DEBUG: {\"purple\"},\n34:         logging.NOTSET: set(),\n35:     }\n36:     LEVELNAME_FMT_REGEX = re.compile(r\"%\\(levelname\\)([+-]?\\d*s)\")\n37: \n38:     def __init__(self, terminalwriter, *args, **kwargs):\n39:         super(ColoredLevelFormatter, self).__init__(*args, **kwargs)\n40:         if six.PY2:\n41:             self._original_fmt = self._fmt\n42:         else:\n43:             self._original_fmt = self._style._fmt\n44:         self._level_to_fmt_mapping = {}\n45: \n46:         levelname_fmt_match = self.LEVELNAME_FMT_REGEX.search(self._fmt)\n47:         if not levelname_fmt_match:\n48:             return\n49:         levelname_fmt = levelname_fmt_match.group()\n50: \n51:         for level, color_opts in self.LOGLEVEL_COLOROPTS.items():\n52:             formatted_levelname = levelname_fmt % {\n53:                 \"levelname\": logging.getLevelName(level)\n54:             }\n55: \n56:             # add ANSI escape sequences around the formatted levelname\n57:             color_kwargs = {name: True for name in color_opts}\n58:             colorized_formatted_levelname = terminalwriter.markup(\n59:                 formatted_levelname, **color_kwargs\n60:             )\n61:             self._level_to_fmt_mapping[level] = self.LEVELNAME_FMT_REGEX.sub(\n62:                 colorized_formatted_levelname, self._fmt\n63:             )\n64: \n65:     def format(self, record):\n66:         fmt = self._level_to_fmt_mapping.get(record.levelno, self._original_fmt)\n67:         if six.PY2:\n68:             self._fmt = fmt\n69:         else:\n70:             self._style._fmt = fmt\n71:         return super(ColoredLevelFormatter, self).format(record)\n72: \n73: \n74: def get_option_ini(config, *names):\n75:     for name in names:\n76:         ret = config.getoption(name)  # 'default' arg won't work as expected\n77:         if ret is None:\n78:             ret = config.getini(name)\n79:         if ret:\n80:             return ret\n81: \n82: \n83: def pytest_addoption(parser):\n84:     \"\"\"Add options to control log capturing.\"\"\"\n85:     group = parser.getgroup(\"logging\")\n86: \n87:     def add_option_ini(option, dest, default=None, type=None, **kwargs):\n88:         parser.addini(\n89:             dest, default=default, type=type, help=\"default value for \" + option\n90:         )\n91:         group.addoption(option, dest=dest, **kwargs)\n92: \n93:     add_option_ini(\n94:         \"--no-print-logs\",\n95:         dest=\"log_print\",\n96:         action=\"store_const\",\n97:         const=False,\n98:         default=True,\n99:         type=\"bool\",\n100:         help=\"disable printing caught logs on failed tests.\",\n101:     )"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "log_format caplog DEFAULT_LOG_FORMAT logging",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "pytest_logging tests logging format",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "DEFAULT_LOG_FORMAT tests",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/logging",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "view_file",
+    "input": "testing/test_logging.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "LogCaptureHandler caplog formatter",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "test_logging.py",
+    "output": "No matches."
+  },
+  {
+    "step": 10,
+    "action": "search",
+    "input": "test_logging",
+    "output": "testing/test_capture.py:299:    def test_logging_stream_ownership(self, testdir):\ntesting/test_capture.py:302:            def test_logging():\ntesting/test_capture.py:313:    def test_logging_and_immediate_setupteardown(self, testdir):"
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "logging_format",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "search",
+    "input": "log_cli_format caplog",
+    "output": "No matches."
+  }
+]

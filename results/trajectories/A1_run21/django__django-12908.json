@@ -1,0 +1,56 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "union distinct annotate",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "tests lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "distinct union queryset tests",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "class Sample",
+    "output": "tests/fixtures_model_package/tests.py:8:class SampleTestCase(TestCase):\ntests/forms_tests/tests/test_forms.py:2073:        class SampleForm(Form):\ntests/test_runner/test_parallel.py:40:class SampleFailingSubtest(SimpleTestCase):"
+  },
+  {
+    "step": 5,
+    "action": "view_file",
+    "input": "tests/fixtures_model_package/tests.py",
+    "output": "1: from django.core import management\n2: from django.core.management import CommandError\n3: from django.test import TestCase\n4: \n5: from .models import Article\n6: \n7: \n8: class SampleTestCase(TestCase):\n9:     fixtures = ['fixture1.json', 'fixture2.json']\n10: \n11:     def test_class_fixtures(self):\n12:         \"Test cases can load fixture objects into models defined in packages\"\n13:         self.assertQuerysetEqual(\n14:             Article.objects.all(), [\n15:                 \"Django conquers world!\",\n16:                 \"Copyright is fine the way it is\",\n17:                 \"Poker has no place on ESPN\",\n18:             ],\n19:             lambda a: a.headline\n20:         )\n21: \n22: \n23: class FixtureTestCase(TestCase):\n24: \n25:     def test_loaddata(self):\n26:         \"Fixtures can load data into models defined in packages\"\n27:         # Load fixture 1. Single JSON file, with two objects\n28:         management.call_command(\"loaddata\", \"fixture1.json\", verbosity=0)\n29:         self.assertQuerysetEqual(\n30:             Article.objects.all(), [\n31:                 \"Time to reform copyright\",\n32:                 \"Poker has no place on ESPN\",\n33:             ],\n34:             lambda a: a.headline,\n35:         )\n36: \n37:         # Load fixture 2. JSON file imported by default. Overwrites some\n38:         # existing objects\n39:         management.call_command(\"loaddata\", \"fixture2.json\", verbosity=0)\n40:         self.assertQuerysetEqual(\n41:             Article.objects.all(), [\n42:                 \"Django conquers world!\",\n43:                 \"Copyright is fine the way it is\",\n44:                 \"Poker has no place on ESPN\",\n45:             ],\n46:             lambda a: a.headline,\n47:         )\n48: \n49:         # Load a fixture that doesn't exist\n50:         with self.assertRaisesMessage(CommandError, \"No fixture named 'unknown' found.\"):\n51:             management.call_command(\"loaddata\", \"unknown.json\", verbosity=0)\n52: \n53:         self.assertQuerysetEqual(\n54:             Article.objects.all(), [\n55:                 \"Django conquers world!\",\n56:                 \"Copyright is fine the way it is\",\n57:                 \"Poker has no place on ESPN\",\n58:             ],\n59:             lambda a: a.headline,\n60:         )"
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "distinct('name')",
+    "output": "tests/distinct_on_fields/tests.py:44:                Staff.objects.distinct('name').order_by('name'),\ntests/distinct_on_fields/tests.py:56:                Celebrity.objects.filter(fan__in=[self.fan1, self.fan2, self.fan3]).distinct('name').order_by('name'),\ntests/distinct_on_fields/tests.py:62:                    distinct('name').order_by('name') |\ntests/queries/tests.py:2040:        self.assertTrue(Article.objects.distinct('name').exists())\ntests/queries/tests.py:2041:        self.assertTrue(Article.objects.distinct('name')[1:2].exists())\ntests/queries/tests.py:2042:        self.assertFalse(Article.objects.distinct('name')[2:3].exists())"
+  },
+  {
+    "step": 7,
+    "action": "view_file",
+    "input": "tests/distinct_on_fields/tests.py",
+    "output": "1: from django.db.models import CharField, Max\n2: from django.db.models.functions import Lower\n3: from django.test import TestCase, skipUnlessDBFeature\n4: from django.test.utils import register_lookup\n5: \n6: from .models import Celebrity, Fan, Staff, StaffTag, Tag\n7: \n8: \n9: @skipUnlessDBFeature('can_distinct_on_fields')\n10: @skipUnlessDBFeature('supports_nullable_unique_constraints')\n11: class DistinctOnTests(TestCase):\n12:     @classmethod\n13:     def setUpTestData(cls):\n14:         cls.t1 = Tag.objects.create(name='t1')\n15:         cls.t2 = Tag.objects.create(name='t2', parent=cls.t1)\n16:         cls.t3 = Tag.objects.create(name='t3', parent=cls.t1)\n17:         cls.t4 = Tag.objects.create(name='t4', parent=cls.t3)\n18:         cls.t5 = Tag.objects.create(name='t5', parent=cls.t3)\n19: \n20:         cls.p1_o1 = Staff.objects.create(id=1, name=\"p1\", organisation=\"o1\")\n21:         cls.p2_o1 = Staff.objects.create(id=2, name=\"p2\", organisation=\"o1\")\n22:         cls.p3_o1 = Staff.objects.create(id=3, name=\"p3\", organisation=\"o1\")\n23:         cls.p1_o2 = Staff.objects.create(id=4, name=\"p1\", organisation=\"o2\")\n24:         cls.p1_o1.coworkers.add(cls.p2_o1, cls.p3_o1)\n25:         StaffTag.objects.create(staff=cls.p1_o1, tag=cls.t1)\n26:         StaffTag.objects.create(staff=cls.p1_o1, tag=cls.t1)\n27: \n28:         celeb1 = Celebrity.objects.create(name=\"c1\")\n29:         celeb2 = Celebrity.objects.create(name=\"c2\")\n30: \n31:         cls.fan1 = Fan.objects.create(fan_of=celeb1)\n32:         cls.fan2 = Fan.objects.create(fan_of=celeb1)\n33:         cls.fan3 = Fan.objects.create(fan_of=celeb2)\n34: \n35:     def test_basic_distinct_on(self):\n36:         \"\"\"QuerySet.distinct('field', ...) works\"\"\"\n37:         # (qset, expected) tuples\n38:         qsets = (\n39:             (\n40:                 Staff.objects.distinct().order_by('name'),\n41:                 ['<Staff: p1>', '<Staff: p1>', '<Staff: p2>', '<Staff: p3>'],\n42:             ),\n43:             (\n44:                 Staff.objects.distinct('name').order_by('name'),\n45:                 ['<Staff: p1>', '<Staff: p2>', '<Staff: p3>'],\n46:             ),\n47:             (\n48:                 Staff.objects.distinct('organisation').order_by('organisation', 'name'),\n49:                 ['<Staff: p1>', '<Staff: p1>'],\n50:             ),\n51:             (\n52:                 Staff.objects.distinct('name', 'organisation').order_by('name', 'organisation'),\n53:                 ['<Staff: p1>', '<Staff: p1>', '<Staff: p2>', '<Staff: p3>'],\n54:             ),\n55:             (\n56:                 Celebrity.objects.filter(fan__in=[self.fan1, self.fan2, self.fan3]).distinct('name').order_by('name'),\n57:                 ['<Celebrity: c1>', '<Celebrity: c2>'],\n58:             ),\n59:             # Does combining querysets work?\n60:             (\n61:                 (Celebrity.objects.filter(fan__in=[self.fan1, self.fan2]).\n62:                     distinct('name').order_by('name') |\n63:                  Celebrity.objects.filter(fan__in=[self.fan3]).\n64:                     distinct('name').order_by('name')),\n65:                 ['<Celebrity: c1>', '<Celebrity: c2>'],\n66:             ),\n67:             (\n68:                 StaffTag.objects.distinct('staff', 'tag'),\n69:                 ['<StaffTag: t1 -> p1>'],\n70:             ),\n71:             (\n72:                 Tag.objects.order_by('parent__pk', 'pk').distinct('parent'),\n73:                 ['<Tag: t2>', '<Tag: t4>', '<Tag: t1>'],\n74:             ),\n75:             (\n76:                 StaffTag.objects.select_related('staff').distinct('staff__name').order_by('staff__name'),\n77:                 ['<StaffTag: t1 -> p1>'],\n78:             ),\n79:             # Fetch the alphabetically first coworker for each worker\n80:             (\n81:                 (Staff.objects.distinct('id').order_by('id', 'coworkers__name').\n82:                     values_list('id', 'coworkers__name')),\n83:                 [\"(1, 'p2')\", \"(2, 'p1')\", \"(3, 'p1')\", \"(4, None)\"]\n84:             ),\n85:         )\n86:         for qset, expected in qsets:\n87:             self.assertQuerysetEqual(qset, expected)\n88:             self.assertEqual(qset.count(), len(expected))\n89: \n90:         # Combining queries with different distinct_fields is not allowed.\n91:         base_qs = Celebrity.objects.all()\n92:         with self.assertRaisesMessage(AssertionError, \"Cannot combine queries with different distinct fields.\"):\n93:             base_qs.distinct('id') & base_qs.distinct('name')\n94: \n95:         # Test join unreffing\n96:         c1 = Celebrity.objects.distinct('greatest_fan__id', 'greatest_fan__fan_of')\n97:         self.assertIn('OUTER JOIN', str(c1.query))\n98:         c2 = c1.distinct('pk')\n99:         self.assertNotIn('OUTER JOIN', str(c2.query))\n100: \n101:     def test_transform(self):"
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/lookup directory",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "autodoc __all__ members select_members",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "def get_module_members",
+    "output": "sphinx/ext/autodoc/__init__.py:1046:    def get_module_members(self) -> Dict[str, ObjectMember]:\nsphinx/ext/autodoc/importer.py:141:def get_module_members(module: Any) -> List[Tuple[str, Any]]:"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "sphinx/ext/autodoc/__init__.py",
+    "output": "1000:     def resolve_name(self, modname: str, parents: Any, path: str, base: Any\n1001:                      ) -> Tuple[str, List[str]]:\n1002:         if modname is not None:\n1003:             logger.warning(__('\"::\" in automodule name doesn\\'t make sense'),\n1004:                            type='autodoc')\n1005:         return (path or '') + base, []\n1006: \n1007:     def parse_name(self) -> bool:\n1008:         ret = super().parse_name()\n1009:         if self.args or self.retann:\n1010:             logger.warning(__('signature arguments or return annotation '\n1011:                               'given for automodule %s') % self.fullname,\n1012:                            type='autodoc')\n1013:         return ret\n1014: \n1015:     def import_object(self, raiseerror: bool = False) -> bool:\n1016:         ret = super().import_object(raiseerror)\n1017: \n1018:         try:\n1019:             if not self.options.ignore_module_all:\n1020:                 self.__all__ = inspect.getall(self.object)\n1021:         except AttributeError as exc:\n1022:             # __all__ raises an error.\n1023:             logger.warning(__('%s.__all__ raises an error. Ignored: %r'),\n1024:                            (self.fullname, exc), type='autodoc')\n1025:         except ValueError as exc:\n1026:             # invalid __all__ found.\n1027:             logger.warning(__('__all__ should be a list of strings, not %r '\n1028:                               '(in module %s) -- ignoring __all__') %\n1029:                            (exc.args[0], self.fullname), type='autodoc')\n1030: \n1031:         return ret\n1032: \n1033:     def add_directive_header(self, sig: str) -> None:\n1034:         Documenter.add_directive_header(self, sig)\n1035: \n1036:         sourcename = self.get_sourcename()\n1037: \n1038:         # add some module-specific options\n1039:         if self.options.synopsis:\n1040:             self.add_line('   :synopsis: ' + self.options.synopsis, sourcename)\n1041:         if self.options.platform:\n1042:             self.add_line('   :platform: ' + self.options.platform, sourcename)\n1043:         if self.options.deprecated:\n1044:             self.add_line('   :deprecated:', sourcename)\n1045: \n1046:     def get_module_members(self) -> Dict[str, ObjectMember]:\n1047:         \"\"\"Get members of target module.\"\"\"\n1048:         if self.analyzer:\n1049:             attr_docs = self.analyzer.attr_docs\n1050:         else:\n1051:             attr_docs = {}\n1052: \n1053:         members = {}  # type: Dict[str, ObjectMember]\n1054:         for name in dir(self.object):\n1055:             try:\n1056:                 value = safe_getattr(self.object, name, None)\n1057:                 docstring = attr_docs.get(('', name), [])\n1058:                 members[name] = ObjectMember(name, value, docstring=\"\\n\".join(docstring))\n1059:             except AttributeError:\n1060:                 continue\n1061: \n1062:         # annotation only member (ex. attr: int)\n1063:         try:\n1064:             for name in inspect.getannotations(self.object):\n1065:                 if name not in members:\n1066:                     docstring = attr_docs.get(('', name), [])\n1067:                     members[name] = ObjectMember(name, INSTANCEATTR,\n1068:                                                  docstring=\"\\n\".join(docstring))\n1069:         except AttributeError:\n1070:             pass\n1071: \n1072:         return members\n1073: \n1074:     def get_object_members(self, want_all: bool) -> Tuple[bool, ObjectMembers]:\n1075:         members = self.get_module_members()\n1076:         if want_all:\n1077:             if not self.__all__:\n1078:                 # for implicit module members, check __module__ to avoid\n1079:                 # documenting imported objects\n1080:                 return True, list(members.values())\n1081:             else:\n1082:                 for member in members.values():\n1083:                     if member.__name__ not in self.__all__:\n1084:                         member.skipped = True\n1085: \n1086:                 return False, list(members.values())\n1087:         else:\n1088:             memberlist = self.options.members or []\n1089:             ret = []\n1090:             for name in memberlist:\n1091:                 if name in members:\n1092:                     ret.append(members[name])\n1093:                 else:\n1094:                     logger.warning(__('missing attribute mentioned in :members: option: '\n1095:                                       'module %s, attribute %s') %\n1096:                                    (safe_getattr(self.object, '__name__', '???'), name),\n1097:                                    type='autodoc')\n1098:             return False, ret\n1099: \n1100:     def sort_members(self, documenters: List[Tuple[\"Documenter\", bool]],"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "autodoc mock import sphinx.testing path fixture tmpdir automodule",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests/ext-autodoc",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "diff --git a/tests/test_repro.py b/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_repro.py\n@@ -0,0 +1,22 @@\n+from sphinx.ext.autodoc import ModuleDocumenter\n+\n+\n+def test_empty_all_does_not_expose_module_members(app, tmp_path):\n+    module = tmp_path / \"empty_all_module.py\"\n+    module.write_text(\n+        \"__all__ = []\\n\\n\"\n+        \"def foo():\\n    'docstring'\\n\\n\"\n+        \"def bar():\\n    'docstring'\\n\",\n+        encoding=\"utf-8\",\n+    )\n+    app.srcdir = str(tmp_path)\n+    app.config.autodoc_mock_imports = []\n+    app.env.temp_data[\"autodoc:module\"] = None\n+\n+    documenter = ModuleDocumenter(app, \"empty_all_module\")\n+    assert documenter.import_object()\n+    documenter.options.members = [\"foo\", \"bar\"]\n+    documenter.__all__ = []\n+\n+    _, members = documenter.get_object_members(want_all=True)\n+    assert members == []\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 7,
+    "action": "view_file",
+    "input": "tests/ext-autodoc/test_autodoc.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "ModuleDocumenter(app",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "view_file",
+    "input": "tests/test_repro.py",
+    "output": "Provide a tracked path and a positive starting line."
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "diff --git a/tests/test_repro.py b/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/test_repro.py\n@@ -0,0 +1,22 @@\n+from sphinx.ext.autodoc import ModuleDocumenter\n+\n+\n+def test_empty_all_does_not_expose_module_members(app, tmp_path):\n+    module = tmp_path / \"empty_all_module.py\"\n+    module.write_text(\n+        \"__all__ = []\\n\\n\"\n+        \"def foo():\\n    'docstring'\\n\\n\"\n+        \"def bar():\\n    'docstring'\\n\",\n+        encoding=\"utf-8\",\n+    )\n+    app.srcdir = str(tmp_path)\n+    app.config.autodoc_mock_imports = []\n+    app.env.temp_data[\"autodoc:module\"] = None\n+\n+    documenter = ModuleDocumenter(app, \"empty_all_module\")\n+    assert documenter.import_object()\n+    documenter.options.members = [\"foo\", \"bar\"]\n+    documenter.__all__ = []\n+\n+    _, members = documenter.get_object_members(want_all=True)\n+    assert members == []\n",
+    "output": ""
+  }
+]

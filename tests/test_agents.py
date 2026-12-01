@@ -90,6 +90,57 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(trace[-1]["action"], "submit")
         self.assertEqual(trace[-1]["input"], row["model_patch"])
 
+    def test_stopping_blocks_duplicate_test_execution(self):
+        calls = []
+        def execute(instance_id, patch):
+            calls.append(patch)
+            return {"status": "pass", "failure_kind": None, "log": "passed"}
+        row, trace = self.run_agent(
+            "A2stop", self.write, {"action": "run_test"}, {"action": "run_test"},
+            {"action": "submit"}, run_test=execute,
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(trace[2]["status"], "invalid")
+        self.assertIn("Duplicate action blocked", trace[2]["output"])
+        self.assertTrue(row["model_patch"])
+
+    def test_stopping_reserves_submission_for_an_executed_failure(self):
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "failed"}
+        actions = [self.write, {"action": "run_test"}, {"action": "search", "query": "unused"},
+                   {"action": "submit"}]
+        row, trace = self.run_agent("A2stop", *actions, run_test=execute)
+        self.assertEqual(row["meta"]["steps"], 2)
+        self.assertTrue(row["model_patch"])
+        self.assertEqual(trace[-1]["source"], "stopping_controller")
+
+    def test_stopping_restores_a_tested_failure_after_token_exhaustion(self):
+        def execute(instance_id, patch):
+            return {"status": "fail", "failure_kind": "assertion", "log": "failed"}
+        actions = iter([self.write, {"action": "run_test"},
+                        dict(self.write, content="def test_new():\n    assert 3 == 3\n")])
+        def chat(messages, remaining):
+            action = next(actions)
+            return json.dumps(action), 100, 5
+        chat.model = "test-double"
+        row, trace = generate(
+            self.task, self.snapshot, "A2stop", chat, max_steps=12, output_tokens=15,
+            input_rate=0, output_rate=0, run_test=execute,
+        )
+        self.assertIn("assert 1 + 1 == 2", row["model_patch"])
+        self.assertEqual(trace[-1]["source"], "stopping_controller")
+        self.assertEqual(row["meta"]["steps"], 3)
+
+    def test_stopping_does_not_auto_submit_import_errors(self):
+        def execute(instance_id, patch):
+            return {"status": "error", "failure_kind": "import", "log": "missing"}
+        row, trace = self.run_agent(
+            "A2stop", self.write, {"action": "run_test"}, {"action": "submit", "discard": True},
+            run_test=execute,
+        )
+        self.assertEqual(row["model_patch"], "")
+        self.assertFalse(any(step.get("source") == "stopping_controller" for step in trace))
+
     def test_a2_can_revise_after_import_error(self):
         statuses = iter(("error", "fail"))
 
@@ -240,6 +291,20 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("example-key", " ".join(command))
         self.assertIn("example-key", curl.call_args.kwargs["input"])
 
+    def test_openai_uses_supported_json_request_settings(self):
+        chat = Chat("gpt-6-luna", "https://api.openai.com/v1", "example-key")
+        response = {"choices": [{"message": {"content": '{"action":"submit"}'}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+        with patch.object(chat, "groq_request", return_value=response) as request:
+            content, prompt, completion = chat([{"role": "user", "content": "JSON action"}], 100)
+        payload = request.call_args.args[0]
+        self.assertEqual(payload["max_completion_tokens"], 100)
+        self.assertEqual(payload["reasoning_effort"], "none")
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertNotIn("max_tokens", payload)
+        self.assertNotIn("temperature", payload)
+        self.assertEqual((json.loads(content), prompt, completion), ({"action": "submit"}, 10, 5))
+
     def test_groq_agent_translates_the_registered_tool_arguments(self):
         chat = Chat("openai/gpt-oss-120b", "https://api.groq.com/openai/v1",
                     "example-key", structured_actions=True)
@@ -332,4 +397,14 @@ class AgentTests(unittest.TestCase):
         for path in ("../tests/test_new.py", "tests/test_existing.py", "src/test_new.py", "tests/setup.py"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.snapshot.patch(path, self.write["content"])
+
+    def test_different_file_windows_are_not_counted_as_loops(self):
+        path = self.root / "trace.json"
+        path.write_text(json.dumps([
+            {"action": "view_file", "input": "source.py", "output": "1: first"},
+            {"action": "view_file", "input": "source.py", "output": "101: later"},
+            {"action": "view_file", "input": "source.py", "output": "101: later"},
+        ]))
+        row = {"model_patch": "", "meta": {"trajectory_path": path.name}}
+        self.assertEqual(summarize([row], self.root)["loops"], 1)
 

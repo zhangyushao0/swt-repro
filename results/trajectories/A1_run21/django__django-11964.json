@@ -1,0 +1,52 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "TextChoices",
+    "output": "django/db/models/enums.py:5:__all__ = ['Choices', 'IntegerChoices', 'TextChoices']\ndjango/db/models/enums.py:71:class TextChoices(str, Choices):\ntests/migrations/test_writer.py:345:        class TextChoices(models.TextChoices):\ntests/migrations/test_writer.py:357:        self.assertSerializedResultEqual(TextChoices.A, (\"'A'\", set()))\ntests/migrations/test_writer.py:363:        field = models.CharField(default=TextChoices.B, choices=TextChoices.choices)\ntests/model_enums/tests.py:19:class YearInSchool(models.TextChoices):\ntests/model_enums/tests.py:35:class Gender(models.TextChoices):\ntests/model_enums/tests.py:83:    def test_textchoices(self):\ntests/model_fields/test_charfield.py:32:        class Event(models.TextChoices):\ntests/model_fields/test_charfield.py:49:    class Choices(models.TextChoices):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/db/models/enums.py",
+    "output": "1: import enum\n2: \n3: from django.utils.functional import Promise\n4: \n5: __all__ = ['Choices', 'IntegerChoices', 'TextChoices']\n6: \n7: \n8: class ChoicesMeta(enum.EnumMeta):\n9:     \"\"\"A metaclass for creating a enum choices.\"\"\"\n10: \n11:     def __new__(metacls, classname, bases, classdict):\n12:         labels = []\n13:         for key in classdict._member_names:\n14:             value = classdict[key]\n15:             if (\n16:                 isinstance(value, (list, tuple)) and\n17:                 len(value) > 1 and\n18:                 isinstance(value[-1], (Promise, str))\n19:             ):\n20:                 *value, label = value\n21:                 value = tuple(value)\n22:             else:\n23:                 label = key.replace('_', ' ').title()\n24:             labels.append(label)\n25:             # Use dict.__setitem__() to suppress defenses against double\n26:             # assignment in enum's classdict.\n27:             dict.__setitem__(classdict, key, value)\n28:         cls = super().__new__(metacls, classname, bases, classdict)\n29:         cls._value2label_map_ = dict(zip(cls._value2member_map_, labels))\n30:         # Add a label property to instances of enum which uses the enum member\n31:         # that is passed in as \"self\" as the value to use when looking up the\n32:         # label in the choices.\n33:         cls.label = property(lambda self: cls._value2label_map_.get(self.value))\n34:         return enum.unique(cls)\n35: \n36:     def __contains__(cls, member):\n37:         if not isinstance(member, enum.Enum):\n38:             # Allow non-enums to match against member values.\n39:             return member in {x.value for x in cls}\n40:         return super().__contains__(member)\n41: \n42:     @property\n43:     def names(cls):\n44:         empty = ['__empty__'] if hasattr(cls, '__empty__') else []\n45:         return empty + [member.name for member in cls]\n46: \n47:     @property\n48:     def choices(cls):\n49:         empty = [(None, cls.__empty__)] if hasattr(cls, '__empty__') else []\n50:         return empty + [(member.value, member.label) for member in cls]\n51: \n52:     @property\n53:     def labels(cls):\n54:         return [label for _, label in cls.choices]\n55: \n56:     @property\n57:     def values(cls):\n58:         return [value for value, _ in cls.choices]\n59: \n60: \n61: class Choices(enum.Enum, metaclass=ChoicesMeta):\n62:     \"\"\"Class for creating enumerated choices.\"\"\"\n63:     pass\n64: \n65: \n66: class IntegerChoices(int, Choices):\n67:     \"\"\"Class for creating enumerated integer choices.\"\"\"\n68:     pass\n69: \n70: \n71: class TextChoices(str, Choices):\n72:     \"\"\"Class for creating enumerated string choices.\"\"\"\n73: \n74:     def _generate_next_value_(name, start, count, last_values):\n75:         return name"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "class Test",
+    "output": "django/test/testcases.py:157:        'subclasses. Either subclass TestCase or TransactionTestCase to ensure '\ndjango/test/testcases.py:1065:class TestCase(TransactionTestCase):\ndjango/test/utils.py:312:class TestContextDecorator:\ntests/admin_docs/test_utils.py:11:class TestUtils(AdminDocsSimpleTestCase):\ntests/admin_docs/test_views.py:163:class TestModelDetailView(TestDataMixin, AdminDocsTestCase):\ntests/admin_docs/test_views.py:325:class TestFieldType(unittest.TestCase):\ntests/admin_docs/tests.py:7:class TestDataMixin:\ntests/admin_inlines/test_templates.py:7:class TestTemplates(SimpleTestCase):\ntests/admin_inlines/tests.py:21:class TestDataMixin:\ntests/admin_inlines/tests.py:29:class TestInline(TestDataMixin, TestCase):\ntests/admin_inlines/tests.py:487:class TestInlineMedia(TestDataMixin, TestCase):\ntests/admin_ordering/tests.py:31:class TestAdminOrdering(TestCase):\ntests/admin_ordering/tests.py:90:class TestInlineModelAdminOrdering(TestCase):\ntests/admin_ordering/tests.py:123:class TestRelatedFieldsAdminOrdering(TestCase):\ntests/admin_registration/tests.py:19:class TestRegistration(SimpleTestCase):\ntests/admin_registration/tests.py:82:class TestRegistrationDecorator(SimpleTestCase):\ntests/admin_views/tests.py:2692:class TestGenericRelations(TestCase):\ntests/admin_views/tests.py:3587:class TestCustomChangeList(TestCase):\ntests/admin_views/tests.py:3613:class TestInlineNotEditable(TestCase):\ntests/admin_widgets/tests.py:29:class TestDataMixin:\ntests/auth_tests/test_auth_backends.py:367:class TestObj:\ntests/auth_tests/test_basic.py:130:class TestGetUser(TestCase):\ntests/auth_tests/test_forms.py:30:class TestDataMixin:\ntests/auth_tests/test_hashers.py:38:class TestUtilsHashPass(SimpleTestCase):\ntests/auth_tests/test_hashers.py:484:class TestUtilsHashPassArgon2(SimpleTestCase):\ntests/auth_tests/test_middleware.py:7:class TestAuthenticationMiddleware(TestCase):\ntests/auth_tests/test_models.py:433:class TestCreateSuperUserSignals(TestCase):\ntests/auth_tests/test_validators.py:167:        class TestUser(models.Model):\ntests/backends/base/test_creation.py:10:class TestDbSignatureTests(SimpleTestCase):\ntests/backends/base/test_features.py:5:class TestDatabaseFeatures(SimpleTestCase):"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "model_enums",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/tests/model_fields/test_textchoices_repro.py b/tests/model_fields/test_textchoices_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/model_fields/test_textchoices_repro.py\n@@ -0,0 +1,21 @@\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class Choice(models.TextChoices):\n+    FIRST = 'first', 'The first choice'\n+\n+\n+class ChoiceModel(models.Model):\n+    value = models.CharField(max_length=10, choices=Choice.choices)\n+\n+    class Meta:\n+        app_label = 'model_fields'\n+\n+\n+class TextChoicesFieldValueTests(TestCase):\n+    def test_created_instance_field_value_is_plain_string(self):\n+        instance = ChoiceModel(value=Choice.FIRST)\n+\n+        self.assertIs(type(instance.value), str)\n+        self.assertEqual(str(instance.value), 'first')\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "submit",
+    "input": "diff --git a/tests/model_fields/test_textchoices_repro.py b/tests/model_fields/test_textchoices_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/model_fields/test_textchoices_repro.py\n@@ -0,0 +1,21 @@\n+from django.db import models\n+from django.test import TestCase\n+\n+\n+class Choice(models.TextChoices):\n+    FIRST = 'first', 'The first choice'\n+\n+\n+class ChoiceModel(models.Model):\n+    value = models.CharField(max_length=10, choices=Choice.choices)\n+\n+    class Meta:\n+        app_label = 'model_fields'\n+\n+\n+class TextChoicesFieldValueTests(TestCase):\n+    def test_created_instance_field_value_is_plain_string(self):\n+        instance = ChoiceModel(value=Choice.FIRST)\n+\n+        self.assertIs(type(instance.value), str)\n+        self.assertEqual(str(instance.value), 'first')\n",
+    "output": ""
+  }
+]
