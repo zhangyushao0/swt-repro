@@ -1,0 +1,80 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "Cursor Selection Annotation",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "mplcursors",
+    "output": "galleries/examples/event_handling/cursor_demo.py:19:The mpldatacursor__ and mplcursors__ third-party packages can be used to\ngalleries/examples/event_handling/cursor_demo.py:23:__ https://github.com/anntzer/mplcursors"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "_check_still_parented",
+    "output": "lib/matplotlib/offsetbox.py:1514:        if self._check_still_parented() and self.got_artist:\nlib/matplotlib/offsetbox.py:1527:        if self._check_still_parented() and evt.artist == self.ref_artist:\nlib/matplotlib/offsetbox.py:1544:        if self._check_still_parented() and self.got_artist:"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "lib/matplotlib/offsetbox.py",
+    "output": "1470:     Helper base class for a draggable artist (legend, offsetbox).\n1471: \n1472:     Derived classes must override the following methods::\n1473: \n1474:         def save_offset(self):\n1475:             '''\n1476:             Called when the object is picked for dragging; should save the\n1477:             reference position of the artist.\n1478:             '''\n1479: \n1480:         def update_offset(self, dx, dy):\n1481:             '''\n1482:             Called during the dragging; (*dx*, *dy*) is the pixel offset from\n1483:             the point where the mouse drag started.\n1484:             '''\n1485: \n1486:     Optionally, you may override the following method::\n1487: \n1488:         def finalize_offset(self):\n1489:             '''Called when the mouse is released.'''\n1490: \n1491:     In the current implementation of `.DraggableLegend` and\n1492:     `DraggableAnnotation`, `update_offset` places the artists in display\n1493:     coordinates, and `finalize_offset` recalculates their position in axes\n1494:     coordinate and set a relevant attribute.\n1495:     \"\"\"\n1496: \n1497:     def __init__(self, ref_artist, use_blit=False):\n1498:         self.ref_artist = ref_artist\n1499:         if not ref_artist.pickable():\n1500:             ref_artist.set_picker(True)\n1501:         self.got_artist = False\n1502:         self._use_blit = use_blit and self.canvas.supports_blit\n1503:         self.cids = [\n1504:             self.canvas.callbacks._connect_picklable(\n1505:                 'pick_event', self.on_pick),\n1506:             self.canvas.callbacks._connect_picklable(\n1507:                 'button_release_event', self.on_release),\n1508:         ]\n1509: \n1510:     # A property, not an attribute, to maintain picklability.\n1511:     canvas = property(lambda self: self.ref_artist.figure.canvas)\n1512: \n1513:     def on_motion(self, evt):\n1514:         if self._check_still_parented() and self.got_artist:\n1515:             dx = evt.x - self.mouse_x\n1516:             dy = evt.y - self.mouse_y\n1517:             self.update_offset(dx, dy)\n1518:             if self._use_blit:\n1519:                 self.canvas.restore_region(self.background)\n1520:                 self.ref_artist.draw(\n1521:                     self.ref_artist.figure._get_renderer())\n1522:                 self.canvas.blit()\n1523:             else:\n1524:                 self.canvas.draw()\n1525: \n1526:     def on_pick(self, evt):\n1527:         if self._check_still_parented() and evt.artist == self.ref_artist:\n1528:             self.mouse_x = evt.mouseevent.x\n1529:             self.mouse_y = evt.mouseevent.y\n1530:             self.got_artist = True\n1531:             if self._use_blit:\n1532:                 self.ref_artist.set_animated(True)\n1533:                 self.canvas.draw()\n1534:                 self.background = \\\n1535:                     self.canvas.copy_from_bbox(self.ref_artist.figure.bbox)\n1536:                 self.ref_artist.draw(\n1537:                     self.ref_artist.figure._get_renderer())\n1538:                 self.canvas.blit()\n1539:             self._c1 = self.canvas.callbacks._connect_picklable(\n1540:                 \"motion_notify_event\", self.on_motion)\n1541:             self.save_offset()\n1542: \n1543:     def on_release(self, event):\n1544:         if self._check_still_parented() and self.got_artist:\n1545:             self.finalize_offset()\n1546:             self.got_artist = False\n1547:             self.canvas.mpl_disconnect(self._c1)\n1548: \n1549:             if self._use_blit:\n1550:                 self.ref_artist.set_animated(False)\n1551: \n1552:     def _check_still_parented(self):\n1553:         if self.ref_artist.figure is None:\n1554:             self.disconnect()\n1555:             return False\n1556:         else:\n1557:             return True\n1558: \n1559:     def disconnect(self):\n1560:         \"\"\"Disconnect the callbacks.\"\"\"\n1561:         for cid in self.cids:\n1562:             self.canvas.mpl_disconnect(cid)\n1563:         try:\n1564:             c1 = self._c1\n1565:         except AttributeError:\n1566:             pass\n1567:         else:\n1568:             self.canvas.mpl_disconnect(c1)\n1569: \n1570:     def save_offset(self):"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "DraggableOffsetBox disconnect",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "draggable",
+    "output": "galleries/examples/text_labels_and_annotations/annotation_demo.py:337:# It is also possible to generate draggable annotations\ngalleries/examples/text_labels_and_annotations/annotation_demo.py:350:an1.draggable()\ngalleries/examples/text_labels_and_annotations/annotation_demo.py:351:an2.draggable()\nlib/matplotlib/backends/qt_editor/figureoptions.py:241:            draggable = None\nlib/matplotlib/backends/qt_editor/figureoptions.py:245:                draggable = old_legend._draggable is not None\nlib/matplotlib/backends/qt_editor/figureoptions.py:249:                new_legend.set_draggable(draggable)\nlib/matplotlib/legend.py:45:    AnchoredOffsetbox, DraggableOffsetBox,\nlib/matplotlib/legend.py:53:class DraggableLegend(DraggableOffsetBox):\nlib/matplotlib/legend.py:251:draggable : bool, default: False\nlib/matplotlib/offsetbox.py:1468:class DraggableBase:\nlib/matplotlib/offsetbox.py:1470:    Helper base class for a draggable artist (legend, offsetbox).\nlib/matplotlib/offsetbox.py:1491:    In the current implementation of `.DraggableLegend` and\nlib/matplotlib/tests/test_legend.py:1026:def test_get_set_draggable():\nlib/matplotlib/tests/test_legend.py:1028:    assert not legend.get_draggable()\nlib/matplotlib/tests/test_legend.py:1029:    legend.set_draggable(True)\nlib/matplotlib/tests/test_pickle.py:94:    plt.legend(draggable=True)\nlib/matplotlib/text.py:1437:        self._draggable = None\nlib/matplotlib/text.py:1590:    def draggable(self, state=None, use_blit=False):\nlib/matplotlib/text.py:1592:        Set whether the annotation is draggable with the mouse."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "def disconnect(self):",
+    "output": "galleries/examples/widgets/lasso_selector_demo_sgskip.py:69:    def disconnect(self):\ngalleries/examples/widgets/polygon_selector_demo.py:64:    def disconnect(self):\nlib/matplotlib/offsetbox.py:1559:    def disconnect(self):\nlib/matplotlib/widgets.py:2122:    def disconnect(self):"
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "def test_disconnect",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "DraggableAnnotation",
+    "output": "lib/matplotlib/offsetbox.py:1492:    `DraggableAnnotation`, `update_offset` places the artists in display\nlib/matplotlib/offsetbox.py:1605:class DraggableAnnotation(DraggableBase):\nlib/matplotlib/text.py:1605:        DraggableAnnotation or None\nlib/matplotlib/text.py:1607:            `.DraggableAnnotation` helper is returned.\nlib/matplotlib/text.py:1609:        from matplotlib.offsetbox import DraggableAnnotation"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_offsetbox_regression.py b/lib/matplotlib/tests/test_offsetbox_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_offsetbox_regression.py\n@@ -0,0 +1,16 @@\n+import matplotlib.pyplot as plt\n+from matplotlib.offsetbox import DraggableAnnotation\n+\n+\n+def test_draggable_annotation_disconnect_after_removal():\n+    fig, ax = plt.subplots()\n+    annotation = ax.annotate(\"point\", (0, 0))\n+    draggable = DraggableAnnotation(annotation)\n+\n+    annotation.remove()\n+    draggable.disconnect()\n+\n+    assert all(\n+        cid not in fig.canvas.callbacks.callbacks.get(event, {})\n+        for event, cid in zip(\n+            (\"pick_event\", \"button_release_event\"), draggable.cids))\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 12,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_offsetbox_regression.py b/lib/matplotlib/tests/test_offsetbox_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_offsetbox_regression.py\n@@ -0,0 +1,16 @@\n+import matplotlib.pyplot as plt\n+from matplotlib.offsetbox import DraggableAnnotation\n+\n+\n+def test_draggable_annotation_disconnect_after_removal():\n+    fig, ax = plt.subplots()\n+    annotation = ax.annotate(\"point\", (0, 0))\n+    draggable = DraggableAnnotation(annotation)\n+\n+    annotation.remove()\n+    draggable.disconnect()\n+\n+    assert all(\n+        cid not in fig.canvas.callbacks.callbacks.get(event, {})\n+        for event, cid in zip(\n+            (\"pick_event\", \"button_release_event\"), draggable.cids))\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_offsetbox_regression.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_offsetbox_regression.py F                      [100%]\n\n=================================== FAILURES ===================================\n______________ test_draggable_annotation_disconnect_after_removal ______________\nlib/matplotlib/tests/test_offsetbox_regression.py:11: in test_draggable_annotation_disconnect_after_removal\n    draggable.disconnect()\nlib/matplotlib/offsetbox.py:1562: in disconnect\n    self.canvas.mpl_disconnect(cid)\n    ^^^^^^^^^^^\nlib/matplotlib/offsetbox.py:1511: in <lambda>\n    canvas = property(lambda self: self.ref_artist.figure.canvas)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'NoneType' object has no attribute 'canvas'\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_offsetbox_regression.py::test_draggable_annotation_disconnect_after_removal\n============================== 1 failed in 2.18s ==============================="
+    },
+    "status": "fail"
+  }
+]

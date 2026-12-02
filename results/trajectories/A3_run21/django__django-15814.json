@@ -1,0 +1,76 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "tests/proxy_models",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "class Proxy",
+    "output": "django/core/management/commands/dumpdata.py:26:class ProxyModelWarning(Warning):\ntests/auth_tests/models/proxy.py:9:class Proxy(Concrete):\ntests/auth_tests/test_migrations.py:17:class ProxyModelWithDifferentAppLabelTests(TransactionTestCase):\ntests/auth_tests/test_migrations.py:105:class ProxyModelWithSameAppLabelTests(TransactionTestCase):\ntests/bulk_create/models.py:28:class ProxyCountry(Country):\ntests/bulk_create/models.py:33:class ProxyProxyCountry(ProxyCountry):\ntests/bulk_create/models.py:38:class ProxyMultiCountry(ProxyCountry):\ntests/check_framework/test_model_checks.py:147:        class ProxyModel(Model):\ntests/contenttypes_tests/models.py:39:class ProxyModel(ConcreteModel):\ntests/defer_regress/models.py:19:class ProxyRelated(RelatedItem):\ntests/defer_regress/models.py:43:class Proxy(Item):\ntests/delete_regress/tests.py:178:class ProxyDeleteTest(TestCase):\ntests/fixtures/models.py:99:class ProxySpy(Spy):\ntests/force_insert_update/models.py:17:class ProxyCounter(Counter):\ntests/generic_relations/models.py:143:class ProxyRelatedModel(ConcreteRelatedModel):\ntests/generic_relations/tests.py:636:class ProxyRelatedModelTest(TestCase):\ntests/managers_regress/tests.py:197:        class ProxyModel(PlainModel):\ntests/managers_regress/tests.py:236:        class ProxyModel(PlainModel):\ntests/managers_regress/tests.py:273:        class ProxyModel(PlainModel):\ntests/model_meta/models.py:128:class ProxyPerson(Person):\ntests/modeladmin/test_checks.py:1197:        class ProxyChild(Parent):\ntests/modeladmin/test_checks.py:1201:        class ProxyProxyChild(ProxyChild):\ntests/modeladmin/test_checks.py:1215:        class ProxyProxyChildAdminFkName(admin.ModelAdmin):\ntests/proxy_model_inheritance/app1/models.py:4:class ProxyModel(NiceModel):\ntests/proxy_model_inheritance/models.py:8:class ProxyModel(ConcreteModel):\ntests/proxy_model_inheritance/tests.py:15:class ProxyModelInheritanceTests(TransactionTestCase):\ntests/proxy_models/models.py:172:class ProxyTrackerUser(TrackerUser):\ntests/proxy_models/models.py:197:class ProxyBug(Bug):\ntests/proxy_models/models.py:206:class ProxyProxyBug(ProxyBug):\ntests/proxy_models/tests.py:39:class ProxyModelTests(TestCase):"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "tests/proxy_models/models.py",
+    "output": "1: \"\"\"\n2: By specifying the 'proxy' Meta attribute, model subclasses can specify that\n3: they will take data directly from the table of their base class table rather\n4: than using a new table of their own. This allows them to act as simple proxies,\n5: providing a modified interface to the data from the base class.\n6: \"\"\"\n7: from django.db import models\n8: \n9: # A couple of managers for testing managing overriding in proxy model cases.\n10: \n11: \n12: class PersonManager(models.Manager):\n13:     def get_queryset(self):\n14:         return super().get_queryset().exclude(name=\"fred\")\n15: \n16: \n17: class SubManager(models.Manager):\n18:     def get_queryset(self):\n19:         return super().get_queryset().exclude(name=\"wilma\")\n20: \n21: \n22: class Person(models.Model):\n23:     \"\"\"\n24:     A simple concrete base class.\n25:     \"\"\"\n26: \n27:     name = models.CharField(max_length=50)\n28: \n29:     objects = PersonManager()\n30: \n31:     def __str__(self):\n32:         return self.name\n33: \n34: \n35: class Abstract(models.Model):\n36:     \"\"\"\n37:     A simple abstract base class, to be used for error checking.\n38:     \"\"\"\n39: \n40:     data = models.CharField(max_length=10)\n41: \n42:     class Meta:\n43:         abstract = True\n44: \n45: \n46: class MyPerson(Person):\n47:     \"\"\"\n48:     A proxy subclass, this should not get a new table. Overrides the default\n49:     manager.\n50:     \"\"\"\n51: \n52:     class Meta:\n53:         proxy = True\n54:         ordering = [\"name\"]\n55:         permissions = ((\"display_users\", \"May display users information\"),)\n56: \n57:     objects = SubManager()\n58:     other = PersonManager()\n59: \n60:     def has_special_name(self):\n61:         return self.name.lower() == \"special\"\n62: \n63: \n64: class ManagerMixin(models.Model):\n65:     excluder = SubManager()\n66: \n67:     class Meta:\n68:         abstract = True\n69: \n70: \n71: class OtherPerson(Person, ManagerMixin):\n72:     \"\"\"\n73:     A class with the default manager from Person, plus a secondary manager.\n74:     \"\"\"\n75: \n76:     class Meta:\n77:         proxy = True\n78:         ordering = [\"name\"]\n79: \n80: \n81: class StatusPerson(MyPerson):\n82:     \"\"\"\n83:     A non-proxy subclass of a proxy, it should get a new table.\n84:     \"\"\"\n85: \n86:     status = models.CharField(max_length=80)\n87: \n88:     objects = models.Manager()\n89: \n90: \n91: # We can even have proxies of proxies (and subclass of those).\n92: \n93: \n94: class MyPersonProxy(MyPerson):\n95:     class Meta:\n96:         proxy = True\n97: \n98: \n99: class LowerStatusPerson(MyPersonProxy):\n100:     status = models.CharField(max_length=80)\n101: "
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "tests/proxy_models/tests.py",
+    "output": "1: from django.contrib import admin\n2: from django.contrib.auth.models import User as AuthUser\n3: from django.contrib.contenttypes.models import ContentType\n4: from django.core import checks, management\n5: from django.db import DEFAULT_DB_ALIAS, models\n6: from django.db.models import signals\n7: from django.test import TestCase, override_settings\n8: from django.test.utils import isolate_apps\n9: from django.urls import reverse\n10: \n11: from .admin import admin as force_admin_model_registration  # NOQA\n12: from .models import (\n13:     Abstract,\n14:     BaseUser,\n15:     Bug,\n16:     Country,\n17:     Improvement,\n18:     Issue,\n19:     LowerStatusPerson,\n20:     MultiUserProxy,\n21:     MyPerson,\n22:     MyPersonProxy,\n23:     OtherPerson,\n24:     Person,\n25:     ProxyBug,\n26:     ProxyImprovement,\n27:     ProxyProxyBug,\n28:     ProxyTrackerUser,\n29:     State,\n30:     StateProxy,\n31:     StatusPerson,\n32:     TrackerUser,\n33:     User,\n34:     UserProxy,\n35:     UserProxyProxy,\n36: )\n37: \n38: \n39: class ProxyModelTests(TestCase):\n40:     def test_same_manager_queries(self):\n41:         \"\"\"\n42:         The MyPerson model should be generating the same database queries as\n43:         the Person model (when the same manager is used in each case).\n44:         \"\"\"\n45:         my_person_sql = (\n46:             MyPerson.other.all().query.get_compiler(DEFAULT_DB_ALIAS).as_sql()\n47:         )\n48:         person_sql = (\n49:             Person.objects.order_by(\"name\")\n50:             .query.get_compiler(DEFAULT_DB_ALIAS)\n51:             .as_sql()\n52:         )\n53:         self.assertEqual(my_person_sql, person_sql)\n54: \n55:     def test_inheritance_new_table(self):\n56:         \"\"\"\n57:         The StatusPerson models should have its own table (it's using ORM-level\n58:         inheritance).\n59:         \"\"\"\n60:         sp_sql = (\n61:             StatusPerson.objects.all().query.get_compiler(DEFAULT_DB_ALIAS).as_sql()\n62:         )\n63:         p_sql = Person.objects.all().query.get_compiler(DEFAULT_DB_ALIAS).as_sql()\n64:         self.assertNotEqual(sp_sql, p_sql)\n65: \n66:     def test_basic_proxy(self):\n67:         \"\"\"\n68:         Creating a Person makes them accessible through the MyPerson proxy.\n69:         \"\"\"\n70:         person = Person.objects.create(name=\"Foo McBar\")\n71:         self.assertEqual(len(Person.objects.all()), 1)\n72:         self.assertEqual(len(MyPerson.objects.all()), 1)\n73:         self.assertEqual(MyPerson.objects.get(name=\"Foo McBar\").id, person.id)\n74:         self.assertFalse(MyPerson.objects.get(id=person.id).has_special_name())\n75: \n76:     def test_no_proxy(self):\n77:         \"\"\"\n78:         Person is not proxied by StatusPerson subclass.\n79:         \"\"\"\n80:         Person.objects.create(name=\"Foo McBar\")\n81:         self.assertEqual(list(StatusPerson.objects.all()), [])\n82: \n83:     def test_basic_proxy_reverse(self):\n84:         \"\"\"\n85:         A new MyPerson also shows up as a standard Person.\n86:         \"\"\"\n87:         MyPerson.objects.create(name=\"Bazza del Frob\")\n88:         self.assertEqual(len(MyPerson.objects.all()), 1)\n89:         self.assertEqual(len(Person.objects.all()), 1)\n90: \n91:         LowerStatusPerson.objects.create(status=\"low\", name=\"homer\")\n92:         lsps = [lsp.name for lsp in LowerStatusPerson.objects.all()]\n93:         self.assertEqual(lsps, [\"homer\"])\n94: \n95:     def test_correct_type_proxy_of_proxy(self):\n96:         \"\"\"\n97:         Correct type when querying a proxy of proxy\n98:         \"\"\"\n99:         Person.objects.create(name=\"Foo McBar\")\n100:         MyPerson.objects.create(name=\"Bazza del Frob\")\n101:         LowerStatusPerson.objects.create(status=\"low\", name=\"homer\")"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "class .*ForeignKey.*ProxyBug",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "ProxyBug",
+    "output": "tests/proxy_models/models.py:197:class ProxyBug(Bug):\ntests/proxy_models/models.py:206:class ProxyProxyBug(ProxyBug):\ntests/proxy_models/models.py:223:    associated_bug = models.ForeignKey(ProxyProxyBug, models.CASCADE)\ntests/proxy_models/tests.py:25:    ProxyBug,\ntests/proxy_models/tests.py:27:    ProxyProxyBug,\ntests/proxy_models/tests.py:362:            associated_bug=ProxyProxyBug.objects.all()[0],"
+  },
+  {
+    "step": 7,
+    "action": "view_file",
+    "input": "tests/proxy_models/models.py",
+    "output": "180:         ProxyTrackerUser, models.CASCADE, related_name=\"issues\"\n181:     )\n182: \n183:     def __str__(self):\n184:         return \":\".join(\n185:             (\n186:                 self.__class__.__name__,\n187:                 self.summary,\n188:             )\n189:         )\n190: \n191: \n192: class Bug(Issue):\n193:     version = models.CharField(max_length=50)\n194:     reporter = models.ForeignKey(BaseUser, models.CASCADE)\n195: \n196: \n197: class ProxyBug(Bug):\n198:     \"\"\"\n199:     Proxy of an inherited class\n200:     \"\"\"\n201: \n202:     class Meta:\n203:         proxy = True\n204: \n205: \n206: class ProxyProxyBug(ProxyBug):\n207:     \"\"\"\n208:     A proxy of proxy model with related field\n209:     \"\"\"\n210: \n211:     class Meta:\n212:         proxy = True\n213: \n214: \n215: class Improvement(Issue):\n216:     \"\"\"\n217:     A model that has relation to a proxy model\n218:     or to a proxy of proxy model\n219:     \"\"\"\n220: \n221:     version = models.CharField(max_length=50)\n222:     reporter = models.ForeignKey(ProxyTrackerUser, models.CASCADE)\n223:     associated_bug = models.ForeignKey(ProxyProxyBug, models.CASCADE)\n224: \n225: \n226: class ProxyImprovement(Improvement):\n227:     class Meta:\n228:         proxy = True"
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "class Bug(",
+    "output": "tests/proxy_models/models.py:192:class Bug(Issue):"
+  },
+  {
+    "step": 9,
+    "action": "view_file",
+    "input": "tests/proxy_models/models.py",
+    "output": "100:     status = models.CharField(max_length=80)\n101: \n102:     objects = models.Manager()\n103: \n104: \n105: class User(models.Model):\n106:     name = models.CharField(max_length=100)\n107: \n108:     def __str__(self):\n109:         return self.name\n110: \n111: \n112: class UserProxy(User):\n113:     class Meta:\n114:         proxy = True\n115: \n116: \n117: class AnotherUserProxy(User):\n118:     class Meta:\n119:         proxy = True\n120: \n121: \n122: class UserProxyProxy(UserProxy):\n123:     class Meta:\n124:         proxy = True\n125: \n126: \n127: class MultiUserProxy(UserProxy, AnotherUserProxy):\n128:     class Meta:\n129:         proxy = True\n130: \n131: \n132: # We can still use `select_related()` to include related models in our querysets.\n133: \n134: \n135: class Country(models.Model):\n136:     name = models.CharField(max_length=50)\n137: \n138: \n139: class State(models.Model):\n140:     name = models.CharField(max_length=50)\n141:     country = models.ForeignKey(Country, models.CASCADE)\n142: \n143:     def __str__(self):\n144:         return self.name\n145: \n146: \n147: class StateProxy(State):\n148:     class Meta:\n149:         proxy = True\n150: \n151: \n152: # Proxy models still works with filters (on related fields)\n153: # and select_related, even when mixed with model inheritance\n154: \n155: \n156: class BaseUser(models.Model):\n157:     name = models.CharField(max_length=255)\n158: \n159:     def __str__(self):\n160:         return \":\".join(\n161:             (\n162:                 self.__class__.__name__,\n163:                 self.name,\n164:             )\n165:         )\n166: \n167: \n168: class TrackerUser(BaseUser):\n169:     status = models.CharField(max_length=50)\n170: \n171: \n172: class ProxyTrackerUser(TrackerUser):\n173:     class Meta:\n174:         proxy = True\n175: \n176: \n177: class Issue(models.Model):\n178:     summary = models.CharField(max_length=255)\n179:     assignee = models.ForeignKey(\n180:         ProxyTrackerUser, models.CASCADE, related_name=\"issues\"\n181:     )\n182: \n183:     def __str__(self):\n184:         return \":\".join(\n185:             (\n186:                 self.__class__.__name__,\n187:                 self.summary,\n188:             )\n189:         )\n190: \n191: \n192: class Bug(Issue):\n193:     version = models.CharField(max_length=50)\n194:     reporter = models.ForeignKey(BaseUser, models.CASCADE)\n195: \n196: \n197: class ProxyBug(Bug):\n198:     \"\"\"\n199:     Proxy of an inherited class\n200:     \"\"\""
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 12,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  }
+]

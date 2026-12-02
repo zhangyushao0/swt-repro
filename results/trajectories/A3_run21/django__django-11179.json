@@ -1,0 +1,77 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "deletion.py",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "Model.delete",
+    "output": "tests/delete/tests.py:400:        Model.delete() should return the number of deleted rows and a"
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "tests/delete/tests.py",
+    "output": "1: from math import ceil\n2: \n3: from django.db import IntegrityError, connection, models\n4: from django.db.models.sql.constants import GET_ITERATOR_CHUNK_SIZE\n5: from django.test import TestCase, skipIfDBFeature, skipUnlessDBFeature\n6: \n7: from .models import (\n8:     MR, A, Avatar, Base, Child, HiddenUser, HiddenUserProfile, M, M2MFrom,\n9:     M2MTo, MRNull, Parent, R, RChild, S, T, User, create_a, get_default_r,\n10: )\n11: \n12: \n13: class OnDeleteTests(TestCase):\n14:     def setUp(self):\n15:         self.DEFAULT = get_default_r()\n16: \n17:     def test_auto(self):\n18:         a = create_a('auto')\n19:         a.auto.delete()\n20:         self.assertFalse(A.objects.filter(name='auto').exists())\n21: \n22:     def test_auto_nullable(self):\n23:         a = create_a('auto_nullable')\n24:         a.auto_nullable.delete()\n25:         self.assertFalse(A.objects.filter(name='auto_nullable').exists())\n26: \n27:     def test_setvalue(self):\n28:         a = create_a('setvalue')\n29:         a.setvalue.delete()\n30:         a = A.objects.get(pk=a.pk)\n31:         self.assertEqual(self.DEFAULT, a.setvalue.pk)\n32: \n33:     def test_setnull(self):\n34:         a = create_a('setnull')\n35:         a.setnull.delete()\n36:         a = A.objects.get(pk=a.pk)\n37:         self.assertIsNone(a.setnull)\n38: \n39:     def test_setdefault(self):\n40:         a = create_a('setdefault')\n41:         a.setdefault.delete()\n42:         a = A.objects.get(pk=a.pk)\n43:         self.assertEqual(self.DEFAULT, a.setdefault.pk)\n44: \n45:     def test_setdefault_none(self):\n46:         a = create_a('setdefault_none')\n47:         a.setdefault_none.delete()\n48:         a = A.objects.get(pk=a.pk)\n49:         self.assertIsNone(a.setdefault_none)\n50: \n51:     def test_cascade(self):\n52:         a = create_a('cascade')\n53:         a.cascade.delete()\n54:         self.assertFalse(A.objects.filter(name='cascade').exists())\n55: \n56:     def test_cascade_nullable(self):\n57:         a = create_a('cascade_nullable')\n58:         a.cascade_nullable.delete()\n59:         self.assertFalse(A.objects.filter(name='cascade_nullable').exists())\n60: \n61:     def test_protect(self):\n62:         a = create_a('protect')\n63:         msg = (\n64:             \"Cannot delete some instances of model 'R' because they are \"\n65:             \"referenced through a protected foreign key: 'A.protect'\"\n66:         )\n67:         with self.assertRaisesMessage(IntegrityError, msg):\n68:             a.protect.delete()\n69: \n70:     def test_do_nothing(self):\n71:         # Testing DO_NOTHING is a bit harder: It would raise IntegrityError for a normal model,\n72:         # so we connect to pre_delete and set the fk to a known value.\n73:         replacement_r = R.objects.create()\n74: \n75:         def check_do_nothing(sender, **kwargs):\n76:             obj = kwargs['instance']\n77:             obj.donothing_set.update(donothing=replacement_r)\n78:         models.signals.pre_delete.connect(check_do_nothing)\n79:         a = create_a('do_nothing')\n80:         a.donothing.delete()\n81:         a = A.objects.get(pk=a.pk)\n82:         self.assertEqual(replacement_r, a.donothing)\n83:         models.signals.pre_delete.disconnect(check_do_nothing)\n84: \n85:     def test_do_nothing_qscount(self):\n86:         \"\"\"\n87:         A models.DO_NOTHING relation doesn't trigger a query.\n88:         \"\"\"\n89:         b = Base.objects.create()\n90:         with self.assertNumQueries(1):\n91:             # RelToBase should not be queried.\n92:             b.delete()\n93:         self.assertEqual(Base.objects.count(), 0)\n94: \n95:     def test_inheritance_cascade_up(self):\n96:         child = RChild.objects.create()\n97:         child.delete()\n98:         self.assertFalse(R.objects.filter(pk=child.pk).exists())\n99: \n100:     def test_inheritance_cascade_down(self):\n101:         child = RChild.objects.create()"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "class models",
+    "output": "django/db/migrations/state.py:349:class ModelState:\ndjango/db/models/base.py:380:class ModelStateFieldsCacheDescriptor:\ndjango/db/models/base.py:388:class ModelState:\ndjango/db/models/signals.py:9:class ModelSignal(Signal):\ntests/auth_tests/test_checks.py:120:class ModelsPermissionsChecksTests(SimpleTestCase):\ntests/migrations/test_state.py:932:class ModelStateTests(SimpleTestCase):\ntests/model_regress/test_state.py:5:class ModelStateTests(SimpleTestCase):"
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "tests/delete/models.py",
+    "output": "1: from django.db import models\n2: \n3: \n4: class R(models.Model):\n5:     is_default = models.BooleanField(default=False)\n6: \n7:     def __str__(self):\n8:         return \"%s\" % self.pk\n9: \n10: \n11: def get_default_r():\n12:     return R.objects.get_or_create(is_default=True)[0].pk\n13: \n14: \n15: class S(models.Model):\n16:     r = models.ForeignKey(R, models.CASCADE)\n17: \n18: \n19: class T(models.Model):\n20:     s = models.ForeignKey(S, models.CASCADE)\n21: \n22: \n23: class U(models.Model):\n24:     t = models.ForeignKey(T, models.CASCADE)\n25: \n26: \n27: class RChild(R):\n28:     pass\n29: \n30: \n31: class A(models.Model):\n32:     name = models.CharField(max_length=30)\n33: \n34:     auto = models.ForeignKey(R, models.CASCADE, related_name=\"auto_set\")\n35:     auto_nullable = models.ForeignKey(R, models.CASCADE, null=True, related_name='auto_nullable_set')\n36:     setvalue = models.ForeignKey(R, models.SET(get_default_r), related_name='setvalue')\n37:     setnull = models.ForeignKey(R, models.SET_NULL, null=True, related_name='setnull_set')\n38:     setdefault = models.ForeignKey(R, models.SET_DEFAULT, default=get_default_r, related_name='setdefault_set')\n39:     setdefault_none = models.ForeignKey(\n40:         R, models.SET_DEFAULT,\n41:         default=None, null=True, related_name='setnull_nullable_set',\n42:     )\n43:     cascade = models.ForeignKey(R, models.CASCADE, related_name='cascade_set')\n44:     cascade_nullable = models.ForeignKey(R, models.CASCADE, null=True, related_name='cascade_nullable_set')\n45:     protect = models.ForeignKey(R, models.PROTECT, null=True)\n46:     donothing = models.ForeignKey(R, models.DO_NOTHING, null=True, related_name='donothing_set')\n47:     child = models.ForeignKey(RChild, models.CASCADE, related_name=\"child\")\n48:     child_setnull = models.ForeignKey(RChild, models.SET_NULL, null=True, related_name=\"child_setnull\")\n49: \n50:     # A OneToOneField is just a ForeignKey unique=True, so we don't duplicate\n51:     # all the tests; just one smoke test to ensure on_delete works for it as\n52:     # well.\n53:     o2o_setnull = models.ForeignKey(R, models.SET_NULL, null=True, related_name=\"o2o_nullable_set\")\n54: \n55: \n56: def create_a(name):\n57:     a = A(name=name)\n58:     for name in ('auto', 'auto_nullable', 'setvalue', 'setnull', 'setdefault',\n59:                  'setdefault_none', 'cascade', 'cascade_nullable', 'protect',\n60:                  'donothing', 'o2o_setnull'):\n61:         r = R.objects.create()\n62:         setattr(a, name, r)\n63:     a.child = RChild.objects.create()\n64:     a.child_setnull = RChild.objects.create()\n65:     a.save()\n66:     return a\n67: \n68: \n69: class M(models.Model):\n70:     m2m = models.ManyToManyField(R, related_name=\"m_set\")\n71:     m2m_through = models.ManyToManyField(R, through=\"MR\", related_name=\"m_through_set\")\n72:     m2m_through_null = models.ManyToManyField(R, through=\"MRNull\", related_name=\"m_through_null_set\")\n73: \n74: \n75: class MR(models.Model):\n76:     m = models.ForeignKey(M, models.CASCADE)\n77:     r = models.ForeignKey(R, models.CASCADE)\n78: \n79: \n80: class MRNull(models.Model):\n81:     m = models.ForeignKey(M, models.CASCADE)\n82:     r = models.ForeignKey(R, models.SET_NULL, null=True)\n83: \n84: \n85: class Avatar(models.Model):\n86:     desc = models.TextField(null=True)\n87: \n88: \n89: # This model is used to test a duplicate query regression (#25685)\n90: class AvatarProxy(Avatar):\n91:     class Meta:\n92:         proxy = True\n93: \n94: \n95: class User(models.Model):\n96:     avatar = models.ForeignKey(Avatar, models.CASCADE, null=True)\n97: \n98: \n99: class HiddenUser(models.Model):\n100:     r = models.ForeignKey(R, models.CASCADE, related_name=\"+\")\n101: "
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "tests/",
+    "output": "tests/apps/tests.py:402:    # isn't possible). In order to avoid cluttering the already-full tests/ dir\ntests/file_storage/models.py:41:    default = models.FileField(storage=temp_storage, upload_to='tests', default='tests/default.txt')\ntests/file_storage/tests.py:626:        self.storage.save('tests/stringio', output)\ntests/file_storage/tests.py:627:        self.assertTrue(self.storage.exists('tests/stringio'))\ntests/file_storage/tests.py:629:        with self.storage.open('tests/stringio') as f:\ntests/fixtures_regress/tests.py:872:    # relative_prefix is something like tests/fixtures_regress or\ntests/forms_tests/tests/test_renderers.py:22:        tpl = renderer.get_template('forms_tests/custom_widget.html')\ntests/forms_tests/tests/test_renderers.py:27:                self.expected_widget_dir + '/forms_tests/custom_widget.html',\ntests/forms_tests/tests/tests.py:159:        self.assertEqual(m.file.name, 'tests/\\u6211\\u96bb\\u6c23\\u588a\\u8239\\u88dd\\u6eff\\u6652\\u9c54.txt')\ntests/i18n/utils.py:38:    which designates the subdir under `tests/i18n/` that will be copied to the\ntests/model_forms/models.py:191:            return 'tests/no_extension'\ntests/model_forms/tests.py:2000:        self.assertEqual(instance.file.name, 'tests/test1.txt')\ntests/model_forms/tests.py:2011:        self.assertEqual(instance.file.name, 'tests/test1.txt')\ntests/model_forms/tests.py:2024:        self.assertEqual(f.cleaned_data['file'].name, 'tests/test1.txt')\ntests/schema/models.py:208:# Based on tests/reserved_names/models.py\ntests/staticfiles_tests/test_liveserver.py:2:A subset of the tests in tests/servers/tests exercising\ntests/template_tests/test_response.py:135:        response = SimpleTemplateResponse('template_tests/using.html').render()\ntests/template_tests/test_response.py:137:        response = SimpleTemplateResponse('template_tests/using.html', using='django').render()\ntests/template_tests/test_response.py:139:        response = SimpleTemplateResponse('template_tests/using.html', using='jinja2').render()\ntests/test_sqlite.py:8:# https://docs.djangoproject.com/en/dev/internals/contributing/writing-code/unit-tests/"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "tests/delete/",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "search",
+    "input": "tests deletion",
+    "output": "tests/migrations/test_autodetector.py:665:        \"\"\"Tests deletion of old models.\"\"\""
+  }
+]

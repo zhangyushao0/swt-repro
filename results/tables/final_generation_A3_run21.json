@@ -1,0 +1,25 @@
+[
+  {
+    "issues": 70,
+    "submissions": 36,
+    "tested_submission": 36,
+    "repair_opportunities": 10,
+    "repaired_issues": 3,
+    "submitted_with_import_or_setup_error": 0,
+    "loops": 9,
+    "issues_with_loops": 7,
+    "repeated_invalid_actions": 18,
+    "missing_trajectories": 0,
+    "run": "A3_run21",
+    "split": "test",
+    "model": "openai/gpt-6-luna",
+    "scored": false,
+    "prompt_tokens": 2125878,
+    "completion_tokens": 38133,
+    "estimated_usd": 0.2316543,
+    "issue_wall_time_s": 7002.526,
+    "model_calls": 706,
+    "generation_errors": 0,
+    "no_submission": 34
+  }
+]

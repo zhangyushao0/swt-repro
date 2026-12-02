@@ -13,6 +13,44 @@ Template:
 - What we learned / next:
 ```
 
+## 2026-12-01  A3 on the test split with a gpt-6-luna judge  (Zunyu)
+- Question: does gating submissions on the fix-free checker (A3) help an executing agent on
+  held-out data, with every condition on the same model?
+- Judge model: the frozen checker (rules, prompt, weights and threshold from `8b950fc`) with
+  gpt-6-luna as the LLM judge instead of gpt-oss-120b on Groq, so A3's agent and judge use the
+  same model as B0/A1/A2/A2stop. `checker/judge.py` now sends the agents' OpenAI/OpenRouter
+  settings (no temperature, reasoning off, JSON mode, provider pinned to OpenAI, no fallback)
+  and keeps the first JSON object of a reply; for single-object replies (Groq) the parse is
+  unchanged. Rules were not touched after seeing the held-out results.
+- Judge check before the run, same 153 held-out failing tests as Jayant's evaluation
+  (`results/tables/checker_test_luna.md`, `results/checker_eval/test_luna.jsonl`):
+
+  | Judge | Precision | Recall | AUROC | Accepted that reproduce |
+  |---|---|---|---|---|
+  | gpt-oss-120b (frozen) | 0.69 | 0.52 | 0.63 | 0.69 |
+  | gpt-6-luna | 0.73 | 0.61 | 0.65 | 0.73 |
+
+  126 judge calls, none failed (no rules fallback), 169,529 prompt + 9,744 completion tokens.
+- A3_run21: `agents.run A3 --split test --max-steps 12 --completion-tokens 6000
+  --checker checker.integration:review --a3-submit-on-accept`, OpenRouter, rates 0.10/0.50.
+  One moderation HTTP 400 (same false positive as A2); resumed with --resume, nothing skipped.
+  70 predictions, 36 submissions, 0 generation errors, 706 model calls, USD 0.232 including
+  the checker (42 checker calls, USD 0.006). `results/tables/final_generation_A3_run21.json`.
+- Scored with 3 reps, 0 flaky, 0 harness errors. On the 56 scored issues
+  (`results/tables/final_all_with_A3_run21.md`): 26 empty, 30 fail, 18 reproduce (32.1%
+  [19.6, 44.6]), false-repro rate 40.0% (12/30), USD 0.187. McNemar: A3 vs A2 p=0.648
+  (11 vs 8 discordant), A3 vs A2stop p=0.077 (12 vs 4), A3 vs B0 p=0.581.
+- Where the 56 issues went: 30 reached the checker and were accepted (18 reproduce, 12 false
+  reproductions); 5 were reviewed and rejected every time; 7 never produced a test-body failure,
+  so the runner never let the checker review them (e.g. sympy-14817 and sympy-15011, where the
+  bug itself raises SyntaxError during collection); 14 never asked the checker (looping, as in A2).
+  The judge accepted 30 of the 34 tests it reviewed; the rules rejected 2 (sympy-13480 NameError,
+  the same rule failure as in the held-out evaluation).
+- What we learned: the checker did not help inside the agent. False reproductions that survive
+  the agent's own test runs are the ones a fix-free checker cannot see (as in the offline A2
+  result), while the gate and the rejections turned 12 issues into no test. A checker needs
+  validation on more than ten issues before it gates submissions.
+
 ## 2026-12-01  Held-out checker evaluation on the test split  (Jayant)
 - Question: what are the frozen checker's real precision and recall, on data it was never tuned on?
 - Setup: checker frozen at `8b950fc` before seeing any test data (config in `schemas/checker.md`).

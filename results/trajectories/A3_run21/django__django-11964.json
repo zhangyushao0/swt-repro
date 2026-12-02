@@ -1,0 +1,79 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "TextChoices field value choices model tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "tests/lookup files",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "SimpleTestCase",
+    "output": "django/test/__init__.py:5:    LiveServerTestCase, SimpleTestCase, TestCase, TransactionTestCase,\ndjango/test/__init__.py:15:    'SimpleTestCase', 'LiveServerTestCase', 'skipIfDBFeature',\ndjango/test/runner.py:14:from django.test import SimpleTestCase, TestCase\ndjango/test/runner.py:431:    reorder_by = (TestCase, SimpleTestCase)\ndjango/test/testcases.py:44:           'SimpleTestCase', 'skipIfDBFeature', 'skipUnlessDBFeature')\ndjango/test/testcases.py:146:class SimpleTestCase(unittest.TestCase):\ndjango/test/testcases.py:156:        'Database %(operation)s to %(alias)r are not allowed in SimpleTestCase '\ndjango/test/utils.py:450:        from django.test import SimpleTestCase\ndjango/test/utils.py:451:        if not issubclass(cls, SimpleTestCase):\ndjango/test/utils.py:453:                \"Only subclasses of Django SimpleTestCase can be decorated \"\ntests/absolute_url_overrides/tests.py:2:from django.test import SimpleTestCase\ntests/absolute_url_overrides/tests.py:7:class AbsoluteUrlOverrideTests(SimpleTestCase):\ntests/admin_checks/tests.py:10:from django.test import SimpleTestCase, override_settings\ntests/admin_checks/tests.py:70:class SystemChecksTestCase(SimpleTestCase):\ntests/admin_default_site/tests.py:3:from django.test import SimpleTestCase, override_settings\ntests/admin_default_site/tests.py:14:class CustomAdminSiteTests(SimpleTestCase):\ntests/admin_default_site/tests.py:29:class DefaultAdminSiteTests(SimpleTestCase):\ntests/admin_docs/test_utils.py:7:from .tests import AdminDocsSimpleTestCase\ntests/admin_docs/test_utils.py:11:class TestUtils(AdminDocsSimpleTestCase):\ntests/admin_docs/test_views.py:10:from django.test import SimpleTestCase, modify_settings, override_settings\ntests/admin_docs/test_views.py:344:class AdminDocViewFunctionsTests(SimpleTestCase):\ntests/admin_docs/tests.py:3:    SimpleTestCase, TestCase, modify_settings, override_settings,\ntests/admin_docs/tests.py:16:class AdminDocsSimpleTestCase(SimpleTestCase):\ntests/admin_inlines/test_templates.py:4:from django.test import SimpleTestCase\ntests/admin_inlines/test_templates.py:7:class TestTemplates(SimpleTestCase):\ntests/admin_registration/tests.py:5:from django.test import SimpleTestCase\ntests/admin_registration/tests.py:19:class TestRegistration(SimpleTestCase):\ntests/admin_registration/tests.py:82:class TestRegistrationDecorator(SimpleTestCase):\ntests/admin_scripts/tests.py:33:    LiveServerTestCase, SimpleTestCase, TestCase, override_settings,\ntests/admin_scripts/tests.py:41:class AdminScriptTestCase(SimpleTestCase):"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "tests/lookup/",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "lookup.tests",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "tests/model_fields/test_choices.py",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "tests/models.py",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,30 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class TextChoice(models.TextChoices):\n+    FIRST = \"first\", \"The first choice\"\n+\n+\n+class IntegerChoice(models.IntegerChoices):\n+    FIRST = 1, \"The first choice\"\n+\n+\n+class ChoiceFieldValueTests(SimpleTestCase):\n+    def test_text_choice_assignment_returns_string_value(self):\n+        field = models.CharField(max_length=10, choices=TextChoice.choices)\n+        instance = models.Model()\n+        instance.my_value = TextChoice.FIRST\n+        instance._meta.add_field(field)\n+\n+        self.assertEqual(str(instance.my_value), \"first\")\n+        self.assertIsInstance(instance.my_value, str)\n+\n+    def test_integer_choice_assignment_returns_integer_value(self):\n+        field = models.IntegerField(choices=IntegerChoice.choices)\n+        instance = models.Model()\n+        instance.my_value = IntegerChoice.FIRST\n+        instance._meta.add_field(field)\n+\n+        self.assertEqual(instance.my_value, 1)\n+        self.assertIsInstance(instance.my_value, int)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 10,
+    "action": "run_test",
+    "input": "diff --git a/tests/lookup/test_repro.py b/tests/lookup/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/tests/lookup/test_repro.py\n@@ -0,0 +1,30 @@\n+from django.db import models\n+from django.test import SimpleTestCase\n+\n+\n+class TextChoice(models.TextChoices):\n+    FIRST = \"first\", \"The first choice\"\n+\n+\n+class IntegerChoice(models.IntegerChoices):\n+    FIRST = 1, \"The first choice\"\n+\n+\n+class ChoiceFieldValueTests(SimpleTestCase):\n+    def test_text_choice_assignment_returns_string_value(self):\n+        field = models.CharField(max_length=10, choices=TextChoice.choices)\n+        instance = models.Model()\n+        instance.my_value = TextChoice.FIRST\n+        instance._meta.add_field(field)\n+\n+        self.assertEqual(str(instance.my_value), \"first\")\n+        self.assertIsInstance(instance.my_value, str)\n+\n+    def test_integer_choice_assignment_returns_integer_value(self):\n+        field = models.IntegerField(choices=IntegerChoice.choices)\n+        instance = models.Model()\n+        instance.my_value = IntegerChoice.FIRST\n+        instance._meta.add_field(field)\n+\n+        self.assertEqual(instance.my_value, 1)\n+        self.assertIsInstance(instance.my_value, int)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 lookup.test_repro\ntest_integer_choice_assignment_returns_integer_value (lookup.test_repro.ChoiceFieldValueTests) ... ERROR\ntest_text_choice_assignment_returns_string_value (lookup.test_repro.ChoiceFieldValueTests) ... ERROR\n\n======================================================================\nERROR: test_integer_choice_assignment_returns_integer_value (lookup.test_repro.ChoiceFieldValueTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 25, in test_integer_choice_assignment_returns_integer_value\n    instance = models.Model()\n  File \"/testbed/django/db/models/base.py\", line 408, in __init__\n    opts = self._meta\nAttributeError: 'Model' object has no attribute '_meta'\n\n======================================================================\nERROR: test_text_choice_assignment_returns_string_value (lookup.test_repro.ChoiceFieldValueTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/lookup/test_repro.py\", line 16, in test_text_choice_assignment_returns_string_value\n    instance = models.Model()\n  File \"/testbed/django/db/models/base.py\", line 408, in __init__\n    opts = self._meta\nAttributeError: 'Model' object has no attribute '_meta'\n\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nFAILED (errors=2)\nTesting against Django installed in '/testbed/django'\nImporting application lookup\nSkipping setup of unused database(s): default, other.\nSystem check identified no issues (0 silenced)."
+    },
+    "status": "fail"
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "lookup tests model choices Field get_prep_value",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "view_file",
+    "input": "tests/lookup/tests.py",
+    "output": "1: import collections.abc\n2: from datetime import datetime\n3: from math import ceil\n4: from operator import attrgetter\n5: \n6: from django.core.exceptions import FieldError\n7: from django.db import connection\n8: from django.db.models import Max\n9: from django.db.models.expressions import Exists, OuterRef\n10: from django.db.models.functions import Substr\n11: from django.test import TestCase, skipUnlessDBFeature\n12: from django.utils.deprecation import RemovedInDjango40Warning\n13: \n14: from .models import (\n15:     Article, Author, Freebie, Game, IsNullWithNoneAsRHS, Player, Season, Tag,\n16: )\n17: \n18: \n19: class LookupTests(TestCase):\n20: \n21:     @classmethod\n22:     def setUpTestData(cls):\n23:         # Create a few Authors.\n24:         cls.au1 = Author.objects.create(name='Author 1', alias='a1')\n25:         cls.au2 = Author.objects.create(name='Author 2', alias='a2')\n26:         # Create a few Articles.\n27:         cls.a1 = Article.objects.create(\n28:             headline='Article 1',\n29:             pub_date=datetime(2005, 7, 26),\n30:             author=cls.au1,\n31:             slug='a1',\n32:         )\n33:         cls.a2 = Article.objects.create(\n34:             headline='Article 2',\n35:             pub_date=datetime(2005, 7, 27),\n36:             author=cls.au1,\n37:             slug='a2',\n38:         )\n39:         cls.a3 = Article.objects.create(\n40:             headline='Article 3',\n41:             pub_date=datetime(2005, 7, 27),\n42:             author=cls.au1,\n43:             slug='a3',\n44:         )\n45:         cls.a4 = Article.objects.create(\n46:             headline='Article 4',\n47:             pub_date=datetime(2005, 7, 28),\n48:             author=cls.au1,\n49:             slug='a4',\n50:         )\n51:         cls.a5 = Article.objects.create(\n52:             headline='Article 5',\n53:             pub_date=datetime(2005, 8, 1, 9, 0),\n54:             author=cls.au2,\n55:             slug='a5',\n56:         )\n57:         cls.a6 = Article.objects.create(\n58:             headline='Article 6',\n59:             pub_date=datetime(2005, 8, 1, 8, 0),\n60:             author=cls.au2,\n61:             slug='a6',\n62:         )\n63:         cls.a7 = Article.objects.create(\n64:             headline='Article 7',\n65:             pub_date=datetime(2005, 7, 27),\n66:             author=cls.au2,\n67:             slug='a7',\n68:         )\n69:         # Create a few Tags.\n70:         cls.t1 = Tag.objects.create(name='Tag 1')\n71:         cls.t1.articles.add(cls.a1, cls.a2, cls.a3)\n72:         cls.t2 = Tag.objects.create(name='Tag 2')\n73:         cls.t2.articles.add(cls.a3, cls.a4, cls.a5)\n74:         cls.t3 = Tag.objects.create(name='Tag 3')\n75:         cls.t3.articles.add(cls.a5, cls.a6, cls.a7)\n76: \n77:     def test_exists(self):\n78:         # We can use .exists() to check that there are some\n79:         self.assertTrue(Article.objects.exists())\n80:         for a in Article.objects.all():\n81:             a.delete()\n82:         # There should be none now!\n83:         self.assertFalse(Article.objects.exists())\n84: \n85:     def test_lookup_int_as_str(self):\n86:         # Integer value can be queried using string\n87:         self.assertQuerysetEqual(Article.objects.filter(id__iexact=str(self.a1.id)),\n88:                                  ['<Article: Article 1>'])\n89: \n90:     @skipUnlessDBFeature('supports_date_lookup_using_string')\n91:     def test_lookup_date_as_str(self):\n92:         # A date lookup can be performed using a string search\n93:         self.assertQuerysetEqual(\n94:             Article.objects.filter(pub_date__startswith='2005'),\n95:             [\n96:                 '<Article: Article 5>',\n97:                 '<Article: Article 6>',\n98:                 '<Article: Article 4>',\n99:                 '<Article: Article 2>',\n100:                 '<Article: Article 3>',\n101:                 '<Article: Article 7>',"
+  }
+]

@@ -3,12 +3,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from checker import rules
 from checker.evaluate import auroc, metrics
 from checker.integration import review
-from checker.judge import JudgeError, parse_verdict
+from checker.judge import ChatClient, JudgeError, parse_verdict
 
 ISSUE = """`separability_matrix` does not compute separability correctly for nested CompoundModels.
 
@@ -175,6 +176,24 @@ class JudgeTests(unittest.TestCase):
             parse_verdict("I think it reproduces.")
         with self.assertRaises(JudgeError):
             parse_verdict('{"verdict": "maybe"}')
+
+    def test_parse_verdict_keeps_the_first_of_several_objects(self):
+        v = parse_verdict('{"verdict": "false_reproduction", "confidence": 0.8, "reason": "a"}\n'
+                          '{"verdict": "reproduces", "confidence": 0.9, "reason": "b"}')
+        self.assertEqual((v["verdict"], v["score"], v["reason"]), ("false_reproduction", 0.8, "a"))
+
+    def test_openrouter_request_matches_the_agent_settings(self):
+        client = ChatClient("openai/gpt-6-luna", "https://openrouter.ai/api/v1", "k")
+        body = '{"choices": [{"message": {"content": "{}"}}], "usage": {}}\n200'
+        with mock.patch("checker.judge.subprocess.run",
+                        return_value=mock.Mock(returncode=0, stdout=body)) as run:
+            client([{"role": "user", "content": "x"}], 1500)
+        payload = json.loads(run.call_args.args[0][run.call_args.args[0].index("--data-binary") + 1])
+        self.assertNotIn("temperature", payload)
+        self.assertEqual(payload["reasoning_effort"], "none")
+        self.assertEqual(payload["max_completion_tokens"], 1500)
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["provider"], {"order": ["openai"], "allow_fallbacks": False})
 
     def test_return_value_matches_the_a3_contract(self):
         # agents/run.py requires type(accept) is bool and reason is a str.

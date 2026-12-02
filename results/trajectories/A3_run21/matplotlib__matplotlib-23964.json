@@ -1,0 +1,83 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "backend_ps",
+    "output": "lib/matplotlib/backend_bases.py:75:    'eps': 'matplotlib.backends.backend_ps',\nlib/matplotlib/backend_bases.py:81:    'ps': 'matplotlib.backends.backend_ps',"
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "test_backend_ps",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "test_backend",
+    "output": "lib/matplotlib/tests/test_backend_bases.py:271:    test_backend = pytest.importorskip(\nlib/matplotlib/tests/test_backend_bases.py:274:    TestCanvas = test_backend.FigureCanvas\nlib/matplotlib/tests/test_backend_template.py:21:    mpl_test_backend = SimpleNamespace(**vars(backend_template))\nlib/matplotlib/tests/test_backend_template.py:22:    mpl_test_backend.new_figure_manager = (\nlib/matplotlib/tests/test_backend_template.py:26:    monkeypatch.setitem(sys.modules, \"mpl_test_backend\", mpl_test_backend)\nlib/matplotlib/tests/test_rcparams.py:519:def test_backend_fallback_headless(tmpdir):\nlib/matplotlib/tests/test_rcparams.py:537:def test_backend_fallback_headful(tmpdir):"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "savefig eps tmp_path",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "view_file",
+    "input": "lib/matplotlib/tests/test_backend_bases.py",
+    "output": "1: import re\n2: \n3: from matplotlib import path, transforms\n4: from matplotlib.backend_bases import (\n5:     FigureCanvasBase, LocationEvent, MouseButton, MouseEvent,\n6:     NavigationToolbar2, RendererBase)\n7: from matplotlib.figure import Figure\n8: from matplotlib.testing._markers import needs_pgf_xelatex\n9: import matplotlib.pyplot as plt\n10: \n11: import numpy as np\n12: import pytest\n13: \n14: \n15: def test_uses_per_path():\n16:     id = transforms.Affine2D()\n17:     paths = [path.Path.unit_regular_polygon(i) for i in range(3, 7)]\n18:     tforms_matrices = [id.rotate(i).get_matrix().copy() for i in range(1, 5)]\n19:     offsets = np.arange(20).reshape((10, 2))\n20:     facecolors = ['red', 'green']\n21:     edgecolors = ['red', 'green']\n22: \n23:     def check(master_transform, paths, all_transforms,\n24:               offsets, facecolors, edgecolors):\n25:         rb = RendererBase()\n26:         raw_paths = list(rb._iter_collection_raw_paths(\n27:             master_transform, paths, all_transforms))\n28:         gc = rb.new_gc()\n29:         ids = [path_id for xo, yo, path_id, gc0, rgbFace in\n30:                rb._iter_collection(\n31:                    gc, range(len(raw_paths)), offsets,\n32:                    transforms.AffineDeltaTransform(master_transform),\n33:                    facecolors, edgecolors, [], [], [False],\n34:                    [], 'screen')]\n35:         uses = rb._iter_collection_uses_per_path(\n36:             paths, all_transforms, offsets, facecolors, edgecolors)\n37:         if raw_paths:\n38:             seen = np.bincount(ids, minlength=len(raw_paths))\n39:             assert set(seen).issubset([uses - 1, uses])\n40: \n41:     check(id, paths, tforms_matrices, offsets, facecolors, edgecolors)\n42:     check(id, paths[0:1], tforms_matrices, offsets, facecolors, edgecolors)\n43:     check(id, [], tforms_matrices, offsets, facecolors, edgecolors)\n44:     check(id, paths, tforms_matrices[0:1], offsets, facecolors, edgecolors)\n45:     check(id, paths, [], offsets, facecolors, edgecolors)\n46:     for n in range(0, offsets.shape[0]):\n47:         check(id, paths, tforms_matrices, offsets[0:n, :],\n48:               facecolors, edgecolors)\n49:     check(id, paths, tforms_matrices, offsets, [], edgecolors)\n50:     check(id, paths, tforms_matrices, offsets, facecolors, [])\n51:     check(id, paths, tforms_matrices, offsets, [], [])\n52:     check(id, paths, tforms_matrices, offsets, facecolors[0:1], edgecolors)\n53: \n54: \n55: def test_canvas_ctor():\n56:     assert isinstance(FigureCanvasBase().figure, Figure)\n57: \n58: \n59: def test_get_default_filename():\n60:     assert plt.figure().canvas.get_default_filename() == 'image.png'\n61: \n62: \n63: def test_canvas_change():\n64:     fig = plt.figure()\n65:     # Replaces fig.canvas\n66:     canvas = FigureCanvasBase(fig)\n67:     # Should still work.\n68:     plt.close(fig)\n69:     assert not plt.fignum_exists(fig.number)\n70: \n71: \n72: @pytest.mark.backend('pdf')\n73: def test_non_gui_warning(monkeypatch):\n74:     plt.subplots()\n75: \n76:     monkeypatch.setenv(\"DISPLAY\", \":999\")\n77: \n78:     with pytest.warns(UserWarning) as rec:\n79:         plt.show()\n80:         assert len(rec) == 1\n81:         assert ('Matplotlib is currently using pdf, which is a non-GUI backend'\n82:                 in str(rec[0].message))\n83: \n84:     with pytest.warns(UserWarning) as rec:\n85:         plt.gcf().show()\n86:         assert len(rec) == 1\n87:         assert ('Matplotlib is currently using pdf, which is a non-GUI backend'\n88:                 in str(rec[0].message))\n89: \n90: \n91: @pytest.mark.parametrize(\n92:     \"x, y\", [(42, 24), (None, 42), (None, None), (200, 100.01), (205.75, 2.0)])\n93: def test_location_event_position(x, y):\n94:     # LocationEvent should cast its x and y arguments to int unless it is None.\n95:     fig, ax = plt.subplots()\n96:     canvas = FigureCanvasBase(fig)\n97:     event = LocationEvent(\"test_event\", canvas, x, y)\n98:     if x is None:\n99:         assert event.x is None\n100:     else:\n101:         assert event.x == int(x)"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "run_test",
+    "input": "",
+    "output": "Write a test before running it.",
+    "status": "invalid"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "write_test",
+    "input": "",
+    "output": "Choose a new test_*.py file in an existing test directory.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "search",
+    "input": "lib/matplotlib/tests/",
+    "output": "tools/triage_tests.py:42:    Path('lib/matplotlib/tests/baseline_images'),"
+  },
+  {
+    "step": 11,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_backend_ps_bug.py b/lib/matplotlib/tests/test_backend_ps_bug.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_backend_ps_bug.py\n@@ -0,0 +1,8 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_multiline_text_with_empty_line_can_be_saved_as_eps(tmp_path):\n+    fig, ax = plt.subplots()\n+    ax.annotate(text='\\nLower label', xy=(0, 0))\n+\n+    fig.savefig(tmp_path / \"figure.eps\", format=\"eps\")\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 12,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_backend_ps_bug.py b/lib/matplotlib/tests/test_backend_ps_bug.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_backend_ps_bug.py\n@@ -0,0 +1,8 @@\n+import matplotlib.pyplot as plt\n+\n+\n+def test_multiline_text_with_empty_line_can_be_saved_as_eps(tmp_path):\n+    fig, ax = plt.subplots()\n+    ax.annotate(text='\\nLower label', xy=(0, 0))\n+\n+    fig.savefig(tmp_path / \"figure.eps\", format=\"eps\")\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_backend_ps_bug.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_backend_ps_bug.py F                            [100%]\n\n=================================== FAILURES ===================================\n___________ test_multiline_text_with_empty_line_can_be_saved_as_eps ____________\nlib/matplotlib/tests/test_backend_ps_bug.py:8: in test_multiline_text_with_empty_line_can_be_saved_as_eps\n    fig.savefig(tmp_path / \"figure.eps\", format=\"eps\")\nlib/matplotlib/figure.py:3275: in savefig\n    self.canvas.print_figure(fname, **kwargs)\nlib/matplotlib/backend_bases.py:2339: in print_figure\n    result = print_method(\nlib/matplotlib/backend_bases.py:2205: in <lambda>\n    print_method = functools.wraps(meth)(lambda *args, **kwargs: meth(\nlib/matplotlib/_api/deprecation.py:410: in wrapper\n    return func(*inner_args, **inner_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/backends/backend_ps.py:869: in _print_ps\n    printer(fmt, outfile, dpi=dpi, dsc_comments=dsc_comments,\nlib/matplotlib/backends/backend_ps.py:927: in _print_figure\n    self.figure.draw(renderer)\nlib/matplotlib/artist.py:74: in draw_wrapper\n    result = draw(artist, renderer, *args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/figure.py:3072: in draw\n    mimage._draw_list_compositing_images(\nlib/matplotlib/image.py:131: in _draw_list_compositing_images\n    a.draw(renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/axes/_base.py:3107: in draw\n    mimage._draw_list_compositing_images(\nlib/matplotlib/image.py:131: in _draw_list_compositing_images\n    a.draw(renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/text.py:2027: in draw\n    Text.draw(self, renderer)\nlib/matplotlib/artist.py:51: in draw_wrapper\n    return draw(artist, renderer)\n           ^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/text.py:768: in draw\n    textrenderer.draw_text(gc, x, y, clean_line,\nlib/matplotlib/backends/backend_ps.py:248: in wrapper\n    return meth(self, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nlib/matplotlib/backends/backend_ps.py:673: in draw_text\n    for ps_name, xs_names in stream:\n        ^^^^^^^^^^^^^^^^^\nE   TypeError: cannot unpack non-iterable NoneType object\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_backend_ps_bug.py::test_multiline_text_with_empty_line_can_be_saved_as_eps\n============================== 1 failed in 2.52s ==============================="
+    },
+    "status": "fail"
+  }
+]

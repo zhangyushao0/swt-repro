@@ -1,0 +1,74 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "ASGIStaticFilesHandler",
+    "output": "django/contrib/staticfiles/handlers.py:72:class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "django/contrib/staticfiles/handlers.py",
+    "output": "1: from urllib.parse import urlparse\n2: from urllib.request import url2pathname\n3: \n4: from django.conf import settings\n5: from django.contrib.staticfiles import utils\n6: from django.contrib.staticfiles.views import serve\n7: from django.core.handlers.asgi import ASGIHandler\n8: from django.core.handlers.exception import response_for_exception\n9: from django.core.handlers.wsgi import WSGIHandler, get_path_info\n10: from django.http import Http404\n11: \n12: \n13: class StaticFilesHandlerMixin:\n14:     \"\"\"\n15:     Common methods used by WSGI and ASGI handlers.\n16:     \"\"\"\n17:     # May be used to differentiate between handler types (e.g. in a\n18:     # request_finished signal)\n19:     handles_files = True\n20: \n21:     def load_middleware(self):\n22:         # Middleware are already loaded for self.application; no need to reload\n23:         # them for self.\n24:         pass\n25: \n26:     def get_base_url(self):\n27:         utils.check_settings()\n28:         return settings.STATIC_URL\n29: \n30:     def _should_handle(self, path):\n31:         \"\"\"\n32:         Check if the path should be handled. Ignore the path if:\n33:         * the host is provided as part of the base_url\n34:         * the request's path isn't under the media path (or equal)\n35:         \"\"\"\n36:         return path.startswith(self.base_url[2]) and not self.base_url[1]\n37: \n38:     def file_path(self, url):\n39:         \"\"\"\n40:         Return the relative path to the media file on disk for the given URL.\n41:         \"\"\"\n42:         relative_url = url[len(self.base_url[2]):]\n43:         return url2pathname(relative_url)\n44: \n45:     def serve(self, request):\n46:         \"\"\"Serve the request path.\"\"\"\n47:         return serve(request, self.file_path(request.path), insecure=True)\n48: \n49:     def get_response(self, request):\n50:         try:\n51:             return self.serve(request)\n52:         except Http404 as e:\n53:             return response_for_exception(request, e)\n54: \n55: \n56: class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):\n57:     \"\"\"\n58:     WSGI middleware that intercepts calls to the static files directory, as\n59:     defined by the STATIC_URL setting, and serves those files.\n60:     \"\"\"\n61:     def __init__(self, application):\n62:         self.application = application\n63:         self.base_url = urlparse(self.get_base_url())\n64:         super().__init__()\n65: \n66:     def __call__(self, environ, start_response):\n67:         if not self._should_handle(get_path_info(environ)):\n68:             return self.application(environ, start_response)\n69:         return super().__call__(environ, start_response)\n70: \n71: \n72: class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):\n73:     \"\"\"\n74:     ASGI application which wraps another and intercepts requests for static\n75:     files, passing them off to Django's static file serving.\n76:     \"\"\"\n77:     def __init__(self, application):\n78:         self.application = application\n79:         self.base_url = urlparse(self.get_base_url())\n80: \n81:     async def __call__(self, scope, receive, send):\n82:         # Only even look at HTTP requests\n83:         if scope['type'] == 'http' and self._should_handle(scope['path']):\n84:             # Serve static content\n85:             # (the one thing super() doesn't do is __call__, apparently)\n86:             return await super().__call__(scope, receive, send)\n87:         # Hand off to the main app\n88:         return await self.application(scope, receive, send)"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "ASGIStaticFilesHandler tests",
+    "output": "No matches."
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "StaticFilesHandler",
+    "output": "django/contrib/staticfiles/handlers.py:13:class StaticFilesHandlerMixin:\ndjango/contrib/staticfiles/handlers.py:56:class StaticFilesHandler(StaticFilesHandlerMixin, WSGIHandler):\ndjango/contrib/staticfiles/handlers.py:72:class ASGIStaticFilesHandler(StaticFilesHandlerMixin, ASGIHandler):\ndjango/contrib/staticfiles/management/commands/runserver.py:2:from django.contrib.staticfiles.handlers import StaticFilesHandler\ndjango/contrib/staticfiles/management/commands/runserver.py:31:            return StaticFilesHandler(handler)\ndjango/contrib/staticfiles/testing.py:1:from django.contrib.staticfiles.handlers import StaticFilesHandler\ndjango/contrib/staticfiles/testing.py:13:    static_handler = StaticFilesHandler\ndjango/test/testcases.py:1384:class _StaticFilesHandler(FSFilesHandler):\ndjango/test/testcases.py:1471:    static_handler = _StaticFilesHandler"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "tests/staticfiles",
+    "output": "No matches."
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "ASGIHandler get_response_async async test request scope",
+    "output": "No matches."
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "tests/contrib/staticfiles",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "search",
+    "input": "django/contrib/staticfiles/tests",
+    "output": "No matches."
+  },
+  {
+    "step": 9,
+    "action": "search",
+    "input": "tests",
+    "output": "django/apps/registry.py:340:        Primarily used as a receiver of the setting_changed signal in tests.\ndjango/apps/registry.py:366:        This is mostly used in tests.\ndjango/contrib/admin/tests.py:17:@modify_settings(MIDDLEWARE={'append': 'django.contrib.admin.tests.CSPMiddleware'})\ndjango/contrib/admin/tests.py:30:        Block the execution of the tests until the specified callback returns a\ndjango/contrib/auth/tokens.py:97:        # Used for mocking in tests\ndjango/contrib/gis/db/models/lookups.py:165:    The \"~=\" operator is the \"same as\" operator. It tests actual geometric\ndjango/contrib/sites/management.py:21:        # The default settings set SITE_ID = 1, and some tests in Django's test\ndjango/contrib/sites/management.py:25:        # can also crop up outside of tests - see #15346.\ndjango/contrib/staticfiles/testing.py:9:    means you don't need to run collectstatic before or as a part of your tests\ndjango/core/management/commands/test.py:10:    help = 'Discover and run tests in the specified modules or the current directory.'\ndjango/core/management/commands/test.py:53:        failures = test_runner.run_tests(test_labels)\ndjango/core/servers/basehttp.py:89:        This fix applies only for testserver/runserver.\ndjango/db/backends/base/base.py:669:        For tests that require two connections to the same database.\ndjango/db/backends/base/creation.py:202:                    self.log('Tests cancelled.')\ndjango/db/backends/base/creation.py:242:            \"Disable the option to run tests in parallel processes.\")\ndjango/db/backends/base/features.py:117:    # Does the backend reset sequences between tests?\ndjango/db/backends/mysql/creation.py:25:                # All errors except \"database exists\" (1007) cancel tests.\ndjango/db/backends/mysql/features.py:52:        \"Internal method used in Django tests. Don't rely on this from your code\"\ndjango/db/backends/oracle/creation.py:38:                        # All errors except \"tablespace already exists\" cancel tests\ndjango/db/backends/oracle/creation.py:67:                        self.log('Tests cancelled.')\ndjango/db/backends/oracle/creation.py:77:                        # All errors except \"user already exists\" cancel tests\ndjango/db/backends/postgresql/base.py:304:                \"database when it's not needed (for example, when running tests). \"\ndjango/db/backends/postgresql/creation.py:45:                # All errors except \"database already exists\" cancel tests.\ndjango/db/backends/sqlite3/creation.py:47:                    self.log('Tests cancelled.')\ndjango/db/migrations/autodetector.py:355:            # we use a stable sort for deterministic tests & general behavior\ndjango/db/migrations/loader.py:95:                # Force a reload if it's already loaded (tests need this)\ndjango/db/models/query_utils.py:226:        Remove given lookup from cls lookups. For use in tests only as it's\ndjango/test/client.py:137:        # required for backwards compatibility with external tests against\ndjango/test/client.py:186:        # for backwards compatibility with external tests against admin views.\ndjango/test/client.py:341:            'SERVER_NAME': 'testserver',"
+  },
+  {
+    "step": 10,
+    "action": "search",
+    "input": "tests/lookup",
+    "output": "No matches."
+  },
+  {
+    "step": 11,
+    "action": "search",
+    "input": "SimpleTestCase async_to_sync ASGI scope tests",
+    "output": "No matches."
+  },
+  {
+    "step": 12,
+    "action": "view_file",
+    "input": "django/core/handlers/asgi.py",
+    "output": "130:     chunk_size = 2 ** 16\n131: \n132:     def __init__(self):\n133:         super().__init__()\n134:         self.load_middleware(is_async=True)\n135: \n136:     async def __call__(self, scope, receive, send):\n137:         \"\"\"\n138:         Async entrypoint - parses the request and hands off to get_response.\n139:         \"\"\"\n140:         # Serve only HTTP connections.\n141:         # FIXME: Allow to override this.\n142:         if scope['type'] != 'http':\n143:             raise ValueError(\n144:                 'Django can only handle ASGI/HTTP connections, not %s.'\n145:                 % scope['type']\n146:             )\n147:         # Receive the HTTP request body as a stream object.\n148:         try:\n149:             body_file = await self.read_body(receive)\n150:         except RequestAborted:\n151:             return\n152:         # Request is complete and can be served.\n153:         set_script_prefix(self.get_script_prefix(scope))\n154:         await sync_to_async(signals.request_started.send, thread_sensitive=True)(sender=self.__class__, scope=scope)\n155:         # Get the request and check for basic issues.\n156:         request, error_response = self.create_request(scope, body_file)\n157:         if request is None:\n158:             await self.send_response(error_response, send)\n159:             return\n160:         # Get the response, using the async mode of BaseHandler.\n161:         response = await self.get_response_async(request)\n162:         response._handler_class = self.__class__\n163:         # Increase chunk size on file responses (ASGI servers handles low-level\n164:         # chunking).\n165:         if isinstance(response, FileResponse):\n166:             response.block_size = self.chunk_size\n167:         # Send the response.\n168:         await self.send_response(response, send)\n169: \n170:     async def read_body(self, receive):\n171:         \"\"\"Reads a HTTP body from an ASGI connection.\"\"\"\n172:         # Use the tempfile that auto rolls-over to a disk file as it fills up.\n173:         body_file = tempfile.SpooledTemporaryFile(max_size=settings.FILE_UPLOAD_MAX_MEMORY_SIZE, mode='w+b')\n174:         while True:\n175:             message = await receive()\n176:             if message['type'] == 'http.disconnect':\n177:                 # Early client disconnect.\n178:                 raise RequestAborted()\n179:             # Add a body chunk from the message, if provided.\n180:             if 'body' in message:\n181:                 body_file.write(message['body'])\n182:             # Quit out if that's the end.\n183:             if not message.get('more_body', False):\n184:                 break\n185:         body_file.seek(0)\n186:         return body_file\n187: \n188:     def create_request(self, scope, body_file):\n189:         \"\"\"\n190:         Create the Request object and returns either (request, None) or\n191:         (None, response) if there is an error response.\n192:         \"\"\"\n193:         try:\n194:             return self.request_class(scope, body_file), None\n195:         except UnicodeDecodeError:\n196:             logger.warning(\n197:                 'Bad Request (UnicodeDecodeError)',\n198:                 exc_info=sys.exc_info(),\n199:                 extra={'status_code': 400},\n200:             )\n201:             return None, HttpResponseBadRequest()\n202:         except RequestDataTooBig:\n203:             return None, HttpResponse('413 Payload too large', status=413)\n204: \n205:     def handle_uncaught_exception(self, request, resolver, exc_info):\n206:         \"\"\"Last-chance handler for exceptions.\"\"\"\n207:         # There's no WSGI server to catch the exception further up\n208:         # if this fails, so translate it into a plain text response.\n209:         try:\n210:             return super().handle_uncaught_exception(request, resolver, exc_info)\n211:         except Exception:\n212:             return HttpResponseServerError(\n213:                 traceback.format_exc() if settings.DEBUG else 'Internal Server Error',\n214:                 content_type='text/plain',\n215:             )\n216: \n217:     async def send_response(self, response, send):\n218:         \"\"\"Encode and send a response out over ASGI.\"\"\"\n219:         # Collect cookies into headers. Have to preserve header case as there\n220:         # are some non-RFC compliant clients that require e.g. Content-Type.\n221:         response_headers = []\n222:         for header, value in response.items():\n223:             if isinstance(header, str):\n224:                 header = header.encode('ascii')\n225:             if isinstance(value, str):\n226:                 value = value.encode('latin1')\n227:             response_headers.append((bytes(header), bytes(value)))\n228:         for c in response.cookies.values():\n229:             response_headers.append(\n230:                 (b'Set-Cookie', c.output(header='').encode('ascii').strip())"
+  }
+]
