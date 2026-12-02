@@ -1,0 +1,66 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "mathematica_code",
+    "output": "sympy/printing/__init__.py:41:from .mathematica import mathematica_code\nsympy/printing/__init__.py:42:__all__ += ['mathematica_code']\nsympy/printing/mathematica.py:120:def mathematica_code(expr, **settings):\nsympy/printing/mathematica.py:126:    >>> from sympy import mathematica_code as mcode, symbols, sin\nsympy/printing/tests/test_mathematica.py:7:from sympy import mathematica_code as mcode"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "sympy/printing/tests/test_mathematica.py",
+    "output": "1: from sympy.core import (S, pi, oo, symbols, Function,\n2:                         Rational, Integer, Tuple, Derivative)\n3: from sympy.integrals import Integral\n4: from sympy.concrete import Sum\n5: from sympy.functions import exp, sin, cos, conjugate\n6: \n7: from sympy import mathematica_code as mcode\n8: \n9: x, y, z = symbols('x,y,z')\n10: f = Function('f')\n11: \n12: \n13: def test_Integer():\n14:     assert mcode(Integer(67)) == \"67\"\n15:     assert mcode(Integer(-1)) == \"-1\"\n16: \n17: \n18: def test_Rational():\n19:     assert mcode(Rational(3, 7)) == \"3/7\"\n20:     assert mcode(Rational(18, 9)) == \"2\"\n21:     assert mcode(Rational(3, -7)) == \"-3/7\"\n22:     assert mcode(Rational(-3, -7)) == \"3/7\"\n23:     assert mcode(x + Rational(3, 7)) == \"x + 3/7\"\n24:     assert mcode(Rational(3, 7)*x) == \"(3/7)*x\"\n25: \n26: \n27: def test_Function():\n28:     assert mcode(f(x, y, z)) == \"f[x, y, z]\"\n29:     assert mcode(sin(x) ** cos(x)) == \"Sin[x]^Cos[x]\"\n30:     assert mcode(conjugate(x)) == \"Conjugate[x]\"\n31: \n32: \n33: def test_Pow():\n34:     assert mcode(x**3) == \"x^3\"\n35:     assert mcode(x**(y**3)) == \"x^(y^3)\"\n36:     assert mcode(1/(f(x)*3.5)**(x - y**x)/(x**2 + y)) == \\\n37:         \"(3.5*f[x])^(-x + y^x)/(x^2 + y)\"\n38:     assert mcode(x**-1.0) == 'x^(-1.0)'\n39:     assert mcode(x**Rational(2, 3)) == 'x^(2/3)'\n40: \n41: \n42: def test_Mul():\n43:     A, B, C, D = symbols('A B C D', commutative=False)\n44:     assert mcode(x*y*z) == \"x*y*z\"\n45:     assert mcode(x*y*A) == \"x*y*A\"\n46:     assert mcode(x*y*A*B) == \"x*y*A**B\"\n47:     assert mcode(x*y*A*B*C) == \"x*y*A**B**C\"\n48:     assert mcode(x*A*B*(C + D)*A*y) == \"x*y*A**B**(C + D)**A\"\n49: \n50: \n51: def test_constants():\n52:     assert mcode(pi) == \"Pi\"\n53:     assert mcode(oo) == \"Infinity\"\n54:     assert mcode(S.NegativeInfinity) == \"-Infinity\"\n55:     assert mcode(S.EulerGamma) == \"EulerGamma\"\n56:     assert mcode(S.Catalan) == \"Catalan\"\n57:     assert mcode(S.Exp1) == \"E\"\n58: \n59: \n60: def test_containers():\n61:     assert mcode([1, 2, 3, [4, 5, [6, 7]], 8, [9, 10], 11]) == \\\n62:         \"{1, 2, 3, {4, 5, {6, 7}}, 8, {9, 10}, 11}\"\n63:     assert mcode((1, 2, (3, 4))) == \"{1, 2, {3, 4}}\"\n64:     assert mcode([1]) == \"{1}\"\n65:     assert mcode((1,)) == \"{1}\"\n66:     assert mcode(Tuple(*[1, 2, 3])) == \"{1, 2, 3}\"\n67: \n68: \n69: def test_Integral():\n70:     assert mcode(Integral(sin(sin(x)), x)) == \"Hold[Integrate[Sin[Sin[x]], x]]\"\n71:     assert mcode(Integral(exp(-x**2 - y**2),\n72:                           (x, -oo, oo),\n73:                           (y, -oo, oo))) == \\\n74:         \"Hold[Integrate[Exp[-x^2 - y^2], {x, -Infinity, Infinity}, \" \\\n75:         \"{y, -Infinity, Infinity}]]\"\n76: \n77: \n78: def test_Derivative():\n79:     assert mcode(Derivative(sin(x), x)) == \"Hold[D[Sin[x], x]]\"\n80:     assert mcode(Derivative(x, x)) == \"Hold[D[x, x]]\"\n81:     assert mcode(Derivative(sin(x)*y**4, x, 2)) == \"Hold[D[y^4*Sin[x], {x, 2}]]\"\n82:     assert mcode(Derivative(sin(x)*y**4, x, y, x)) == \"Hold[D[y^4*Sin[x], x, y, x]]\"\n83:     assert mcode(Derivative(sin(x)*y**4, x, y, 3, x)) == \"Hold[D[y^4*Sin[x], x, {y, 3}, x]]\"\n84: \n85: \n86: def test_Sum():\n87:     assert mcode(Sum(sin(x), (x, 0, 10))) == \"Hold[Sum[Sin[x], {x, 0, 10}]]\"\n88:     assert mcode(Sum(exp(-x**2 - y**2),\n89:                      (x, -oo, oo),\n90:                      (y, -oo, oo))) == \\\n91:         \"Hold[Sum[Exp[-x^2 - y^2], {x, -Infinity, Infinity}, \" \\\n92:         \"{y, -Infinity, Infinity}]]\""
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "sympy/printing/mathematica.py",
+    "output": "1: \"\"\"\n2: Mathematica code printer\n3: \"\"\"\n4: \n5: from __future__ import print_function, division\n6: from sympy.printing.codeprinter import CodePrinter\n7: from sympy.printing.str import StrPrinter\n8: from sympy.printing.precedence import precedence\n9: \n10: # Used in MCodePrinter._print_Function(self)\n11: known_functions = {\n12:     \"exp\": [(lambda x: True, \"Exp\")],\n13:     \"log\": [(lambda x: True, \"Log\")],\n14:     \"sin\": [(lambda x: True, \"Sin\")],\n15:     \"cos\": [(lambda x: True, \"Cos\")],\n16:     \"tan\": [(lambda x: True, \"Tan\")],\n17:     \"cot\": [(lambda x: True, \"Cot\")],\n18:     \"asin\": [(lambda x: True, \"ArcSin\")],\n19:     \"acos\": [(lambda x: True, \"ArcCos\")],\n20:     \"atan\": [(lambda x: True, \"ArcTan\")],\n21:     \"sinh\": [(lambda x: True, \"Sinh\")],\n22:     \"cosh\": [(lambda x: True, \"Cosh\")],\n23:     \"tanh\": [(lambda x: True, \"Tanh\")],\n24:     \"coth\": [(lambda x: True, \"Coth\")],\n25:     \"sech\": [(lambda x: True, \"Sech\")],\n26:     \"csch\": [(lambda x: True, \"Csch\")],\n27:     \"asinh\": [(lambda x: True, \"ArcSinh\")],\n28:     \"acosh\": [(lambda x: True, \"ArcCosh\")],\n29:     \"atanh\": [(lambda x: True, \"ArcTanh\")],\n30:     \"acoth\": [(lambda x: True, \"ArcCoth\")],\n31:     \"asech\": [(lambda x: True, \"ArcSech\")],\n32:     \"acsch\": [(lambda x: True, \"ArcCsch\")],\n33:     \"conjugate\": [(lambda x: True, \"Conjugate\")],\n34: \n35: }\n36: \n37: \n38: class MCodePrinter(CodePrinter):\n39:     \"\"\"A printer to convert python expressions to\n40:     strings of the Wolfram's Mathematica code\n41:     \"\"\"\n42:     printmethod = \"_mcode\"\n43: \n44:     _default_settings = {\n45:         'order': None,\n46:         'full_prec': 'auto',\n47:         'precision': 15,\n48:         'user_functions': {},\n49:         'human': True,\n50:         'allow_unknown_functions': False,\n51:     }\n52: \n53:     _number_symbols = set()\n54:     _not_supported = set()\n55: \n56:     def __init__(self, settings={}):\n57:         \"\"\"Register function mappings supplied by user\"\"\"\n58:         CodePrinter.__init__(self, settings)\n59:         self.known_functions = dict(known_functions)\n60:         userfuncs = settings.get('user_functions', {})\n61:         for k, v in userfuncs.items():\n62:             if not isinstance(v, list):\n63:                 userfuncs[k] = [(lambda *x: True, v)]\n64:                 self.known_functions.update(userfuncs)\n65: \n66:     doprint = StrPrinter.doprint\n67: \n68:     def _print_Pow(self, expr):\n69:         PREC = precedence(expr)\n70:         return '%s^%s' % (self.parenthesize(expr.base, PREC),\n71:                           self.parenthesize(expr.exp, PREC))\n72: \n73:     def _print_Mul(self, expr):\n74:         PREC = precedence(expr)\n75:         c, nc = expr.args_cnc()\n76:         res = super(MCodePrinter, self)._print_Mul(expr.func(*c))\n77:         if nc:\n78:             res += '*'\n79:             res += '**'.join(self.parenthesize(a, PREC) for a in nc)\n80:         return res\n81: \n82:     def _print_Pi(self, expr):\n83:         return 'Pi'\n84: \n85:     def _print_Infinity(self, expr):\n86:         return 'Infinity'\n87: \n88:     def _print_NegativeInfinity(self, expr):\n89:         return '-Infinity'\n90: \n91:     def _print_list(self, expr):\n92:         return '{' + ', '.join(self.doprint(a) for a in expr) + '}'\n93:     _print_tuple = _print_list\n94:     _print_Tuple = _print_list\n95: \n96:     def _print_Function(self, expr):\n97:         if expr.func.__name__ in self.known_functions:\n98:             cond_mfunc = self.known_functions[expr.func.__name__]\n99:             for cond, mfunc in cond_mfunc:\n100:                 if cond(*expr.args):\n101:                     return \"%s[%s]\" % (mfunc, self.stringify(expr.args, \", \"))"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "class Max",
+    "output": "sympy/functions/elementary/miscellaneous.py:645:class Max(MinMaxBase, Application):\nsympy/parsing/maxima.py:7:class MaximaHelpers:\nsympy/stats/crv_types.py:1824:class MaxwellDistribution(SingleContinuousDistribution):"
+  },
+  {
+    "step": 5,
+    "action": "write_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, symbols, mathematica_code\n+\n+\n+def test_max_prints_as_mathematica_function_call():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[x, 2]'\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 6,
+    "action": "run_test",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, symbols, mathematica_code\n+\n+\n+def test_max_prints_as_mathematica_function_call():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[x, 2]'\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/printing/tests/test_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        75504582\nhash randomization: on (PYTHONHASHSEED=2036968857)\n\nsympy/printing/tests/test_repro.py[1] \ntest_max_prints_as_mathematica_function_call F                            [FAIL]\n\n\n________________________________________________________________________________\n sympy/printing/tests/test_repro.py:test_max_prints_as_mathematica_function_call \nTraceback (most recent call last):\n  File \"/testbed/sympy/printing/tests/test_repro.py\", line 6, in test_max_prints_as_mathematica_function_call\n    assert mathematica_code(Max(x, 2)) == 'Max[x, 2]'\nAssertionError\n\n============= tests finished: 0 passed, 1 failed, in 0.01 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 7,
+    "action": "checker",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, symbols, mathematica_code\n+\n+\n+def test_max_prints_as_mathematica_function_call():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[x, 2]'\n",
+    "output": {
+      "accept": true,
+      "reason": "The test invokes the same `mathematica_code(Max(x, 2))` case described in the issue and fails because the printer does not produce the expected Mathematica function-call syntax. The expected output matches the issue, so this should pass once that printer behavior is fixed. (rules: test uses names from the issue: mathematica_code, symbols)",
+      "prompt_tokens": 688,
+      "completion_tokens": 80,
+      "score": 0.097,
+      "source": "llm",
+      "findings": [
+        "test uses names from the issue: mathematica_code, symbols"
+      ],
+      "cost_usd": 0.0001088
+    }
+  },
+  {
+    "step": 7,
+    "action": "submit",
+    "input": "diff --git a/sympy/printing/tests/test_repro.py b/sympy/printing/tests/test_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/printing/tests/test_repro.py\n@@ -0,0 +1,6 @@\n+from sympy import Max, symbols, mathematica_code\n+\n+\n+def test_max_prints_as_mathematica_function_call():\n+    x = symbols('x')\n+    assert mathematica_code(Max(x, 2)) == 'Max[x, 2]'\n",
+    "output": "Approved candidate submitted."
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "lambdify MatrixSymbol dummify tests",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "def lambdify",
+    "output": "sympy/utilities/lambdify.py:166:def lambdify(args, expr, modules=None, printer=None, use_imps=True,"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "sympy/utilities/tests/test_lambdify.py",
+    "output": "1: from distutils.version import LooseVersion as V\n2: from itertools import product\n3: import math\n4: import inspect\n5: \n6: import mpmath\n7: from sympy.utilities.pytest import XFAIL, raises\n8: from sympy import (\n9:     symbols, lambdify, sqrt, sin, cos, tan, pi, acos, acosh, Rational,\n10:     Float, Matrix, Lambda, Piecewise, exp, Integral, oo, I, Abs, Function,\n11:     true, false, And, Or, Not, ITE, Min, Max, floor, diff, IndexedBase, Sum,\n12:     DotProduct, Eq, Dummy, sinc)\n13: from sympy.printing.lambdarepr import LambdaPrinter\n14: from sympy.utilities.lambdify import implemented_function\n15: from sympy.utilities.pytest import skip\n16: from sympy.utilities.decorator import conserve_mpmath_dps\n17: from sympy.external import import_module\n18: from sympy.functions.special.gamma_functions import uppergamma,lowergamma\n19: \n20: import sympy\n21: \n22: \n23: MutableDenseMatrix = Matrix\n24: \n25: numpy = import_module('numpy')\n26: numexpr = import_module('numexpr')\n27: tensorflow = import_module('tensorflow')\n28: \n29: if tensorflow:\n30:     # Hide Tensorflow warnings\n31:     import os\n32:     os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'\n33: \n34: w, x, y, z = symbols('w,x,y,z')\n35: \n36: #================== Test different arguments =======================\n37: \n38: \n39: def test_no_args():\n40:     f = lambdify([], 1)\n41:     raises(TypeError, lambda: f(-1))\n42:     assert f() == 1\n43: \n44: \n45: def test_single_arg():\n46:     f = lambdify(x, 2*x)\n47:     assert f(1) == 2\n48: \n49: \n50: def test_list_args():\n51:     f = lambdify([x, y], x + y)\n52:     assert f(1, 2) == 3\n53: \n54: def test_nested_args():\n55:     f1 = lambdify([[w, x]], [w, x])\n56:     assert f1([91, 2]) == [91, 2]\n57:     raises(TypeError, lambda: f1(1, 2))\n58: \n59:     f2 = lambdify([(w, x), (y, z)], [w, x, y, z])\n60:     assert f2((18, 12), (73, 4)) == [18, 12, 73, 4]\n61:     raises(TypeError, lambda: f2(3, 4))\n62: \n63:     f3 = lambdify([w, [[[x]], y], z], [w, x, y, z])\n64:     assert f3(10, [[[52]], 31], 44) == [10, 52, 31, 44]\n65: \n66: def test_str_args():\n67:     f = lambdify('x,y,z', 'z,y,x')\n68:     assert f(3, 2, 1) == (1, 2, 3)\n69:     assert f(1.0, 2.0, 3.0) == (3.0, 2.0, 1.0)\n70:     # make sure correct number of args required\n71:     raises(TypeError, lambda: f(0))\n72: \n73: \n74: def test_own_namespace_1():\n75:     myfunc = lambda x: 1\n76:     f = lambdify(x, sin(x), {\"sin\": myfunc})\n77:     assert f(0.1) == 1\n78:     assert f(100) == 1\n79: \n80: \n81: def test_own_namespace_2():\n82:     def myfunc(x):\n83:         return 1\n84:     f = lambdify(x, sin(x), {'sin': myfunc})\n85:     assert f(0.1) == 1\n86:     assert f(100) == 1\n87: \n88: \n89: def test_own_module():\n90:     f = lambdify(x, sin(x), math)\n91:     assert f(0) == 0.0\n92: \n93: \n94: def test_bad_args():\n95:     # no vargs given\n96:     raises(TypeError, lambda: lambdify(1))\n97:     # same with vector exprs\n98:     raises(TypeError, lambda: lambdify([1, 2]))\n99: \n100: \n101: def test_atoms():"
+  },
+  {
+    "step": 4,
+    "action": "write_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    f = lambdify(vector, vector, dummify=True)\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 5,
+    "action": "run_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    f = lambdify(vector, vector, dummify=True)\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": {
+      "status": "error",
+      "failure_kind": "syntax",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/utilities/tests/test_lambdify_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        25906456\nhash randomization: on (PYTHONHASHSEED=477861228)\n\nsympy/utilities/tests/test_lambdify_repro.py[1] \ntest_lambdify_curly_braced_matrix_symbol_name E                           [FAIL]\n\n\n________________________________________________________________________________\n sympy/utilities/tests/test_lambdify_repro.py:test_lambdify_curly_braced_matrix_symbol_name \nTraceback (most recent call last):\n  File \"/testbed/sympy/utilities/tests/test_lambdify_repro.py\", line 7, in test_lambdify_curly_braced_matrix_symbol_name\n    f = lambdify(vector, vector, dummify=True)\n  File \"/testbed/sympy/utilities/lambdify.py\", line 464, in lambdify\n    c = compile(funcstr, filename, 'exec')\n  File \"<lambdifygenerated-1>\", line 1\n    def _lambdifygenerated({v}):\n                           ^\nSyntaxError: invalid syntax\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.00 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "error"
+  },
+  {
+    "step": 6,
+    "action": "checker",
+    "input": "",
+    "output": "Run the current candidate and obtain a test-body failure first.",
+    "status": "invalid"
+  },
+  {
+    "step": 7,
+    "action": "write_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    f = lambdify(vector, vector, dummify=True)\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 8,
+    "action": "run_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,9 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    f = lambdify(vector, vector, dummify=True)\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": {
+      "status": "error",
+      "failure_kind": "syntax",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/utilities/tests/test_lambdify_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        2801590\nhash randomization: on (PYTHONHASHSEED=960702479)\n\nsympy/utilities/tests/test_lambdify_repro.py[1] \ntest_lambdify_curly_braced_matrix_symbol_name E                           [FAIL]\n\n\n________________________________________________________________________________\n sympy/utilities/tests/test_lambdify_repro.py:test_lambdify_curly_braced_matrix_symbol_name \nTraceback (most recent call last):\n  File \"/testbed/sympy/utilities/tests/test_lambdify_repro.py\", line 7, in test_lambdify_curly_braced_matrix_symbol_name\n    f = lambdify(vector, vector, dummify=True)\n  File \"/testbed/sympy/utilities/lambdify.py\", line 464, in lambdify\n    c = compile(funcstr, filename, 'exec')\n  File \"<lambdifygenerated-1>\", line 1\n    def _lambdifygenerated({v}):\n                           ^\nSyntaxError: invalid syntax\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.00 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "error"
+  },
+  {
+    "step": 9,
+    "action": "checker",
+    "input": "",
+    "output": "Run the current candidate and obtain a test-body failure first.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,12 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    try:\n+        f = lambdify(vector, vector, dummify=True)\n+    except SyntaxError:\n+        assert False, \"lambdify should dummify an invalid MatrixSymbol name\"\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 11,
+    "action": "run_test",
+    "input": "diff --git a/sympy/utilities/tests/test_lambdify_repro.py b/sympy/utilities/tests/test_lambdify_repro.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/utilities/tests/test_lambdify_repro.py\n@@ -0,0 +1,12 @@\n+from sympy import MatrixSymbol, lambdify\n+\n+\n+def test_lambdify_curly_braced_matrix_symbol_name():\n+    vector = MatrixSymbol(\"{v}\", 2, 1)\n+\n+    try:\n+        f = lambdify(vector, vector, dummify=True)\n+    except SyntaxError:\n+        assert False, \"lambdify should dummify an invalid MatrixSymbol name\"\n+\n+    assert f([[1], [2]]) == [[1], [2]]\n",
+    "output": {
+      "status": "error",
+      "failure_kind": "syntax",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/utilities/tests/test_lambdify_repro.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        56029799\nhash randomization: on (PYTHONHASHSEED=2875737620)\n\nsympy/utilities/tests/test_lambdify_repro.py[1] \ntest_lambdify_curly_braced_matrix_symbol_name F                           [FAIL]\n\n\n________________________________________________________________________________\n sympy/utilities/tests/test_lambdify_repro.py:test_lambdify_curly_braced_matrix_symbol_name \nTraceback (most recent call last):\n  File \"/testbed/sympy/utilities/tests/test_lambdify_repro.py\", line 8, in test_lambdify_curly_braced_matrix_symbol_name\n    f = lambdify(vector, vector, dummify=True)\n  File \"/testbed/sympy/utilities/lambdify.py\", line 464, in lambdify\n    c = compile(funcstr, filename, 'exec')\n  File \"<lambdifygenerated-1>\", line 1\n    def _lambdifygenerated({v}):\n                           ^\nSyntaxError: invalid syntax\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/testbed/sympy/utilities/tests/test_lambdify_repro.py\", line 10, in test_lambdify_curly_braced_matrix_symbol_name\n    assert False, \"lambdify should dummify an invalid MatrixSymbol name\"\nAssertionError: lambdify should dummify an invalid MatrixSymbol name\n\n============= tests finished: 0 passed, 1 failed, in 0.00 seconds ==============\nDO *NOT* COMMIT!"
+    },
+    "status": "error"
+  },
+  {
+    "step": 12,
+    "action": "checker",
+    "input": "",
+    "output": "Run the current candidate and obtain a test-body failure first.",
+    "status": "invalid"
+  }
+]

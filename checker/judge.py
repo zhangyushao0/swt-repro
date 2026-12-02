@@ -70,13 +70,18 @@ def build_messages(case, notes=()):
 
 def parse_verdict(text):
     """Read the JSON verdict and turn it into a false-reproduction score."""
-    start, end = (text or "").find("{"), (text or "").rfind("}")
-    if start == -1 or end <= start:
+    # The first JSON object in the reply. For a reply that is one object (Groq JSON mode) this
+    # is the same as before; gpt-6-luna on OpenRouter sometimes adds a second object after it.
+    text = text or ""
+    start = text.find("{")
+    if start == -1:
         raise JudgeError("judge reply has no JSON object")
     try:
-        data = json.loads(text[start:end + 1])
+        data, _ = json.JSONDecoder().raw_decode(text, start)
     except json.JSONDecodeError as e:
         raise JudgeError(f"judge reply is not valid JSON ({e})") from None
+    if not isinstance(data, dict):
+        raise JudgeError("judge reply is not a JSON object")
     verdict = data.get("verdict")
     if verdict not in ("reproduces", "false_reproduction"):
         raise JudgeError(f"unknown verdict {verdict!r}")
@@ -116,13 +121,23 @@ class ChatClient:
         self.key = key
         host = urlsplit(self.url).netloc
         self.groq = host == "api.groq.com"
-        self.json_mode = self.groq or host in ("127.0.0.1:11434", "localhost:11434")
+        # OpenAI models directly or through OpenRouter: same request settings as the agents
+        # (agents/run.py Chat), so A3 can use gpt-6-luna as its judge too.
+        self.openai = host in ("api.openai.com", "openrouter.ai")
+        self.openrouter = host == "openrouter.ai"
+        self.json_mode = self.groq or self.openai or host in ("127.0.0.1:11434", "localhost:11434")
 
     def __call__(self, messages, max_tokens):
         payload = {"model": self.model, "messages": messages, "temperature": 0}
         if self.groq:
             payload["max_completion_tokens"] = max_tokens
             payload["reasoning_effort"] = "low"
+        elif self.openai:
+            payload.pop("temperature")  # gpt-6 models accept only the default
+            payload["max_completion_tokens"] = max_tokens
+            payload["reasoning_effort"] = "none"
+            if self.openrouter:
+                payload["provider"] = {"order": ["openai"], "allow_fallbacks": False}
         else:
             payload["max_tokens"] = max_tokens
         if self.json_mode:

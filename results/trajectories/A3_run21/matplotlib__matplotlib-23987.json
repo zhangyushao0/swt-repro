@@ -1,0 +1,101 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "layout engine that is incompatible with subplots_adjust",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "subplots_adjust constrained_layout warning",
+    "output": "No matches."
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "def subplots_adjust",
+    "output": "lib/matplotlib/figure.py:1283:    def subplots_adjust(self, left=None, bottom=None, right=None, top=None,\nlib/matplotlib/pyplot.py:2249:def subplots_adjust("
+  },
+  {
+    "step": 4,
+    "action": "view_file",
+    "input": "lib/matplotlib/figure.py",
+    "output": "1260:                     'from it, or add *mappable* to an Axes.')\n1261:             current_ax = self.gca()\n1262:             userax = False\n1263:             if (use_gridspec and isinstance(ax, SubplotBase)):\n1264:                 cax, kwargs = cbar.make_axes_gridspec(ax, **kwargs)\n1265:             else:\n1266:                 cax, kwargs = cbar.make_axes(ax, **kwargs)\n1267:             cax.grid(visible=False, which='both', axis='both')\n1268:         else:\n1269:             userax = True\n1270: \n1271:         # need to remove kws that cannot be passed to Colorbar\n1272:         NON_COLORBAR_KEYS = ['fraction', 'pad', 'shrink', 'aspect', 'anchor',\n1273:                              'panchor']\n1274:         cb_kw = {k: v for k, v in kwargs.items() if k not in NON_COLORBAR_KEYS}\n1275: \n1276:         cb = cbar.Colorbar(cax, mappable, **cb_kw)\n1277: \n1278:         if not userax:\n1279:             self.sca(current_ax)\n1280:         self.stale = True\n1281:         return cb\n1282: \n1283:     def subplots_adjust(self, left=None, bottom=None, right=None, top=None,\n1284:                         wspace=None, hspace=None):\n1285:         \"\"\"\n1286:         Adjust the subplot layout parameters.\n1287: \n1288:         Unset parameters are left unmodified; initial values are given by\n1289:         :rc:`figure.subplot.[name]`.\n1290: \n1291:         Parameters\n1292:         ----------\n1293:         left : float, optional\n1294:             The position of the left edge of the subplots,\n1295:             as a fraction of the figure width.\n1296:         right : float, optional\n1297:             The position of the right edge of the subplots,\n1298:             as a fraction of the figure width.\n1299:         bottom : float, optional\n1300:             The position of the bottom edge of the subplots,\n1301:             as a fraction of the figure height.\n1302:         top : float, optional\n1303:             The position of the top edge of the subplots,\n1304:             as a fraction of the figure height.\n1305:         wspace : float, optional\n1306:             The width of the padding between subplots,\n1307:             as a fraction of the average Axes width.\n1308:         hspace : float, optional\n1309:             The height of the padding between subplots,\n1310:             as a fraction of the average Axes height.\n1311:         \"\"\"\n1312:         if (self.get_layout_engine() is not None and\n1313:                 not self.get_layout_engine().adjust_compatible):\n1314:             _api.warn_external(\n1315:                 \"This figure was using a layout engine that is \"\n1316:                 \"incompatible with subplots_adjust and/or tight_layout; \"\n1317:                 \"not calling subplots_adjust.\")\n1318:             return\n1319:         self.subplotpars.update(left, bottom, right, top, wspace, hspace)\n1320:         for ax in self.axes:\n1321:             if hasattr(ax, 'get_subplotspec'):\n1322:                 ax._set_position(ax.get_subplotspec().get_position(self))\n1323:         self.stale = True\n1324: \n1325:     def align_xlabels(self, axs=None):\n1326:         \"\"\"\n1327:         Align the xlabels of subplots in the same subplot column if label\n1328:         alignment is being done automatically (i.e. the label position is\n1329:         not manually set).\n1330: \n1331:         Alignment persists for draw events after this is called.\n1332: \n1333:         If a label is on the bottom, it is aligned with labels on Axes that\n1334:         also have their label on the bottom and that have the same\n1335:         bottom-most subplot row.  If the label is on the top,\n1336:         it is aligned with labels on Axes with the same top-most row.\n1337: \n1338:         Parameters\n1339:         ----------\n1340:         axs : list of `~matplotlib.axes.Axes`\n1341:             Optional list of (or ndarray) `~matplotlib.axes.Axes`\n1342:             to align the xlabels.\n1343:             Default is to align all Axes on the figure.\n1344: \n1345:         See Also\n1346:         --------\n1347:         matplotlib.figure.Figure.align_ylabels\n1348:         matplotlib.figure.Figure.align_labels\n1349: \n1350:         Notes\n1351:         -----\n1352:         This assumes that ``axs`` are from the same `.GridSpec`, so that\n1353:         their `.SubplotSpec` positions correspond to figure positions.\n1354: \n1355:         Examples\n1356:         --------\n1357:         Example with rotated xtick labels::\n1358: \n1359:             fig, axs = plt.subplots(1, 2)\n1360:             for tick in axs[0].get_xticklabels():"
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "def set_layout_engine",
+    "output": "lib/matplotlib/figure.py:2522:    def set_layout_engine(self, layout=None, **kwargs):"
+  },
+  {
+    "step": 6,
+    "action": "view_file",
+    "input": "lib/matplotlib/figure.py",
+    "output": "2522:     def set_layout_engine(self, layout=None, **kwargs):\n2523:         \"\"\"\n2524:         Set the layout engine for this figure.\n2525: \n2526:         Parameters\n2527:         ----------\n2528:         layout: {'constrained', 'compressed', 'tight', 'none'} or \\\n2529: `LayoutEngine` or None\n2530: \n2531:             - 'constrained' will use `~.ConstrainedLayoutEngine`\n2532:             - 'compressed' will also use `~.ConstrainedLayoutEngine`, but with\n2533:               a correction that attempts to make a good layout for fixed-aspect\n2534:               ratio Axes.\n2535:             - 'tight' uses `~.TightLayoutEngine`\n2536:             - 'none' removes layout engine.\n2537: \n2538:             If `None`, the behavior is controlled by :rc:`figure.autolayout`\n2539:             (which if `True` behaves as if 'tight' were passed) and\n2540:             :rc:`figure.constrained_layout.use` (which if `True` behaves as if\n2541:             'constrained' were passed).  If both are `True`,\n2542:             :rc:`figure.autolayout` takes priority.\n2543: \n2544:             Users and libraries can define their own layout engines and pass\n2545:             the instance directly as well.\n2546: \n2547:         kwargs: dict\n2548:             The keyword arguments are passed to the layout engine to set things\n2549:             like padding and margin sizes.  Only used if *layout* is a string.\n2550: \n2551:         \"\"\"\n2552:         if layout is None:\n2553:             if mpl.rcParams['figure.autolayout']:\n2554:                 layout = 'tight'\n2555:             elif mpl.rcParams['figure.constrained_layout.use']:\n2556:                 layout = 'constrained'\n2557:             else:\n2558:                 self._layout_engine = None\n2559:                 return\n2560:         if layout == 'tight':\n2561:             new_layout_engine = TightLayoutEngine(**kwargs)\n2562:         elif layout == 'constrained':\n2563:             new_layout_engine = ConstrainedLayoutEngine(**kwargs)\n2564:         elif layout == 'compressed':\n2565:             new_layout_engine = ConstrainedLayoutEngine(compress=True,\n2566:                                                         **kwargs)\n2567:         elif layout == 'none':\n2568:             if self._layout_engine is not None:\n2569:                 new_layout_engine = PlaceHolderLayoutEngine(\n2570:                     self._layout_engine.adjust_compatible,\n2571:                     self._layout_engine.colorbar_gridspec\n2572:                 )\n2573:             else:\n2574:                 new_layout_engine = None\n2575:         elif isinstance(layout, LayoutEngine):\n2576:             new_layout_engine = layout\n2577:         else:\n2578:             raise ValueError(f\"Invalid value for 'layout': {layout!r}\")\n2579: \n2580:         if self._check_layout_engines_compat(self._layout_engine,\n2581:                                              new_layout_engine):\n2582:             self._layout_engine = new_layout_engine\n2583:         else:\n2584:             raise RuntimeError('Colorbar layout of new layout engine not '\n2585:                                'compatible with old engine, and a colorbar '\n2586:                                'has been created.  Engine not changed.')\n2587: \n2588:     def get_layout_engine(self):\n2589:         return self._layout_engine\n2590: \n2591:     # TODO: I'd like to dynamically add the _repr_html_ method\n2592:     # to the figure in the right context, but then IPython doesn't\n2593:     # use it, for some reason.\n2594: \n2595:     def _repr_html_(self):\n2596:         # We can't use \"isinstance\" here, because then we'd end up importing\n2597:         # webagg unconditionally.\n2598:         if 'WebAgg' in type(self.canvas).__name__:\n2599:             from matplotlib.backends import backend_webagg\n2600:             return backend_webagg.ipython_inline_display(self)\n2601: \n2602:     def show(self, warn=True):\n2603:         \"\"\"\n2604:         If using a GUI backend with pyplot, display the figure window.\n2605: \n2606:         If the figure was not created using `~.pyplot.figure`, it will lack\n2607:         a `~.backend_bases.FigureManagerBase`, and this method will raise an\n2608:         AttributeError.\n2609: \n2610:         .. warning::\n2611: \n2612:             This does not manage an GUI event loop. Consequently, the figure\n2613:             may only be shown briefly or not shown at all if you or your\n2614:             environment are not managing an event loop.\n2615: \n2616:             Proper use cases for `.Figure.show` include running this from a\n2617:             GUI application or an IPython shell.\n2618: \n2619:             If you're running a pure python shell or executing a non-GUI\n2620:             python script, you should use `matplotlib.pyplot.show` instead,\n2621:             which takes care of managing the event loop for you.\n2622: "
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "constrained_layout False",
+    "output": "No matches."
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,13 @@\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+    try:\n+        assert fig.get_layout_engine() is None\n+        with pytest.warns(None) as recorded:\n+            fig.subplots_adjust(wspace=0)\n+        assert not recorded\n+    finally:\n+        plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 9,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,13 @@\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+    try:\n+        assert fig.get_layout_engine() is None\n+        with pytest.warns(None) as recorded:\n+            fig.subplots_adjust(wspace=0)\n+        assert not recorded\n+    finally:\n+        plt.close(fig)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_layout_engine_regression.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_layout_engine_regression.py F                  [100%]\n\n=================================== FAILURES ===================================\n____________ test_subplots_adjust_with_constrained_layout_disabled _____________\nlib/matplotlib/tests/test_layout_engine_regression.py:8: in test_subplots_adjust_with_constrained_layout_disabled\n    assert fig.get_layout_engine() is None\nE   assert <matplotlib.layout_engine.ConstrainedLayoutEngine object at 0x791d847a1bd0> is None\nE    +  where <matplotlib.layout_engine.ConstrainedLayoutEngine object at 0x791d847a1bd0> = get_layout_engine()\nE    +    where get_layout_engine = <Figure size 640x480 with 2 Axes>.get_layout_engine\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_layout_engine_regression.py::test_subplots_adjust_with_constrained_layout_disabled\n============================== 1 failed in 2.02s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 10,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,15 @@\n+import matplotlib as mpl\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    with mpl.rc_context({'figure.constrained_layout.use': False}):\n+        fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+        try:\n+            assert fig.get_layout_engine() is None\n+            with pytest.warns(None) as recorded:\n+                fig.subplots_adjust(wspace=0)\n+            assert not recorded\n+        finally:\n+            plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 11,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,15 @@\n+import matplotlib as mpl\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    with mpl.rc_context({'figure.constrained_layout.use': False}):\n+        fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+        try:\n+            assert fig.get_layout_engine() is None\n+            with pytest.warns(None) as recorded:\n+                fig.subplots_adjust(wspace=0)\n+            assert not recorded\n+        finally:\n+            plt.close(fig)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "assertion",
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_layout_engine_regression.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_layout_engine_regression.py F                  [100%]\n\n=================================== FAILURES ===================================\n____________ test_subplots_adjust_with_constrained_layout_disabled _____________\nlib/matplotlib/tests/test_layout_engine_regression.py:10: in test_subplots_adjust_with_constrained_layout_disabled\n    assert fig.get_layout_engine() is None\nE   assert <matplotlib.layout_engine.ConstrainedLayoutEngine object at 0x7c5d3f4db650> is None\nE    +  where <matplotlib.layout_engine.ConstrainedLayoutEngine object at 0x7c5d3f4db650> = get_layout_engine()\nE    +    where get_layout_engine = <Figure size 640x480 with 2 Axes>.get_layout_engine\n=========================== short test summary info ============================\nFAILED lib/matplotlib/tests/test_layout_engine_regression.py::test_subplots_adjust_with_constrained_layout_disabled\n============================== 1 failed in 1.58s ==============================="
+    },
+    "status": "fail"
+  },
+  {
+    "step": 12,
+    "action": "checker",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,15 @@\n+import matplotlib as mpl\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    with mpl.rc_context({'figure.constrained_layout.use': False}):\n+        fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+        try:\n+            assert fig.get_layout_engine() is None\n+            with pytest.warns(None) as recorded:\n+                fig.subplots_adjust(wspace=0)\n+            assert not recorded\n+        finally:\n+            plt.close(fig)\n",
+    "output": {
+      "accept": true,
+      "reason": "The test fails because `constrained_layout=False` still leaves a `ConstrainedLayoutEngine` attached to the figure, which is the reported underlying behavior causing the warning. Once the disabled setting correctly yields no layout engine, the warning assertion should pass as well. (rules: test uses names from the issue: constrained_layout, fig, matplotlib, plt, pyplot, subplots)",
+      "prompt_tokens": 983,
+      "completion_tokens": 76,
+      "score": 0.104,
+      "source": "llm",
+      "findings": [
+        "test uses names from the issue: constrained_layout, fig, matplotlib, plt, pyplot, subplots"
+      ],
+      "cost_usd": 0.0001363
+    }
+  },
+  {
+    "step": 12,
+    "action": "submit",
+    "input": "diff --git a/lib/matplotlib/tests/test_layout_engine_regression.py b/lib/matplotlib/tests/test_layout_engine_regression.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_layout_engine_regression.py\n@@ -0,0 +1,15 @@\n+import matplotlib as mpl\n+import matplotlib.pyplot as plt\n+import pytest\n+\n+\n+def test_subplots_adjust_with_constrained_layout_disabled():\n+    with mpl.rc_context({'figure.constrained_layout.use': False}):\n+        fig, axs = plt.subplots(1, 2, constrained_layout=False)\n+        try:\n+            assert fig.get_layout_engine() is None\n+            with pytest.warns(None) as recorded:\n+                fig.subplots_adjust(wspace=0)\n+            assert not recorded\n+        finally:\n+            plt.close(fig)\n",
+    "output": "Approved candidate submitted."
+  }
+]

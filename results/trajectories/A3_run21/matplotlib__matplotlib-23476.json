@@ -1,0 +1,76 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "pickle figure dpi",
+    "output": "No matches."
+  },
+  {
+    "step": 2,
+    "action": "search",
+    "input": "def __setstate__",
+    "output": "lib/matplotlib/axes/_base.py:230:    def __setstate__(self, state):\nlib/matplotlib/axes/_base.py:712:    def __setstate__(self, state):\nlib/matplotlib/backends/backend_agg.py:100:    def __setstate__(self, state):\nlib/matplotlib/cbook/__init__.py:199:    def __setstate__(self, state):\nlib/matplotlib/dates.py:1096:    def __setstate__(self, state):\nlib/matplotlib/figure.py:3035:    def __setstate__(self, state):\nlib/matplotlib/spines.py:543:    def __setstate__(self, state):\nlib/matplotlib/transforms.py:136:    def __setstate__(self, data_dict):"
+  },
+  {
+    "step": 3,
+    "action": "view_file",
+    "input": "lib/matplotlib/figure.py",
+    "output": "3010:         if self._cachedRenderer is None:\n3011:             raise AttributeError(\"draw_artist can only be used after an \"\n3012:                                  \"initial draw which caches the renderer\")\n3013:         a.draw(self._cachedRenderer)\n3014: \n3015:     def __getstate__(self):\n3016:         state = super().__getstate__()\n3017: \n3018:         # The canvas cannot currently be pickled, but this has the benefit\n3019:         # of meaning that a figure can be detached from one canvas, and\n3020:         # re-attached to another.\n3021:         state.pop(\"canvas\")\n3022: \n3023:         # Set cached renderer to None -- it can't be pickled.\n3024:         state[\"_cachedRenderer\"] = None\n3025: \n3026:         # add version information to the state\n3027:         state['__mpl_version__'] = mpl.__version__\n3028: \n3029:         # check whether the figure manager (if any) is registered with pyplot\n3030:         from matplotlib import _pylab_helpers\n3031:         if self.canvas.manager in _pylab_helpers.Gcf.figs.values():\n3032:             state['_restore_to_pylab'] = True\n3033:         return state\n3034: \n3035:     def __setstate__(self, state):\n3036:         version = state.pop('__mpl_version__')\n3037:         restore_to_pylab = state.pop('_restore_to_pylab', False)\n3038: \n3039:         if version != mpl.__version__:\n3040:             _api.warn_external(\n3041:                 f\"This figure was saved with matplotlib version {version} and \"\n3042:                 f\"is unlikely to function correctly.\")\n3043: \n3044:         self.__dict__ = state\n3045: \n3046:         # re-initialise some of the unstored state information\n3047:         FigureCanvasBase(self)  # Set self.canvas.\n3048: \n3049:         if restore_to_pylab:\n3050:             # lazy import to avoid circularity\n3051:             import matplotlib.pyplot as plt\n3052:             import matplotlib._pylab_helpers as pylab_helpers\n3053:             allnums = plt.get_fignums()\n3054:             num = max(allnums) + 1 if allnums else 1\n3055:             mgr = plt._backend_mod.new_figure_manager_given_figure(num, self)\n3056:             pylab_helpers.Gcf._set_new_active_manager(mgr)\n3057:             plt.draw_if_interactive()\n3058: \n3059:         self.stale = True\n3060: \n3061:     def add_axobserver(self, func):\n3062:         \"\"\"Whenever the Axes state change, ``func(self)`` will be called.\"\"\"\n3063:         # Connect a wrapper lambda and not func itself, to avoid it being\n3064:         # weakref-collected.\n3065:         self._axobservers.connect(\"_axes_change_event\", lambda arg: func(arg))\n3066: \n3067:     def savefig(self, fname, *, transparent=None, **kwargs):\n3068:         \"\"\"\n3069:         Save the current figure.\n3070: \n3071:         Call signature::\n3072: \n3073:           savefig(fname, *, dpi='figure', format=None, metadata=None,\n3074:                   bbox_inches=None, pad_inches=0.1,\n3075:                   facecolor='auto', edgecolor='auto',\n3076:                   backend=None, **kwargs\n3077:                  )\n3078: \n3079:         The available output formats depend on the backend being used.\n3080: \n3081:         Parameters\n3082:         ----------\n3083:         fname : str or path-like or binary file-like\n3084:             A path, or a Python file-like object, or\n3085:             possibly some backend-dependent object such as\n3086:             `matplotlib.backends.backend_pdf.PdfPages`.\n3087: \n3088:             If *format* is set, it determines the output format, and the file\n3089:             is saved as *fname*.  Note that *fname* is used verbatim, and there\n3090:             is no attempt to make the extension, if any, of *fname* match\n3091:             *format*, and no extension is appended.\n3092: \n3093:             If *format* is not set, then the format is inferred from the\n3094:             extension of *fname*, if there is one.  If *format* is not\n3095:             set and *fname* has no extension, then the file is saved with\n3096:             :rc:`savefig.format` and the appropriate extension is appended to\n3097:             *fname*.\n3098: \n3099:         Other Parameters\n3100:         ----------------\n3101:         dpi : float or 'figure', default: :rc:`savefig.dpi`\n3102:             The resolution in dots per inch.  If 'figure', use the figure's\n3103:             dpi value.\n3104: \n3105:         format : str\n3106:             The file format, e.g. 'png', 'pdf', 'svg', ... The behavior when\n3107:             this is unset is documented under *fname*.\n3108: \n3109:         metadata : dict, optional\n3110:             Key/value pairs to store in the image metadata. The supported keys"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "pickle",
+    "output": "doc/conf.py:7:# The contents of this file are pickled, so don't put values in the namespace\nlib/matplotlib/axes/_base.py:227:        # note: it is not possible to pickle a generator (and thus a cycler).\nlib/matplotlib/cbook/__init__.py:184:        # A hidden variable that marks cids that need to be pickled.\nlib/matplotlib/cbook/__init__.py:185:        self._pickled_cids = set()\nlib/matplotlib/cbook/__init__.py:190:            # In general, callbacks may not be pickled, so we just drop them,\nlib/matplotlib/colors.py:1625:    different unpickles reuse the same class).  In order to do so,\nlib/matplotlib/colors.py:1638:            # pickle it \"by name\".  This is required to support norm classes\nlib/matplotlib/contour.py:923:        # the C object _contour_generator cannot currently be pickled. This\nlib/matplotlib/figure.py:3018:        # The canvas cannot currently be pickled, but this has the benefit\nlib/matplotlib/figure.py:3023:        # Set cached renderer to None -- it can't be pickled.\nlib/matplotlib/image.py:284:        # Save some space on the pickle by not saving the cache.\nlib/matplotlib/tests/test_cbook.py:2:import pickle\nlib/matplotlib/tests/test_cbook.py:184:    def connect(self, s, func, pickle):\nlib/matplotlib/tests/test_cbook.py:185:        if pickle:\nlib/matplotlib/tests/test_pickle.py:2:import pickle\nlib/matplotlib/tests/test_pickle.py:20:    pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\nlib/matplotlib/tests/test_pickle.py:23:    pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)"
+  },
+  {
+    "step": 5,
+    "action": "view_file",
+    "input": "lib/matplotlib/tests/test_pickle.py",
+    "output": "1: from io import BytesIO\n2: import pickle\n3: \n4: import numpy as np\n5: import pytest\n6: \n7: import matplotlib as mpl\n8: from matplotlib import cm\n9: from matplotlib.testing.decorators import check_figures_equal\n10: from matplotlib.dates import rrulewrapper\n11: from matplotlib.lines import VertexSelector\n12: import matplotlib.pyplot as plt\n13: import matplotlib.transforms as mtransforms\n14: import matplotlib.figure as mfigure\n15: from mpl_toolkits.axes_grid1 import parasite_axes\n16: \n17: \n18: def test_simple():\n19:     fig = plt.figure()\n20:     pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\n21: \n22:     ax = plt.subplot(121)\n23:     pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n24: \n25:     ax = plt.axes(projection='polar')\n26:     plt.plot(np.arange(10), label='foobar')\n27:     plt.legend()\n28: \n29:     pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n30: \n31: #    ax = plt.subplot(121, projection='hammer')\n32: #    pickle.dump(ax, BytesIO(), pickle.HIGHEST_PROTOCOL)\n33: \n34:     plt.figure()\n35:     plt.bar(x=np.arange(10), height=np.arange(10))\n36:     pickle.dump(plt.gca(), BytesIO(), pickle.HIGHEST_PROTOCOL)\n37: \n38:     fig = plt.figure()\n39:     ax = plt.axes()\n40:     plt.plot(np.arange(10))\n41:     ax.set_yscale('log')\n42:     pickle.dump(fig, BytesIO(), pickle.HIGHEST_PROTOCOL)\n43: \n44: \n45: @mpl.style.context(\"default\")\n46: @check_figures_equal(extensions=[\"png\"])\n47: def test_complete(fig_test, fig_ref):\n48:     fig_ref.set_size_inches((10, 6))\n49:     plt.figure(fig_ref)\n50: \n51:     plt.suptitle('Can you fit any more in a figure?')\n52: \n53:     # make some arbitrary data\n54:     x, y = np.arange(8), np.arange(10)\n55:     data = u = v = np.linspace(0, 10, 80).reshape(10, 8)\n56:     v = np.sin(v * -0.6)\n57: \n58:     # Ensure lists also pickle correctly.\n59:     plt.subplot(3, 3, 1)\n60:     plt.plot(list(range(10)))\n61: \n62:     plt.subplot(3, 3, 2)\n63:     plt.contourf(data, hatches=['//', 'ooo'])\n64:     plt.colorbar()\n65: \n66:     plt.subplot(3, 3, 3)\n67:     plt.pcolormesh(data)\n68: \n69:     plt.subplot(3, 3, 4)\n70:     plt.imshow(data)\n71: \n72:     plt.subplot(3, 3, 5)\n73:     plt.pcolor(data)\n74: \n75:     ax = plt.subplot(3, 3, 6)\n76:     ax.set_xlim(0, 7)\n77:     ax.set_ylim(0, 9)\n78:     plt.streamplot(x, y, u, v)\n79: \n80:     ax = plt.subplot(3, 3, 7)\n81:     ax.set_xlim(0, 7)\n82:     ax.set_ylim(0, 9)\n83:     plt.quiver(x, y, u, v)\n84: \n85:     plt.subplot(3, 3, 8)\n86:     plt.scatter(x, x**2, label='$x^2$')\n87:     plt.legend(loc='upper left')\n88: \n89:     plt.subplot(3, 3, 9)\n90:     plt.errorbar(x, x * -0.5, xerr=0.2, yerr=0.4)\n91: \n92:     # plotting is done, now test its pickle-ability\n93:     pkl = BytesIO()\n94:     pickle.dump(fig_ref, pkl, pickle.HIGHEST_PROTOCOL)\n95:     loaded = pickle.loads(pkl.getbuffer())\n96:     loaded.canvas.draw()\n97: \n98:     fig_test.set_size_inches(loaded.get_size_inches())\n99:     fig_test.figimage(loaded.canvas.renderer.buffer_rgba())\n100: \n101:     plt.close(loaded)"
+  },
+  {
+    "step": 6,
+    "action": "write_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_pickle_dpi.py b/lib/matplotlib/tests/test_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_pickle_dpi.py\n@@ -0,0 +1,17 @@\n+from io import BytesIO\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_figure_dpi_preserved_after_pickle_roundtrip():\n+    fig = plt.figure(dpi=200)\n+    try:\n+        for _ in range(3):\n+            buffer = BytesIO()\n+            pickle.dump(fig, buffer, pickle.HIGHEST_PROTOCOL)\n+            buffer.seek(0)\n+            fig = pickle.load(buffer)\n+            assert fig.dpi == 200\n+    finally:\n+        plt.close(fig)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 7,
+    "action": "run_test",
+    "input": "diff --git a/lib/matplotlib/tests/test_pickle_dpi.py b/lib/matplotlib/tests/test_pickle_dpi.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/matplotlib/tests/test_pickle_dpi.py\n@@ -0,0 +1,17 @@\n+from io import BytesIO\n+import pickle\n+\n+import matplotlib.pyplot as plt\n+\n+\n+def test_figure_dpi_preserved_after_pickle_roundtrip():\n+    fig = plt.figure(dpi=200)\n+    try:\n+        for _ in range(3):\n+            buffer = BytesIO()\n+            pickle.dump(fig, buffer, pickle.HIGHEST_PROTOCOL)\n+            buffer.seek(0)\n+            fig = pickle.load(buffer)\n+            assert fig.dpi == 200\n+    finally:\n+        plt.close(fig)\n",
+    "output": {
+      "status": "pass",
+      "failure_kind": null,
+      "log": "+ pytest --no-header -rA --tb=short -p no:cacheprovider lib/matplotlib/tests/test_pickle_dpi.py\n============================= test session starts ==============================\ncollected 1 item\n\nlib/matplotlib/tests/test_pickle_dpi.py .                                [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED lib/matplotlib/tests/test_pickle_dpi.py::test_figure_dpi_preserved_after_pickle_roundtrip\n============================== 1 passed in 2.09s ==============================="
+    },
+    "status": "pass"
+  },
+  {
+    "step": 8,
+    "action": "checker",
+    "input": "",
+    "output": "Run the current candidate and obtain a test-body failure first.",
+    "status": "invalid"
+  },
+  {
+    "step": 9,
+    "action": "submit",
+    "input": "",
+    "output": "The checker must accept the current candidate before submitting.",
+    "status": "invalid"
+  },
+  {
+    "step": 10,
+    "action": "checker",
+    "input": "",
+    "output": "Run the current candidate and obtain a test-body failure first.",
+    "status": "invalid"
+  },
+  {
+    "step": 11,
+    "action": "submit",
+    "input": "",
+    "output": ""
+  }
+]

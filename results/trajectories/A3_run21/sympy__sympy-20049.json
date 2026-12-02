@@ -1,0 +1,85 @@
+[
+  {
+    "step": 1,
+    "action": "search",
+    "input": "def vel(",
+    "output": "sympy/physics/vector/point.py:499:    def vel(self, frame):"
+  },
+  {
+    "step": 2,
+    "action": "view_file",
+    "input": "sympy/physics/vector/point.py",
+    "output": "450:         return self.vel(outframe)\n451: \n452:     def v2pt_theory(self, otherpoint, outframe, fixedframe):\n453:         \"\"\"Sets the velocity of this point with the 2-point theory.\n454: \n455:         The 2-point theory for point velocity looks like this:\n456: \n457:         ^N v^P = ^N v^O + ^N omega^B x r^OP\n458: \n459:         where O and P are both points fixed in frame B, which is rotating in\n460:         frame N.\n461: \n462:         Parameters\n463:         ==========\n464: \n465:         otherpoint : Point\n466:             The first point of the 2-point theory (O)\n467:         outframe : ReferenceFrame\n468:             The frame we want this point's velocity defined in (N)\n469:         fixedframe : ReferenceFrame\n470:             The frame in which both points are fixed (B)\n471: \n472:         Examples\n473:         ========\n474: \n475:         >>> from sympy.physics.vector import Point, ReferenceFrame, dynamicsymbols\n476:         >>> from sympy.physics.vector import init_vprinting\n477:         >>> init_vprinting(pretty_print=False)\n478:         >>> q = dynamicsymbols('q')\n479:         >>> qd = dynamicsymbols('q', 1)\n480:         >>> N = ReferenceFrame('N')\n481:         >>> B = N.orientnew('B', 'Axis', [q, N.z])\n482:         >>> O = Point('O')\n483:         >>> P = O.locatenew('P', 10 * B.x)\n484:         >>> O.set_vel(N, 5 * N.x)\n485:         >>> P.v2pt_theory(O, N, B)\n486:         5*N.x + 10*q'*B.y\n487: \n488:         \"\"\"\n489: \n490:         _check_frame(outframe)\n491:         _check_frame(fixedframe)\n492:         self._check_point(otherpoint)\n493:         dist = self.pos_from(otherpoint)\n494:         v = otherpoint.vel(outframe)\n495:         omega = fixedframe.ang_vel_in(outframe)\n496:         self.set_vel(outframe, v + (omega ^ dist))\n497:         return self.vel(outframe)\n498: \n499:     def vel(self, frame):\n500:         \"\"\"The velocity Vector of this Point in the ReferenceFrame.\n501: \n502:         Parameters\n503:         ==========\n504: \n505:         frame : ReferenceFrame\n506:             The frame in which the returned velocity vector will be defined in\n507: \n508:         Examples\n509:         ========\n510: \n511:         >>> from sympy.physics.vector import Point, ReferenceFrame\n512:         >>> N = ReferenceFrame('N')\n513:         >>> p1 = Point('p1')\n514:         >>> p1.set_vel(N, 10 * N.x)\n515:         >>> p1.vel(N)\n516:         10*N.x\n517: \n518:         \"\"\"\n519: \n520:         _check_frame(frame)\n521:         if not (frame in self._vel_dict):\n522:             raise ValueError('Velocity of point ' + self.name + ' has not been'\n523:                              ' defined in ReferenceFrame ' + frame.name)\n524:         return self._vel_dict[frame]\n525: \n526:     def partial_velocity(self, frame, *gen_speeds):\n527:         \"\"\"Returns the partial velocities of the linear velocity vector of this\n528:         point in the given frame with respect to one or more provided\n529:         generalized speeds.\n530: \n531:         Parameters\n532:         ==========\n533:         frame : ReferenceFrame\n534:             The frame with which the velocity is defined in.\n535:         gen_speeds : functions of time\n536:             The generalized speeds.\n537: \n538:         Returns\n539:         =======\n540:         partial_velocities : tuple of Vector\n541:             The partial velocity vectors corresponding to the provided\n542:             generalized speeds.\n543: \n544:         Examples\n545:         ========\n546: \n547:         >>> from sympy.physics.vector import ReferenceFrame, Point\n548:         >>> from sympy.physics.vector import dynamicsymbols\n549:         >>> N = ReferenceFrame('N')\n550:         >>> A = ReferenceFrame('A')"
+  },
+  {
+    "step": 3,
+    "action": "search",
+    "input": "Point.pos_from",
+    "output": "sympy/parsing/autolev/_listener_autolev_antlr.py:126:                 \".point.pos_from(\" + self.symbol_table2[v2] + \"), \" + frame + \")\")\nsympy/parsing/autolev/test-examples/ruletest8.py:29:a=me.inertia_of_point_mass(particle_p1.mass, particle_p1.point.pos_from(point_o), frame_a)\nsympy/parsing/autolev/test-examples/ruletest8.py:30:a=me.inertia_of_point_mass(particle_p2.mass, particle_p2.point.pos_from(point_o), frame_a)\nsympy/parsing/autolev/test-examples/ruletest8.py:32:a=me.inertia_of_point_mass(particle_p1.mass, particle_p1.point.pos_from(point_o), frame_a) + me.inertia_of_point_mass(particle_p2.mass, particle_p2.point.pos_from(point_o), frame_a) + body_r.inertia[0] + me.inertia_of_point_mass(body_r.mass, body_r.masscenter.pos_from(point_o), frame_a)\nsympy/physics/mechanics/particle.py:152:        return self.point.pos_from(point) ^ (self.mass * self.point.vel(frame))\nsympy/physics/mechanics/particle.py:263:        return inertia_of_point_mass(self.mass, self.point.pos_from(point),\nsympy/physics/mechanics/tests/test_body.py:84:    assert force_point.pos_from(force_point) == point.pos_from(force_point)\nsympy/physics/mechanics/tests/test_body.py:111:    assert force_point.pos_from(force_point) == point.pos_from(force_point)"
+  },
+  {
+    "step": 4,
+    "action": "search",
+    "input": "test_point.py",
+    "output": "No matches."
+  },
+  {
+    "step": 5,
+    "action": "search",
+    "input": "sympy/physics/vector/tests",
+    "output": "sympy/testing/quality_unicode.py:42:    r'*/sympy/physics/vector/tests/test_printing.py',"
+  },
+  {
+    "step": 6,
+    "action": "search",
+    "input": "sympy/physics/vector/tests/test",
+    "output": "sympy/testing/quality_unicode.py:42:    r'*/sympy/physics/vector/tests/test_printing.py',"
+  },
+  {
+    "step": 7,
+    "action": "search",
+    "input": "sympy/physics/vector/tests",
+    "output": "sympy/testing/quality_unicode.py:42:    r'*/sympy/physics/vector/tests/test_printing.py',"
+  },
+  {
+    "step": 8,
+    "action": "write_test",
+    "input": "diff --git a/sympy/physics/vector/tests/test_point_vel.py b/sympy/physics/vector/tests/test_point_vel.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_point_vel.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.vector import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_vel_calculated_from_position():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": "Candidate saved."
+  },
+  {
+    "step": 9,
+    "action": "run_test",
+    "input": "diff --git a/sympy/physics/vector/tests/test_point_vel.py b/sympy/physics/vector/tests/test_point_vel.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_point_vel.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.vector import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_vel_calculated_from_position():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": {
+      "status": "fail",
+      "failure_kind": "exception",
+      "log": "+ PYTHONWARNINGS=ignore::UserWarning,ignore::SyntaxWarning\n+ bin/test -C --verbose sympy/physics/vector/tests/test_point_vel.py\n============================= test process starts ==============================\nexecutable:         /opt/miniconda3/envs/testbed/bin/python  (3.9.25-final-0) [CPython]\narchitecture:       64-bit\ncache:              no\nground types:       python \nnumpy:              None\nrandom seed:        40494102\nhash randomization: on (PYTHONHASHSEED=3457055029)\n\nsympy/physics/vector/tests/test_point_vel.py[1] \ntest_vel_calculated_from_position E                                       [FAIL]\n\n\n________________________________________________________________________________\n sympy/physics/vector/tests/test_point_vel.py:test_vel_calculated_from_position \nTraceback (most recent call last):\n  File \"/testbed/sympy/physics/vector/tests/test_point_vel.py\", line 13, in test_vel_calculated_from_position\n    assert Q.vel(A) == r.dt(A)\n  File \"/testbed/sympy/physics/vector/point.py\", line 522, in vel\n    raise ValueError('Velocity of point ' + self.name + ' has not been'\nValueError: Velocity of point Q has not been defined in ReferenceFrame A\n\n=========== tests finished: 0 passed, 1 exceptions, in 0.23 seconds ============\nDO *NOT* COMMIT!"
+    },
+    "status": "fail"
+  },
+  {
+    "step": 10,
+    "action": "checker",
+    "input": "diff --git a/sympy/physics/vector/tests/test_point_vel.py b/sympy/physics/vector/tests/test_point_vel.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_point_vel.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.vector import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_vel_calculated_from_position():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": {
+      "accept": true,
+      "reason": "The test sets the relative position of Q from P but does not define Q's velocity, then calls Q.vel(A), exactly the behavior reported as missing. The resulting ValueError matches the issue, and the expected derivative is the stated velocity. (rules: test uses names from the issue: Axis, Point, ReferenceFrame, dynamicsymbols, orientnew, physics; test raises ValueError, which the issue mentions)",
+      "prompt_tokens": 1187,
+      "completion_tokens": 72,
+      "score": 0.022,
+      "source": "llm",
+      "findings": [
+        "test uses names from the issue: Axis, Point, ReferenceFrame, dynamicsymbols, orientnew, physics",
+        "test raises ValueError, which the issue mentions"
+      ],
+      "cost_usd": 0.0001547
+    }
+  },
+  {
+    "step": 10,
+    "action": "submit",
+    "input": "diff --git a/sympy/physics/vector/tests/test_point_vel.py b/sympy/physics/vector/tests/test_point_vel.py\nnew file mode 100644\n--- /dev/null\n+++ b/sympy/physics/vector/tests/test_point_vel.py\n@@ -0,0 +1,13 @@\n+from sympy.physics.vector import Point, ReferenceFrame, dynamicsymbols\n+\n+\n+def test_vel_calculated_from_position():\n+    A = ReferenceFrame('A')\n+    q = dynamicsymbols('q')\n+    B = A.orientnew('B', 'Axis', (q, A.x))\n+    P = Point('P')\n+    Q = Point('Q')\n+    r = q*A.x + 2*q*A.y\n+    Q.set_pos(P, r)\n+\n+    assert Q.vel(A) == r.dt(A)\n",
+    "output": "Approved candidate submitted."
+  }
+]
